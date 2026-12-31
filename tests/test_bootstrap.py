@@ -88,8 +88,10 @@ def test_a_window_too_short_to_resample_is_an_error():
 
 
 def test_running_out_of_usable_draws_is_an_error():
-    mask = np.ones((480, 2), dtype=bool)
-    mask[300:, 1] = False
-    # Column 1 has 300 months; asking every draw to keep all 300 fails almost every time.
+    # Twelve strategies, each with its own 24-month window. A draw must keep at least 24 months
+    # for every one of them at once, which almost never happens.
+    mask = np.zeros((480, 12), dtype=bool)
+    for k in range(12):
+        mask[40 * k : 40 * k + 24, k] = True
     with pytest.raises(RuntimeError):
-        list(_draws([mask], draws=50, mean_block=12, min_months=300, seed=1))
+        list(_draws([mask], draws=50, mean_block=12, min_months=24, seed=1))
