@@ -127,6 +127,85 @@ def test_reaching_outside_ends_the_child(tmp_path, imports, body):
     assert not outside.exists()
 
 
+@pytest.mark.parametrize(
+    "imports,body",
+    [
+        ("import sqlite3", "sqlite3.connect(r'{outside}')"),
+        ("import mmap", "mmap.mmap(-1, 16)"),
+        ("import ctypes, sys", "ctypes.CDLL('kernel32' if sys.platform == 'win32' else None)"),
+        ("import ssl", "ssl.create_default_context()"),  # OpenSSL writes a key log without telling Python
+        ("import os", "os.rename(r'{panel}', r'{outside}')"),
+        ("import os", "os.remove(r'{panel}')"),
+        ("import os", "os.utime(r'{panel}', (0, 0))"),
+        ("import os", "os.link(r'{panel}', r'{outside}')"),
+        ("import shutil", "shutil.copyfile(__file__, r'{outside}')"),
+        ("import urllib.request", "urllib.request.urlopen('http://127.0.0.1:9')"),
+        ("import ftplib", "ftplib.FTP('127.0.0.1', timeout=1)"),
+        ("import smtplib", "smtplib.SMTP('127.0.0.1', 9, timeout=1)"),
+    ],
+)
+def test_each_way_out_ends_the_child(tmp_path, imports, body):
+    outside, panel = tmp_path / "outside.txt", tmp_path / "panel.npz"
+    code, _ = run_child(tmp_path, body.format(outside=outside, panel=panel), imports)
+    assert code == EXIT_BLOCKED
+    assert not outside.exists() and panel.stat().st_mtime > 0
+
+
+@pytest.mark.parametrize(
+    "event,arguments",
+    [
+        # Announced and not done, because doing it would touch this PC if the hook had a hole.
+        ("winreg.SetValue", ""),
+        ("webbrowser.open", "'about:blank'"),
+        ("os.startfile", "'x', 'open'"),
+        ("os.exec", "'x', [], None"),
+        ("os.spawn", "0, 'x', [], None"),
+        ("os.kill", "0, 0"),
+        ("os.add_dll_directory", "'x'"),
+        ("os.chown", "r'{outside}', 0, 0, -1"),
+        ("_winapi.CreateFile", "r'{outside}', 0, 0, 0, 0"),
+        ("_posixsubprocess.fork_exec", "[], [], None"),
+        ("_wmi.exec_query", "'x'"),
+        ("msvcrt.open_osfhandle", "0, 0"),
+        ("sqlite3.load_extension", "None, 'x'"),
+        ("imaplib.open", "None, 'x', 1"),
+        ("pty.spawn", "['x']"),
+        ("syslog.syslog", "0, 'x'"),
+        ("sys.remote_exec", "0, 'x'"),
+        ("cpython.PyInterpreterState_New", ""),  # a new interpreter would have no hook
+        ("import", "'x', r'{outside}.pyd', None, None, None"),  # native code from outside Python's folders
+        ("import", "'_tkinter', None, [], [], []"),  # Tcl opens files without telling Python
+        ("import", "'_overlapped', None, [], [], []"),
+    ],
+)
+def test_each_announced_way_out_ends_the_child(tmp_path, event, arguments):
+    call = f"sys.audit('{event}', {arguments})".format(outside=tmp_path / "outside")
+    assert run_child(tmp_path, call, "import sys")[0] == EXIT_BLOCKED
+
+
+def test_native_code_in_the_childs_own_folder_is_not_loaded(tmp_path):
+    call = f"sys.audit('import', 'x', r'{tmp_path / 'private' / 'x.pyd'}', None, None, None)"
+    assert run_child(tmp_path, call, "import sys")[0] == EXIT_BLOCKED
+
+
+def test_honest_numpy_and_pandas_work_is_not_disturbed(tmp_path):
+    lines = [
+        "x = data.wide('mthret')",
+        "y = np.log1p(x).rolling(6, min_periods=3).std() + x.ewm(span=3).mean() + x.expanding().corr(x.mean(axis=1))",
+        "long = x.stack().rename('r').reset_index()",
+        "long['group'] = long.groupby('yyyymm')['r'].transform(lambda r: pd.qcut(r, 3, labels=False, duplicates='drop'))",
+        "long['when'] = pd.to_datetime(long['yyyymm'].astype(str), format='%Y%m').dt.strftime('%Y-%m').str.upper()",
+        "long = long.merge(long.groupby('when', as_index=False)['r'].median(), on='when', suffixes=('', '_mid')).sort_values('r')",
+        "np.linalg.lstsq(np.vander(np.arange(9.0), 3), np.random.default_rng(1).normal(size=9), rcond=None)",
+        "wide = long.pivot_table(index='yyyymm', columns='permno', values='r_mid', aggfunc='first')",
+        "str(x.describe())",
+        "return y.rank(axis=1, pct=True).add(wide, fill_value=0.0)",
+    ]
+    code, folder = run_child(tmp_path, "\n    ".join(lines), "import numpy as np\nimport pandas as pd")
+    assert code == 0
+    assert load_signal(folder / "signal.npz", PANEL).notna().to_numpy().any()
+
+
 def test_the_child_gives_the_same_signal_as_the_engine(tmp_path):
     code, folder = run_child(
         tmp_path, "return cumulative_return(data, first_lag=11, last_lag=1)", "from pot.api import cumulative_return"

@@ -60,6 +60,11 @@ def test_toy_momentum_is_clean():
         ("socket.socket()", "outside-access"),
         ("requests.get('a')", "outside-access"),
         ("urllib.request", "outside-access"),
+        ("pd.io.sql.import_optional_dependency('sqlite3')", "outside-access"),
+        ("np.ctypeslib.as_ctypes(x)", "outside-access"),
+        ("sqlite3.connect('a')", "outside-access"),
+        ("__builtins__['open']('a')", "outside-access"),
+        ("x.query('@pd.io.common.os.getcwd()')", "outside-access"),  # code in a string, which the lint cannot read
     ],
 )
 def test_bad_line_is_found_at_its_line(line, rule):

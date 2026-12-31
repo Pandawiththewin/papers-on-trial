@@ -15,6 +15,9 @@ LAST_ROWS = {"tail", "last"}
 OUTSIDE_NAMES = {
     "open", "eval", "exec", "compile", "__import__", "globals", "locals", "getattr", "setattr",
     "os", "sys", "pathlib", "subprocess", "socket", "requests", "urllib",
+    "builtins", "__builtins__", "ctypes", "ctypeslib", "importlib", "mmap", "shutil", "sqlite3", "winreg",
+    "import_optional_dependency",  # pandas' own importer: it hands out any module
+    "query",  # runs code written in a string, where these rules cannot see it
 }  # fmt: skip
 FILE_LOADERS = {"load", "loadtxt", "genfromtxt", "fromfile", "memmap"}  # numpy's
 

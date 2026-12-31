@@ -14,12 +14,26 @@ from pathlib import Path
 
 EXIT_ERROR = 3
 EXIT_BLOCKED = 77
+# Checked against the audit events of Python 3.14. Go through its table again when the vault's Python changes.
 FORBIDDEN = (
-    "ctypes.", "ftplib.", "http.", "os.exec", "os.fork", "os.posix_spawn", "os.spawn", "os.startfile", "os.system",
-    "poplib.", "smtplib.", "socket.", "subprocess.", "telnetlib.", "urllib.", "webbrowser.", "winreg.", "_winapi.",
+    # the network
+    "ftplib.", "http.", "imaplib.", "nntplib.", "poplib.", "smtplib.", "socket.", "telnetlib.", "urllib.", "webbrowser.",
+    # other programs, and other interpreters, which would start without this hook
+    "_posixsubprocess.", "cpython.PyInterpreterState_New", "cpython.remote_debugger_script", "ensurepip.", "os.exec",
+    "os.fork", "os.kill", "os.posix_spawn", "os.spawn", "os.startfile", "os.system", "pty.", "signal.pthread_kill",
+    "subprocess.", "sys.remote_exec",
+    # native code, the registry, system services, raw handles, shared memory
+    "_winapi.", "_wmi.", "ctypes.", "mmap.", "msvcrt.", "os.add_dll_directory", "syslog.", "winreg.",
+    # a database engine that opens files by itself
+    "sqlite3.",
 )  # fmt: skip
-PATH_EVENTS = ("os.chmod", "os.link", "os.mkdir", "os.remove", "os.rename", "os.rmdir", "os.symlink", "os.truncate", "shutil.")
-WRITING = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
+# Native modules that open files or connections without any audit event.
+FORBIDDEN_MODULES = ("_overlapped", "_sqlite3", "_ssl", "_tkinter")
+PATH_EVENTS = (
+    "os.chflags", "os.chmod", "os.chown", "os.link", "os.mkdir", "os.remove", "os.rename", "os.rmdir", "os.setxattr",
+    "os.symlink", "os.truncate", "os.utime", "shutil.",
+)  # fmt: skip
+WRITING = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC | getattr(os, "O_TEMPORARY", 0)
 
 
 def _inside(path, folders) -> bool:
@@ -29,8 +43,9 @@ def _inside(path, folders) -> bool:
 
 def install_hook(readable, writable) -> None:
     """End the process when code reaches outside. Cannot be undone within the process."""
-    writable = [os.path.normcase(os.path.realpath(folder)) for folder in writable]
-    readable = writable + [os.path.normcase(os.path.realpath(folder)) for folder in readable]
+    writable = tuple(os.path.normcase(os.path.realpath(folder)) for folder in writable)
+    installed = tuple(os.path.normcase(os.path.realpath(folder)) for folder in readable)
+    readable = writable + installed
 
     def hook(event, args):
         if event == "open":
@@ -39,6 +54,9 @@ def install_hook(readable, writable) -> None:
                 return
             write = isinstance(flags, int) and flags & WRITING
             allowed = _inside(path, writable if write else readable)
+        elif event == "import":
+            module, file = args[:2]
+            allowed = module not in FORBIDDEN_MODULES and (file is None or _inside(file, installed))
         elif event.startswith(FORBIDDEN):
             allowed = False
         elif event.startswith(PATH_EVENTS):
