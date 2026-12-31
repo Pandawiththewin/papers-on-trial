@@ -1,0 +1,37 @@
+from pot.api import cumulative_return
+from pot.battery.truncation import check_truncation
+from pot.synth.world import make_world
+
+PANEL = make_world(seed=5, n_stocks=60, n_months=48)
+CUTS = [196312, 196406, 196501, 196511]
+
+
+def honest(data):
+    return cumulative_return(data, first_lag=11, last_lag=1)
+
+
+def peeks_at_next_month(data):
+    return data.wide("mthret").shift(-1)
+
+
+def uses_full_sample_average(data):
+    ret = data.wide("mthret")
+    return ret - ret.mean()
+
+
+def test_honest_signal_passes():
+    report = check_truncation(honest, PANEL, CUTS)
+    assert report.passed
+    assert report.cuts_checked == 4
+    assert report.cells_changed == 0
+
+
+def test_next_month_peek_is_caught():
+    report = check_truncation(peeks_at_next_month, PANEL, CUTS)
+    assert not report.passed
+    assert report.cuts_failed == 4
+    assert report.cells_changed > 0
+
+
+def test_full_sample_average_is_caught():
+    assert not check_truncation(uses_full_sample_average, PANEL, CUTS).passed
