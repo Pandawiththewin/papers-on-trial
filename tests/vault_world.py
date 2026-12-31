@@ -40,20 +40,27 @@ class World:
     def work(self, number=1) -> Path:
         return self.vault / "work" / f"r-20270203-{number:03d}"
 
-    def run(self, mode="check", number=1) -> int:
+    def run(self, mode="check", number=1, paper=PAPER) -> int:
         """Start the release program the way the launcher does. It must never print anything."""
         script = self.source / "pot" / "vault" / "run.py"
         places = [self.vault, self.source, self.outbox, self.repository]
-        names = [PAPER, mode, f"r-20270203-{number:03d}", "a" * 40, "b" * 64]
+        names = [paper, mode, f"r-20270203-{number:03d}", "a" * 40, "b" * 64]
         command = [sys.executable, "-I", "-B", str(script), *map(str, places), *names]
         done = subprocess.run(command, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
         assert (len(done.stdout), len(done.stderr)) == (0, 0)
         return done.returncode
 
-    def set_signal(self, body: str, imports: str = "") -> None:
+    def add_paper(self, paper: str) -> None:
+        """The same case under another id."""
+        for root in (self.source, self.repository):
+            shutil.copytree(root / "cases" / PAPER, root / "cases" / paper)
+            path = root / "cases" / paper / "spec.yaml"
+            path.write_text(path.read_text(encoding="utf-8").replace(f"paper_id: {PAPER}", f"paper_id: {paper}"), encoding="utf-8")
+
+    def set_signal(self, body: str, imports: str = "", paper: str = PAPER) -> None:
         """Replace the paper's code. body is the inside of compute_signal(data)."""
         text = f"{imports}\n\ndef compute_signal(data):\n    {body}\n"
-        (self.source / "cases" / PAPER / "signal.py").write_text(text, encoding="utf-8")
+        (self.source / "cases" / paper / "signal.py").write_text(text, encoding="utf-8")
 
     def set_spec(self, old: str, new: str) -> None:
         for root in (self.source, self.repository):

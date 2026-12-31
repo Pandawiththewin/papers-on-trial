@@ -53,8 +53,9 @@ class GateResult:
     """report may leave the vault. cells is stock-level and stays in the ledger."""
 
     report: dict
-    cells: pd.DataFrame  # yyyymm, permno, weight (long positive, short negative) for the released own-years months
+    cells: pd.DataFrame  # yyyymm, permno, weight (long positive, short negative) for every month the report tells about
     precision: float  # how finely the released own-years mean is known
+    own_months: int  # released months in the paper's own years
 
 
 def base_report(identity: RunIdentity, rules: ReleaseRules, status: str) -> dict:
@@ -233,7 +234,7 @@ def build_release(
     last_month is the last month of the data the run was given. It must come from
     the data and not from the strategy's results, which the paper's code can shorten.
     Raises InteriorGap when a month is missing after the first released one.
-    The caller must still check the result against earlier releases of the paper
+    The caller must still check the result against the earlier releases of all papers
     (pot.vault.differencing) before the report leaves.
     """
     if identity.mode not in (CHECK, SEALED) or identity.paper_id != spec.paper_id:
@@ -277,8 +278,8 @@ def build_release(
     if identity.mode == SEALED:
         report["series"] = [{"month": int(month), "ret": float(ret)} for month, ret in zip(released["yyyymm"], released["ret"])]
     validate(report)
-    cells = signed_cells(holdings[holdings["yyyymm"].isin(own["yyyymm"])]).reset_index(drop=True)
-    return GateResult(report=report, cells=cells, precision=_precision(own_values, rules, params))
+    cells = signed_cells(holdings[holdings["yyyymm"].isin(released["yyyymm"])]).reset_index(drop=True)
+    return GateResult(report=report, cells=cells, precision=_precision(own_values, rules, params), own_months=len(own))
 
 
 def _precision(values, rules: ReleaseRules, params: VerdictParams) -> float:

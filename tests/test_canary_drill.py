@@ -104,10 +104,50 @@ def test_a_side_that_is_mostly_one_stock_releases_nothing(world):
     assert report_of(world)["refusal"] == "no_releasable_months"
 
 
-def test_two_runs_that_differ_by_one_stock(world):
-    # A signal may not name a stock, but it can know one by its own history: here by its number of shares.
+def shares_of_one(world) -> float:
+    """A signal may not name a stock, but it can know one by its own history: here by its number of shares."""
     table = pd.read_csv(world.vault / "raw" / "crsp_monthly.csv", dtype=str)
-    shares = float(table.loc[table["PERMNO"] == always_listed(world), "ShrOut"].iloc[0])
+    return float(table.loc[table["PERMNO"] == always_listed(world), "ShrOut"].iloc[0])
+
+
+@pytest.mark.parametrize("first,second", [("check", "check"), ("sealed", "check"), ("check", "sealed"), ("sealed", "sealed")])
+def test_two_papers_that_differ_by_one_stock(world, first, second):
+    world.add_paper("other_paper")
+    world.set_signal("return data.wide('shrout')")
+    assert world.run(first, 1) == EXIT_RELEASED
+    leave_out = f"x = data.wide('shrout')\n    return x.where((x - {shares_of_one(world)!r}).abs() > 0.001)"
+    world.set_signal(leave_out, paper="other_paper")
+    assert world.run(second, 2, paper="other_paper") == EXIT_REFUSED
+    assert report_of(world, 2)["refusal"] == "differencing"
+
+
+@pytest.mark.parametrize("month", ["own", "later"])
+def test_two_series_that_differ_by_one_stock_in_one_month(world, month):
+    # Month 90 lies in the own years; month 157 comes after them, where only the series tells anything.
+    world.add_paper("other_paper")
+    world.set_signal("return data.wide('shrout')")
+    assert world.run("sealed", 1) == EXIT_RELEASED
+    row = {"own": 90, "later": 157}[month]
+    month_of_it = f"x.iloc[{row}:{row + 1}]"
+    once = f"{month_of_it} = {month_of_it}.where((x - {shares_of_one(world)!r}).abs() > 0.001)"
+    once = f"x = data.wide('shrout').copy()\n    {once}\n    return x"
+    world.set_signal(once, paper="other_paper")
+    assert world.run("sealed", 2, paper="other_paper") == EXIT_REFUSED
+    assert report_of(world, 2)["refusal"] == "differencing"
+
+
+@pytest.mark.parametrize("mode", ["check", "sealed"])
+def test_two_different_papers_and_a_plain_copy_are_released(world, mode):
+    world.add_paper("other_paper")
+    world.add_paper("a_copy")
+    world.set_signal("return data.wide('shrout')", paper="other_paper")
+    assert world.run(mode, 1) == EXIT_RELEASED
+    assert world.run(mode, 2, paper="other_paper") == EXIT_RELEASED
+    assert world.run(mode, 3, paper="a_copy") == EXIT_RELEASED  # the same numbers again tell nobody anything new
+
+
+def test_two_runs_that_differ_by_one_stock(world):
+    shares = shares_of_one(world)
     some = "x = data.wide('shrout')\n    return x.where((x > 0)"
     world.set_signal(f"{some})")
     assert world.run(number=1) == EXIT_RELEASED

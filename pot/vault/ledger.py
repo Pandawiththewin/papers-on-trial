@@ -46,9 +46,13 @@ class Ledger:
             report = from_bytes(data)
             with np.load(path.with_name("cells.npz"), allow_pickle=False) as saved:
                 cells = pd.DataFrame({name: saved[name] for name in ("yyyymm", "permno", "weight")})
-                release = Release(cells=cells, precision=float(saved["precision"]))
+                release = Release(cells=cells, precision=float(saved["precision"]), monthly=report["mode"] == SEALED)
             found.append(Entry(report["run_id"], report["mode"], data, release))
         return found
+
+    def all_entries(self) -> list[Entry]:
+        """The releases of every paper: a reader can combine them all."""
+        return [entry for folder in sorted(self.folder.glob("*")) for entry in self.entries(folder.name)]
 
     def add(self, report: dict, release: Release) -> bytes:
         """Record a release before it leaves. Returns the report's bytes."""

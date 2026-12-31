@@ -195,10 +195,11 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
         result = build_release(spec, monthly, holdings, identity, rules, params, last_month)
     except InteriorGap:
         raise Refused("interior_gap") from None
-    if result.cells.empty:  # not one of the paper's own months
+    if not result.own_months:  # not one of the paper's own months
         raise Refused("no_releasable_months")
-    release = Release(result.cells, result.precision)
-    if exposes_a_stock(release, [entry.release for entry in checks], rules, monthly=config.mode == SEALED):
+    release = Release(result.cells, result.precision, monthly=config.mode == SEALED)
+    # Of every paper, not only this one: a reader can subtract any two reports.
+    if exposes_a_stock(release, [entry.release for entry in ledger.all_entries()], rules):
         raise Refused("differencing")
     return ledger.add(result.report, release)
 

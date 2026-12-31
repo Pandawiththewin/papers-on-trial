@@ -11,12 +11,12 @@ RULES = load_rules()
 MONTHS = range(1, 61)
 
 
-def release(long, short=None, months=MONTHS, precision=1e-4):
+def release(long, short=None, months=MONTHS, precision=1e-4, monthly=False):
     """The same equal-weighted portfolio every month. long and short are stock numbers."""
     short = range(5001, 5001 + 40) if short is None else short
     row = [(stock, 1.0 / len(long)) for stock in long] + [(stock, -1.0 / len(short)) for stock in short]
     cells = [(month, stock, weight) for month in months for stock, weight in row]
-    return Release(pd.DataFrame(cells, columns=["yyyymm", "permno", "weight"]), precision)
+    return Release(pd.DataFrame(cells, columns=["yyyymm", "permno", "weight"]), precision, monthly)
 
 
 def test_the_first_release_has_nothing_to_be_compared_with():
@@ -65,9 +65,47 @@ def test_an_extra_month_exposes_a_portfolio_and_not_a_stock():
 
 
 def test_extra_months_do_not_hide_a_difference_when_every_month_is_published():
-    before, after = release(range(1, 31), months=range(1, 31)), release(range(1, 30), months=range(1, 61))
-    assert not exposes_a_stock(after, [before], RULES)
-    assert exposes_a_stock(after, [before], RULES, monthly=True)
+    before = release(range(1, 31), months=range(1, 31))
+    assert not exposes_a_stock(release(range(1, 30), months=range(1, 61)), [before], RULES)
+    after = release(range(1, 30), months=range(1, 61), monthly=True)
+    assert exposes_a_stock(after, [before], RULES)
+    assert exposes_a_stock(before, [after], RULES)  # and the other way round, now that papers are compared
+
+
+def test_the_same_portfolio_with_the_opposite_sign_is_no_disguise():
+    before, short = release(range(1, 31)), range(5001, 5041)
+    assert not exposes_a_stock(release(short, range(1, 31)), [before], RULES)
+    assert exposes_a_stock(release(short, range(1, 30)), [before], RULES)
+
+
+@pytest.mark.parametrize("monthly", [False, True], ids=["averages", "series"])
+def test_a_single_month_counts_when_both_publish_every_month(monthly):
+    before = release(range(1, 31), monthly=monthly)
+    cells = before.cells.copy()
+    cells.loc[(cells["yyyymm"] == 7) & (cells["permno"] == 30), "permno"] = 99
+    assert exposes_a_stock(Release(cells, 1e-4, monthly), [before], RULES) == monthly
+
+
+def test_two_different_series_are_fine():
+    before = release(range(1, 31), monthly=True)
+    assert not exposes_a_stock(release(range(16, 46), range(5021, 5061), monthly=True), [before], RULES)
+    assert not exposes_a_stock(release(range(1, 31), monthly=True), [before], RULES)
+
+
+def test_three_series_that_isolate_a_stock_together_in_one_month():
+    short, others = range(5001, 5041), [month for month in MONTHS if month != 7]
+    a, b = release(range(1, 31), short, monthly=True), release(range(31, 61), short, monthly=True)
+    usual, odd = release(range(101, 160), short, others), release(range(1, 60), short, [7])
+    c = Release(pd.concat([usual.cells, odd.cells]), 1e-4, True)
+    assert not exposes_a_stock(c, [a], RULES) and not exposes_a_stock(c, [b], RULES)
+    assert exposes_a_stock(c, [a, b], RULES)
+
+
+def test_rounding_errors_of_many_months_average_out():
+    # Each month hides the one stock of 300; the average of 600 published months does not.
+    many, months = range(6001, 6301), range(1, 601)
+    before = release(range(1, 301), many, months, monthly=True)
+    assert exposes_a_stock(release(range(1, 300), many, months, monthly=True), [before], RULES)
 
 
 def test_three_releases_that_only_together_isolate_a_stock():
@@ -92,6 +130,16 @@ def test_the_ledger_remembers_releases(tmp_path):
     ledger.add({**sealed_report(), "run_id": "r-20270204-000"}, first)
     assert ledger.sealed("toy_momentum").run_id == "r-20270204-000"
     assert ledger.entries("other_paper") == []
+
+
+def test_the_ledger_lists_the_releases_of_every_paper(tmp_path):
+    ledger = Ledger(tmp_path / "ledger")
+    assert ledger.all_entries() == []
+    ledger.start("a_paper_that_never_released", "r-20270203-001")
+    ledger.add(check_report(), release(range(1, 31)))
+    ledger.add({**sealed_report(), "paper_id": "other_paper", "run_id": "r-20270204-000"}, release(range(1, 31)))
+    found = {(entry.mode, entry.release.monthly) for entry in ledger.all_entries()}
+    assert found == {("check", False), ("sealed", True)}
 
 
 def test_the_ledger_counts_runs_and_never_forgets_one(tmp_path):

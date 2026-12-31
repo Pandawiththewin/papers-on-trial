@@ -1,12 +1,14 @@
-"""Can a new release be combined with earlier ones of the same paper to expose one stock?
+"""Can a new release be combined with earlier ones, of any paper, to expose one stock?
 
 Two reports of nearly the same portfolio differ by a few stocks. Subtract them
 and the rest cancels. The rule used here: a difference between two releases is
 itself a portfolio, so it must pass the same concentration rules as a portfolio,
 unless the rounding of the released numbers already hides every stock in it.
 
-What is compared is what both reports give away about the paper's own years: an
-average over months, so each stock counts with its total weight over the months.
+A check release gives away averages over the paper's own years, so each stock
+counts with its total weight over the months. A sealed release gives away every
+month: a reader can take any of its months alone, or average those that another
+release covers.
 """
 
 from dataclasses import dataclass
@@ -17,6 +19,8 @@ import pandas as pd
 from pot.vault.rules import ReleaseRules
 
 SAME = 1e-10  # weights closer than this are equal
+CELL = ["yyyymm", "permno"]
+PIECE = 100_000  # columns of the large table held in memory at once
 
 
 @dataclass(frozen=True)
@@ -24,86 +28,145 @@ class Release:
     """One release as the ledger remembers it."""
 
     cells: pd.DataFrame  # yyyymm, permno, weight (long positive, short negative)
-    precision: float
+    precision: float  # of the released average
+    monthly: bool = False  # a sealed release: every month in cells was published
+
+    def months(self) -> frozenset:
+        return frozenset(self.cells["yyyymm"].unique())
+
+    def only(self, months) -> "Release":
+        """What a reader gets by averaging only these months of a monthly series."""
+        if self.months() <= months:
+            return self
+        return Release(self.cells[self.cells["yyyymm"].isin(months)], self.precision, self.monthly)
 
 
-def _matrix(releases) -> tuple[np.ndarray, np.ndarray]:
-    """One row per release, one column per (month, stock); each row is what the released mean averages.
-
-    Also returns the stock of each column.
-    """
-    columns = []
-    for release in releases:
-        months = release.cells["yyyymm"].nunique()
-        weights = release.cells.set_index(["yyyymm", "permno"])["weight"].astype(float) / max(months, 1)
-        columns.append(weights)
-    table = pd.concat(columns, axis=1).fillna(0.0)
-    return table.to_numpy().T, table.index.get_level_values("permno").to_numpy()
+def _precision(releases) -> float:
+    """How finely the averages are known. Published months are each rounded by themselves, and the errors average out."""
+    finest = min(release.precision for release in releases)
+    if all(release.monthly for release in releases):
+        finest /= np.sqrt(max(len(release.months()) for release in releases))
+    return finest
 
 
-def _per_stock(cells: np.ndarray, stocks: np.ndarray) -> np.ndarray:
-    return pd.Series(np.abs(cells)).groupby(stocks).sum().to_numpy()
+def _concentrated(sizes: pd.Series, by, precision: float, rules: ReleaseRules) -> bool:
+    """Whether any group of a difference portfolio's absolute weights shows a single stock too clearly."""
+    groups = sizes.groupby(by)
+    total, largest, squares = groups.sum(), groups.max(), (sizes**2).groupby(by).sum()
+    held = total > 0.0  # the same portfolio again tells nobody anything new
+    total, largest, squares = total[held], largest[held], squares[held]
+    readable = precision / largest < rules.min_recovery_error
+    narrow = (total**2 / squares < rules.min_effective) | (largest / total > rules.max_weight)
+    return bool((readable & narrow).any())
 
 
 def _pair_exposes(new: Release, old: Release, rules: ReleaseRules) -> bool:
-    (a, b), stocks = _matrix([new, old])
-    months_new, months_old = new.cells["yyyymm"].nunique(), old.cells["yyyymm"].nunique()
-    if months_new == 0 or months_old == 0:
+    if new.monthly:
+        new = new.only(old.months())
+    if old.monthly:
+        old = old.only(new.months())
+    if new.cells.empty or old.cells.empty:
         return False
-    # Undo the averaging before subtracting: totals of common months cancel, averages would not.
-    difference = a * months_new / months_old - b
-    difference[np.abs(difference) < SAME] = 0.0
-    size = _per_stock(difference, stocks)
-    total = size.sum()
-    if total == 0.0:
-        return False  # the same portfolio again tells nobody anything new
-    if min(new.precision, old.precision) / size.max() >= rules.min_recovery_error:
-        return False
-    return total**2 / (size**2).sum() < rules.min_effective or size.max() / total > rules.max_weight
+    # Totals over the months, not averages: totals of common months cancel, averages would not.
+    # In units of the old average, because that is what the precision refers to.
+    count = len(old.months())
+    both = pd.merge(new.cells, old.cells, on=CELL, how="outer", suffixes=("_new", "_old")).fillna(0.0)
+    for sign in (1.0, -1.0):  # a paper with the opposite sign publishes the same portfolio with a minus
+        difference = both["weight_new"] - sign * both["weight_old"]
+        in_total = (difference / count).where(difference.abs() / count >= SAME, 0.0).abs()
+        per_stock = in_total.groupby(both["permno"]).sum()
+        if _concentrated(per_stock, np.zeros(len(per_stock)), _precision([new, old]), rules):
+            return True
+        if new.monthly and old.monthly:
+            by_month = difference.where(difference.abs() >= SAME, 0.0).abs()
+            if _concentrated(by_month, both["yyyymm"], 10.0**-rules.return_decimals, rules):
+                return True
+    return False
 
 
-def _together_expose(releases, rules: ReleaseRules) -> bool:
+def _together_expose(releases, rules: ReleaseRules, precision: float) -> bool:
     """The same question for any mix of several releases, such as A + B - C.
 
     For each stock, find the mix of releases that is most about that stock: the
     share of the mix's squared weights that sits in it. That is the largest
     eigenvalue of a small matrix. A share near 1 means the stock is isolated.
     """
-    rows, stocks = _matrix(releases)
-    length = np.linalg.norm(rows, axis=1)
-    rows = rows[length > 0] / length[length > 0, None]
-    if len(rows) < 2:
+    releases = [release for release in releases if (release.cells["weight"] != 0.0).any()]
+    if len(releases) < 2:
         return False
-    values, vectors = np.linalg.eigh(rows @ rows.T)
+    # One row per release, scaled to length 1; what is averaged is spread evenly over the release's months.
+    weights = [release.cells["weight"].to_numpy(dtype=float) / len(release.months()) for release in releases]
+    length = np.array([np.linalg.norm(weight) for weight in weights])
+    row = np.repeat(np.arange(len(releases)), [len(weight) for weight in weights])
+    stock = np.concatenate([release.cells["permno"].to_numpy(dtype=np.int64) for release in releases])
+    month = np.concatenate([release.cells["yyyymm"].to_numpy(dtype=np.int64) for release in releases])
+    value = np.concatenate([weight / size for weight, size in zip(weights, length)])
+    names, column = np.unique(stock * 1_000_000 + month, return_inverse=True)  # one column per stock and month, by stock
+    order = np.argsort(column, kind="stable")
+    row, column, value = row[order], column[order], value[order]
+    owner = names // 1_000_000
+
+    def table(first, last):
+        """Releases by columns first..last-1. In pieces, because the whole table can be too large for the memory."""
+        part = slice(*np.searchsorted(column, [first, last]))
+        cells = np.zeros((len(releases), last - first))
+        cells[row[part], column[part] - first] = value[part]
+        return cells
+
+    pieces = [(first, min(first + PIECE, len(names))) for first in range(0, len(names), PIECE)]
+    products = sum(cells @ cells.T for cells in (table(*piece) for piece in pieces))
+    values, vectors = np.linalg.eigh(products)
     keep = values > 1e-10 * values[-1]
     whiten = vectors[:, keep] / np.sqrt(values[keep])  # mixes of releases that are unrelated to each other
-    basis = whiten.T @ rows
-    precision = min(release.precision for release in releases)
-    order = np.argsort(stocks, kind="stable")
-    starts = np.flatnonzero(np.r_[True, np.diff(stocks[order]) != 0])
-    for columns in np.split(order, starts[1:]):
-        part = basis[:, columns]
+    bound = np.concatenate([((whiten.T @ table(*piece)) ** 2).sum(axis=0) for piece in pieces])
+    starts = np.flatnonzero(np.r_[True, np.diff(owner) != 0])
+    ends = np.r_[starts[1:], len(owner)]
+    # No share is larger than this sum, and few stocks have a large one.
+    for number in np.flatnonzero(np.add.reduceat(bound, starts) > rules.max_combined_share):
+        cells = table(starts[number], ends[number])
+        part = whiten.T @ cells
         shares, mixes = np.linalg.eigh(part @ part.T)
-        alone = (rows[:, columns] ** 2).sum(axis=1).max()
+        alone = (cells**2).sum(axis=1).max()
         if shares[-1] <= rules.max_combined_share or shares[-1] <= alone + rules.combined_share_gain:
             continue
         mix = whiten @ mixes[:, -1]
-        in_stock = np.abs(mix @ rows[:, columns]).sum()
-        noise = 0.5 * precision * (np.abs(mix) / length[length > 0]).sum()
+        in_stock = np.abs(mix @ cells).sum()
+        noise = 0.5 * precision * (np.abs(mix) / length).sum()
         if noise / in_stock < rules.min_recovery_error:
             return True
     return False
 
 
-def _only_months_of(release: Release, other: Release) -> Release:
-    cells = release.cells
-    return Release(cells[cells["yyyymm"].isin(other.cells["yyyymm"].unique())], release.precision)
+def _split_months(release: Release) -> dict:
+    return {month: Release(cells, release.precision, True) for month, cells in release.cells.groupby("yyyymm")}
 
 
-def exposes_a_stock(new: Release, earlier, rules: ReleaseRules, monthly: bool = False) -> bool:
-    """monthly: the new release publishes every month, so a reader can drop the months an
-    earlier release did not cover before subtracting. Those months must not hide a difference."""
+def _groups(new: Release, earlier):
+    """The sets of releases a reader could mix, each with the precision of its numbers.
+
+    A monthly series can be averaged over the months of any check release, so it is
+    cut to those months first; and any single month of several series can be mixed.
+    """
+    checks = [release for release in earlier if not release.monthly]
+    series = [release for release in earlier if release.monthly]
+    windows = {release.months() for release in checks} if new.monthly else {new.months()}
+    if new.monthly and series:
+        windows.add(new.months())
+    for window in windows:
+        group = [release.only(window) for release in [*series, new] if release.monthly]
+        group += [release for release in [*checks, new] if not release.monthly and release.months() & window]
+        yield group, _precision(group)
+    if new.monthly and series:
+        alone = [_split_months(release) for release in [*series, new]]
+        for month in new.months():
+            yield [months[month] for months in alone if month in months], None
+
+
+def exposes_a_stock(new: Release, earlier, rules: ReleaseRules) -> bool:
     earlier = list(earlier)
-    if any(_pair_exposes(_only_months_of(new, old) if monthly else new, old, rules) for old in earlier):
+    if any(_pair_exposes(new, old, rules) for old in earlier):
         return True
-    return bool(earlier) and _together_expose([*earlier, new], rules)
+    unit = 10.0**-rules.return_decimals
+    return bool(earlier) and any(
+        _together_expose(group, rules, unit if precision is None else precision) for group, precision in _groups(new, earlier)
+    )
