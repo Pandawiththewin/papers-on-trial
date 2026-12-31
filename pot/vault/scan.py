@@ -15,7 +15,9 @@ from pathlib import Path
 
 from pot.synth.canary import CANARY_WORD, Marks
 
-SKIP_FOLDERS = {".git", ".venv", "venv", "env", "node_modules"}
+# Folders that are never published: version control, installed packages, and the build
+# agents' own checkouts under .claude (each is scanned from inside itself). All are git-ignored.
+SKIP_FOLDERS = {".git", ".venv", "venv", "env", "node_modules", ".claude"}
 DATA_SUFFIXES = (
     ".parquet", ".feather", ".arrow", ".sas7bdat", ".xpt", ".dta", ".sav", ".dbf", ".h5", ".hdf5", ".rds", ".rdata",
     ".npz", ".npy", ".pkl", ".pickle", ".db", ".sqlite", ".zip", ".gz", ".7z", ".bz2", ".xz", ".zst", ".tar", ".xls",

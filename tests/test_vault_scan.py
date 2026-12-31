@@ -34,6 +34,15 @@ def test_reports_are_clean(tmp_path):
     assert scan_tree(tmp_path) == []
 
 
+def test_the_build_agents_own_checkouts_are_scanned_from_inside_only(tmp_path):
+    # .claude holds other checkouts of this repository. Each one's own suite scans it, and git ignores the folder.
+    for folder in (tmp_path / ".claude" / "worktrees" / "one", tmp_path / "kept"):
+        folder.mkdir(parents=True)
+        (folder / "note.txt").write_text(f"see {CANARY_WORD.lower()}", encoding="utf-8")
+    assert rules(tmp_path, canaries_only=True) == {("kept/note.txt", "canary")}
+    assert rules(tmp_path / ".claude", canaries_only=True) == {("worktrees/one/note.txt", "canary")}
+
+
 def test_a_canary_is_found_in_any_kind_of_file(tmp_path):
     marks = new_marks()
     (tmp_path / "sub").mkdir()

@@ -38,6 +38,9 @@ node_modules/
 .next/
 out/
 
+# Build agents' private checkouts and settings
+.claude/
+
 # OS and editors
 .DS_Store
 Thumbs.db
