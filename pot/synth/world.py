@@ -16,11 +16,14 @@ def make_world(
     premium_sd: float = 0.0,
     idio_sd: float = 0.10,
     gap_prob: float = 0.01,
+    premium_until: int | None = None,
 ) -> pd.DataFrame:
     """Return a monthly panel. n_months must be at least 24.
 
     premium_sd is the cross-sectional standard deviation of each stock's
     constant expected monthly return. Zero gives a world with no effect.
+    premium_until, if given, is the last month (yyyymm) in which that
+    difference exists; afterwards every stock has the same expected return.
     """
     rng = np.random.default_rng(seed)
     months = np.array(month_range(start, add_months(start, n_months - 1)))
@@ -34,6 +37,8 @@ def make_world(
         alpha = float(rng.normal(0.0, 1.0)) * premium_sd
         length = last - first + 1
         ret = alpha + market[first : last + 1] + rng.normal(0.0, idio_sd, length)
+        if premium_until is not None:
+            ret = ret - alpha * (months[first : last + 1] > premium_until)
         ret = np.clip(ret, -0.95, None)
         price = float(rng.uniform(5.0, 80.0)) * np.cumprod(1.0 + ret)
         keep = rng.random(length) >= gap_prob

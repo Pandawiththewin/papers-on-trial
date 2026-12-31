@@ -15,6 +15,14 @@ def test_different_seeds_differ():
     assert not a["mthret"].head(50).equals(b["mthret"].head(50))
 
 
+def test_premium_until_changes_nothing_before_that_month():
+    plain = make_world(seed=7, n_stocks=40, n_months=60, premium_sd=0.02)
+    fading = make_world(seed=7, n_stocks=40, n_months=60, premium_sd=0.02, premium_until=196512)
+    early = plain["yyyymm"] <= 196512
+    assert plain.loc[early, "mthret"].equals(fading.loc[early, "mthret"])
+    assert not plain.loc[~early, "mthret"].equals(fading.loc[~early, "mthret"])
+
+
 def test_world_satisfies_the_contract():
     validate_monthly(make_world(seed=3, n_stocks=40, n_months=60))
 
