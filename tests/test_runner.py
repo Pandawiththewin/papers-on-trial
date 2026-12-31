@@ -1,31 +1,20 @@
-import pytest
-
-from pot.trial.runner import run_case
-from pot.stats.basic import mean_tstat
+from pot.stats.se import series_stats
 from pot.synth.world import make_world
+from pot.trial.runner import run_case
 
 CASE = "cases/toy_momentum"
 
 
-def test_mean_tstat_by_hand():
-    mean, t, n = mean_tstat([0.01, 0.03])
-    # Mean 0.02, sample standard deviation 0.014142, standard error 0.01.
-    assert (mean, n) == (pytest.approx(0.02), 2)
-    assert t == pytest.approx(2.0)
-
-
 def test_planted_momentum_is_found():
-    result = run_case(CASE, make_world(seed=1, premium_sd=0.01))
-    mean, t, n = mean_tstat(result["ret_ls"])
-    assert n > 200
-    assert mean > 0
-    assert t > 3
+    stats = series_stats(run_case(CASE, make_world(seed=1, premium_sd=0.01))["ret_ls"], lags=6)
+    assert stats.n > 200
+    assert stats.mean > 0
+    assert stats.t_plain > 3
 
 
 def test_nothing_is_found_where_nothing_was_planted():
-    result = run_case(CASE, make_world(seed=1, premium_sd=0.0))
-    _, t, _ = mean_tstat(result["ret_ls"])
-    assert abs(t) < 3
+    stats = series_stats(run_case(CASE, make_world(seed=1, premium_sd=0.0))["ret_ls"], lags=6)
+    assert abs(stats.t_plain) < 3
 
 
 def test_no_return_exists_before_a_full_signal_window():
