@@ -25,8 +25,9 @@ Requires Python 3.12 or later.
     .venv/Scripts/python.exe -m pytest
     .venv/Scripts/python.exe -m pot run-synth cases/toy_momentum
     .venv/Scripts/python.exe -m pot judge-synth cases/toy_momentum --world fading
+    .venv/Scripts/python.exe -m pot battery cases/toy_momentum
 
-`run-synth` runs a toy momentum strategy on a synthetic stock market with a planted effect and prints its average monthly return and t-statistic. `judge-synth` runs the same strategy through the full verdict rules on a 50-year synthetic market: `--world lasting` (the effect never stops) should print "Still works", `--world fading` (it stops when the paper's sample ends) "Faded", and `--world none` "Never worked". On macOS or Linux use `.venv/bin/python`.
+`run-synth` runs a toy momentum strategy on a synthetic stock market with a planted effect and prints its average monthly return and t-statistic. `judge-synth` runs the same strategy through the full verdict rules on a 50-year synthetic market: `--world lasting` (the effect never stops) should print "Still works", `--world fading` (it stops when the paper's sample ends) "Faded", and `--world none` "Never worked". `battery` checks that a case does not use information from the future and exits non-zero if any check fails. On macOS or Linux use `.venv/bin/python`.
 
 Code is licensed GPL-2.0-only (see `LICENSE`); text is CC BY 4.0.
 

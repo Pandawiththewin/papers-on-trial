@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from pot.battery.run import run_battery
 from pot.stats.params import load_params
 from pot.stats.se import series_stats
 from pot.stats.verdict import judge, label
@@ -36,6 +37,13 @@ def _judge_synth(args) -> int:
     return 0
 
 
+def _battery(args) -> int:
+    report = run_battery(args.case_dir, make_world(seed=1, premium_sd=0.01), null_world=not args.skip_null_world)
+    print("\n".join(report.lines()))
+    print(f"battery: {'pass' if report.passed else 'FAIL'}")
+    return 0 if report.passed else 1
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="pot", description="Papers on Trial engine")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -52,6 +60,11 @@ def main(argv=None) -> int:
                          help="lasting: the effect never stops. fading: it stops when the paper's sample ends. none: no effect")
     verdict.add_argument("--seed", type=int, default=1)
     verdict.set_defaults(handler=_judge_synth)
+
+    battery = commands.add_parser("battery", help="run the look-ahead checks on a case, using synthetic data")
+    battery.add_argument("case_dir")
+    battery.add_argument("--skip-null-world", action="store_true", help="leave out the slowest check")
+    battery.set_defaults(handler=_battery)
 
     args = parser.parse_args(argv)
     return args.handler(args)

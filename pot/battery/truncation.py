@@ -33,7 +33,7 @@ def check_truncation(compute_signal, panel: pd.DataFrame, cut_months, tolerance:
         raise ValueError("no cut months given")
     if max(cuts) >= int(panel["yyyymm"].max()):
         raise ValueError("every cut month must be before the panel's last month")
-    full = compute_signal(PanelView(panel))
+    full = compute_signal(PanelView(panel.copy()))  # a copy, in case the signal code edits its input
     failed = 0
     changed = 0
     for cut in cuts:

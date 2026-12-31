@@ -71,7 +71,7 @@ def check_poison(case_dir, panel: pd.DataFrame, cut_months) -> PoisonReport:
         raise ValueError("no cut months given")
     if max(cuts) >= int(panel["yyyymm"].max()):
         raise ValueError("every cut month must be before the panel's last month")
-    clean = run_case(case_dir, panel)
+    clean = run_case(case_dir, panel.copy())  # a copy, in case the signal code edits its input
     rows = failures = changed = 0
     for cut in cuts:
         for column in POISON_COLUMNS:
