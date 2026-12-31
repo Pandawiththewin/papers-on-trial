@@ -2,7 +2,7 @@
 
 100 published trading-strategy papers, each tested on the years the authors studied and then on the years after publication, with trading costs included.
 
-**Status: just started.** There are no results yet. The current step is working out what free data can honestly support: see [docs/data-notes.md](docs/data-notes.md).
+**Status:** the design is approved (see `docs/superpowers/specs/`). The engine foundation is built and runs on made-up data only. No real data has been used and there are no results yet.
 
 ## The plan
 
@@ -12,9 +12,22 @@ For each paper:
 2. Turn the rules into Python.
 3. Try to break that code, looking for bugs and for look-ahead bias (using information that was not available at the time).
 4. Test on the paper's original years, then on the years after it was published, with trading costs.
-5. Give a verdict: **still works**, **faded** or **never worked**.
+5. Give one of five outcomes, fixed in advance: **still works**, **faded**, **never worked**, **no profit after costs** or **too early to tell**.
 
 A 10-paper pilot comes first, to prove the pipeline. The finished project will have a public scoreboard site with charts and code for each paper, a written report of the overall findings, and a plain-English guide to how it all works.
+
+## Run it
+
+Requires Python 3.12 or later.
+
+    python -m venv .venv
+    .venv/Scripts/python.exe -m pip install -e ".[dev]"
+    .venv/Scripts/python.exe -m pytest
+    .venv/Scripts/python.exe -m pot run-synth cases/toy_momentum
+
+The last command runs a toy momentum strategy on a synthetic stock market with a planted effect and prints its average monthly return and t-statistic. On macOS or Linux use `.venv/bin/python`.
+
+Code is licensed GPL-2.0-only (see `LICENSE`); text is CC BY 4.0.
 
 ## Ground rules
 
