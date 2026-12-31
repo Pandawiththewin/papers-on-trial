@@ -3,16 +3,16 @@
 The launcher starts it inside the vault, from the exported commit, after checking
 its hashes. Nothing here prints: the exit code is all the launcher learns.
 
-  prepare    lint the case, read the ledger, refuse early if nothing may leave
+  prepare    put the run on record, read the ledger, refuse early if nothing may leave, lint the case
   load       read the licensed file; in check mode cut it at the paper's last sample year
   signal     run the paper's code in its own process
   lookahead  run it again on data cut at random months; the past must not change
   portfolio  form portfolios with the shared engine (no per-paper code from here on)
   gate       apply the release rules, compare with earlier releases, write the ledger
+             (from "signal" on, a failure leaves as the stage and one fixed word)
   then sign, scan, copy to the outbox, and scan the outbox and the repository
 """
 
-import json
 import os
 import secrets
 import shutil
@@ -54,10 +54,7 @@ class Refused(Exception):
 
 
 class ChildFailed(Exception):
-    def __init__(self, exit_kind: str, note=None):
-        super().__init__(exit_kind)
-        self.exit_kind = exit_kind
-        self.note = note
+    """The paper's process did not finish. How is for the owner's log only; its own note is error.json."""
 
 
 def _child_environment(folder: Path) -> dict:
@@ -93,11 +90,7 @@ def _run_signal(config: RunConfig, name: str, panel, minutes: int):
         finally:
             panel_file.unlink()
     if done.returncode == EXIT_ERROR:
-        try:
-            note = json.loads((folder / "error.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            note = None
-        raise ChildFailed("error", note)
+        raise ChildFailed("error")
     if done.returncode != 0:
         raise ChildFailed("blocked" if done.returncode == EXIT_BLOCKED else "died")
     return load_signal(folder / "signal.npz", panel)
@@ -134,16 +127,20 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
 
     rules = load_rules(config.source / "protocol" / "release_rules.yaml")
     params = load_params(config.source / "protocol" / "verdict_rules.yaml")
-    case = config.source / "cases" / config.paper_id
-    if not lint_case(case).passed:
-        raise Refused("case_code_rejected")
-    spec = load_spec(case / "spec.yaml")
     ledger = Ledger(config.vault / "gate" / "ledger")
+    earlier_runs = len(ledger.runs(config.paper_id))
+    ledger.start(config.paper_id, config.run_id)
     sealed = ledger.sealed(config.paper_id)
     if sealed is not None:
         if config.mode == SEALED:
             return sealed.report  # the same bytes again, for when the outbox copy was lost
         raise Refused("already_sealed")
+    if earlier_runs >= rules.max_runs_per_paper:
+        raise Refused("too_many_runs")
+    case = config.source / "cases" / config.paper_id
+    if not lint_case(case).passed:
+        raise Refused("case_code_rejected")
+    spec = load_spec(case / "spec.yaml")
     checks = ledger.checks(config.paper_id)
     if config.mode != SEALED and len(checks) >= rules.max_check_releases:
         raise Refused("too_many_checks")
@@ -240,22 +237,22 @@ def _send(config: RunConfig, data: bytes) -> bool:
 def run_vault(config: RunConfig) -> int:
     """One run. Returns an exit code; never raises and never prints."""
     try:
-        from pot.vault.errors import describe, sanitise, source_map
-        from pot.vault.report import ERROR, REFUSED
+        from pot.vault.errors import AFTER_PAPER_CODE, describe, sanitise, source_map
+        from pot.vault.report import EARLY_STAGES, ERROR, REFUSED
 
         config.work.mkdir(parents=True, exist_ok=True)
-        known = source_map(config.source, ["pot", f"cases/{config.paper_id}"])  # before any per-paper code runs
+        known = source_map(config.source, ["pot"])
         progress = {"stage": "prepare"}
         try:
             data, code = _produce(config, progress), EXIT_RELEASED
         except Refused as refusal:
             data, code = _other_report(config, REFUSED, {"refusal": refusal.reason}), EXIT_REFUSED
         except Exception as error:
-            child = isinstance(error, ChildFailed)
-            # A child's note names the paper's code; without one, only the stage and how the child ended are known.
-            note = (error.note or {"classes": [], "frames": []}) if child else describe(error)
-            exit_kind = error.exit_kind if child else "not_run" if progress["stage"] in ("prepare", "load") else "ok"
-            body = {"stage": progress["stage"], "child_exit": exit_kind, **sanitise(note, config.source, known)}
+            stage = progress["stage"]
+            if stage in EARLY_STAGES:
+                body = {"stage": stage, "child_exit": "not_run", **sanitise(describe(error), config.source, known)}
+            else:  # the paper's code may have chosen this error
+                body = {"stage": stage, "error_class": AFTER_PAPER_CODE}
             data, code = _other_report(config, ERROR, {"error": body}), EXIT_ERROR_REPORT
             _keep_traceback(config, error)
         return code if _send(config, data) else EXIT_SCAN_FINDING

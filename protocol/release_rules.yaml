@@ -15,5 +15,6 @@ min_recovery_error: 0.01        # two releases may differ in a few stocks only i
 max_combined_share: 0.95        # several releases together may not isolate one stock more than this ...
 combined_share_gain: 0.02       # ... if that is also this much more than any single release does
 max_check_releases: 6           # check-mode releases per paper
+max_runs_per_paper: 12          # runs per paper, whatever their outcome: a refusal or an error says something too
 lookahead_cuts: 3               # random months at which the signal is recomputed on cut data
 child_timeout_minutes: 240      # one run of the paper's signal code is stopped after this long

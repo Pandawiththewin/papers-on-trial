@@ -76,6 +76,7 @@ The signing key lives in the vault. `pot fetch` checks the signature against the
 
 - **Code written to leak on purpose.** The child process and its hook stop careless code. Determined code in the same Windows account can get round them, read the raw files, or change the ledger. The defence is the lint, and the owner reading `cases/<paper>/signal.py` before each run.
 - **Numbers that encode information.** A signal chooses which stocks are held, so it can choose a portfolio whose released return says something about one stock. The rules bound the precision per run and the number of runs; they do not make it impossible.
+- **How a run ends.** A run that has seen the data can end in about eight ways: released, refused for one of three reasons, or failed at one of four stages. Code written for it can choose among them, which is at most three bits per run. `max_runs_per_paper` (12, counting every run whatever its outcome) bounds the total; it does not make it zero.
 - **Averaging.** Several check releases, each different enough to pass, can average rounding error down. The cap of six per paper (twice the three own-years runs the design allows) limits this.
 - **Two papers.** Releases are compared within a paper, not between papers. Two near-identical papers could be subtracted.
 - **Look-ahead cheating at months the check did not cut.** That is a wrong-result risk, not a leak. The battery on synthetic data is the main defence.

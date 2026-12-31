@@ -5,10 +5,14 @@ message, a traceback or a line of source never leaves the vault. What leaves is
 an exception class from a fixed list, a repository file and function that existed
 before the run started, and banded frame counts.
 
-It happens in two steps, because the paper's code runs in its own process.
-describe() runs where the error happened and writes a private note. sanitise()
-runs in the release program and believes nothing in that note: every string is
-looked up in a list made before the paper's code started, or dropped.
+Even that is only for failures before the paper's code has run. Code that saw
+the data can choose which error it raises, and so spell out a value. From then
+on a report says AFTER_PAPER_CODE and the stage, and nothing else.
+
+It happens in two steps. describe() runs where the error happened and makes a
+private note; the paper's process writes its own into the vault, for the owner.
+sanitise() runs in the release program and believes nothing in a note: every
+string is looked up in a list made at the start of the run, or dropped.
 """
 
 import ast
@@ -38,6 +42,7 @@ PUBLIC_NAMES = {f"builtins.{name}": name for name in BUILTIN_CLASSES} | OTHER_CL
 UNLISTED = "unlisted"
 ERROR_CLASSES = tuple(sorted(PUBLIC_NAMES.values())) + (UNLISTED,)
 UNKNOWN = "unknown"
+AFTER_PAPER_CODE = "failed_after_paper_code"
 FRAME_BANDS = ("0", "1-5", "6+")
 
 

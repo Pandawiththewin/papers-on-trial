@@ -1,11 +1,11 @@
 import json
 
 import pytest
-from vault_reports import check_report, error_report, refused_report, sealed_report
+from vault_reports import check_report, error_report, late_error_report, refused_report, sealed_report
 
-from pot.vault.report import MAX_BYTES, ReportError, from_bytes, to_bytes, validate
+from pot.vault.report import MAX_BYTES, REFUSALS, ReportError, from_bytes, to_bytes, validate
 
-ALL = [check_report, sealed_report, refused_report, error_report]
+ALL = [check_report, sealed_report, refused_report, error_report, late_error_report]
 
 
 @pytest.mark.parametrize("make", ALL)
@@ -97,6 +97,40 @@ def test_a_wrong_series_is_refused(series):
 def test_a_wrong_error_block_is_refused(field, value):
     with pytest.raises(ReportError):
         validate(change(error_report(), ["error", field], value))
+
+
+@pytest.mark.parametrize("stage", ["signal", "lookahead", "portfolio", "gate"])
+def test_a_failure_after_the_papers_code_ran_says_only_the_stage(stage):
+    validate(change(late_error_report(), ["error", "stage"], stage))
+    # None of the detail that is allowed before the paper's code runs.
+    with pytest.raises(ReportError):
+        validate(change(error_report(), ["error", "stage"], stage))
+    for name, value in {**error_report()["error"], "child_exit": "timeout", "error_class": "KeyError"}.items():
+        if name != "stage":
+            with pytest.raises(ReportError):
+                validate(change(change(late_error_report(), ["error", "stage"], stage), ["error", name], value))
+
+
+def test_the_short_form_is_only_for_failures_after_the_papers_code_ran():
+    for stage in ("prepare", "load"):
+        with pytest.raises(ReportError):
+            validate(change(late_error_report(), ["error", "stage"], stage))
+
+
+def test_an_early_error_names_only_files_of_the_engine():
+    with pytest.raises(ReportError):
+        validate(change(error_report(), ["error", "file"], "cases/toy_momentum/signal.py"))
+
+
+def test_a_refusal_is_one_listed_word_and_nothing_else():
+    for reason in REFUSALS:
+        validate(change(refused_report(), ["refusal"], reason))
+    for reason in ("93436", "differencing 93436", 7, None, ["differencing"]):
+        with pytest.raises(ReportError):
+            validate(change(refused_report(), ["refusal"], reason))
+    for name in ("count", "month", "stage", "error"):
+        with pytest.raises(ReportError):
+            validate({**refused_report(), name: 1})
 
 
 def test_refusals_never_repeat_the_value_or_the_unknown_name():

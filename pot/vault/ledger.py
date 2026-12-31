@@ -1,4 +1,4 @@
-"""The release ledger: what has already left the vault, paper by paper.
+"""The release ledger: which runs were started and what has already left the vault, paper by paper.
 
 It holds the holdings behind each release, so it is licensed data and lives in
 the vault only.
@@ -23,10 +23,21 @@ class Entry:
 
 
 class Ledger:
-    """One folder per paper and one per release, each with report.json and cells.npz."""
+    """One folder per paper. In it, one folder per release with report.json and cells.npz,
+    and the folder runs/ with one empty file per run that was started."""
 
     def __init__(self, folder):
         self.folder = Path(folder)
+
+    def start(self, paper_id: str, run_id: str) -> None:
+        """Record a run before anything else happens in it, so that no outcome goes uncounted."""
+        folder = self.folder / paper_id / "runs"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / run_id).touch(exist_ok=False)
+
+    def runs(self, paper_id: str) -> list[str]:
+        """The ids of all runs started for a paper, whatever became of them."""
+        return sorted(path.name for path in (self.folder / paper_id / "runs").glob("*"))
 
     def entries(self, paper_id: str) -> list[Entry]:
         found = []

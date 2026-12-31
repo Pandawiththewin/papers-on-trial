@@ -94,6 +94,17 @@ def test_the_ledger_remembers_releases(tmp_path):
     assert ledger.entries("other_paper") == []
 
 
+def test_the_ledger_counts_runs_and_never_forgets_one(tmp_path):
+    ledger = Ledger(tmp_path / "ledger")
+    assert ledger.runs("toy_momentum") == []
+    ledger.start("toy_momentum", "r-20270203-192210")
+    ledger.start("toy_momentum", "r-20270203-192211")
+    assert ledger.runs("toy_momentum") == ["r-20270203-192210", "r-20270203-192211"]
+    assert ledger.runs("other_paper") == [] and ledger.entries("toy_momentum") == []
+    with pytest.raises(FileExistsError):
+        ledger.start("toy_momentum", "r-20270203-192210")
+
+
 def test_a_release_is_never_overwritten(tmp_path):
     ledger = Ledger(tmp_path / "ledger")
     ledger.add(check_report(), release(range(1, 31)))

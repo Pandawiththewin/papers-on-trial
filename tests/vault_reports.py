@@ -42,13 +42,19 @@ def refused_report():
 
 
 def error_report():
+    """A failure before the paper's code ran."""
     error = {
-        "stage": "signal",
-        "child_exit": "error",
-        "error_class": "KeyError",
-        "file": "cases/toy_momentum/signal.py",
-        "function": "compute_signal",
+        "stage": "load",
+        "child_exit": "not_run",
+        "error_class": "ContractError",
+        "file": "pot/vault/inputs.py",
+        "function": "load_crsp_monthly",
         "frames_in_repository": "1-5",
         "frames_elsewhere": "0",
     }
     return {**IDENTITY, "status": "error", "error": error}
+
+
+def late_error_report():
+    """A failure from the moment the paper's code first ran: the stage and one fixed word."""
+    return {**IDENTITY, "status": "error", "error": {"stage": "signal", "error_class": "failed_after_paper_code"}}

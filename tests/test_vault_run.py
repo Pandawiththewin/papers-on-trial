@@ -1,8 +1,12 @@
+import threading
+import time
+
 import pytest
 from vault_world import make_world_folder
 
 from pot.synth.world import make_world
 from pot.trial.runner import run_case
+from pot.vault.ledger import Ledger
 from pot.vault.report import from_bytes
 from pot.vault.run import EXIT_ERROR_REPORT, EXIT_NOTHING_LEFT, EXIT_REFUSED, EXIT_RELEASED, EXIT_SCAN_FINDING
 
@@ -67,6 +71,61 @@ def test_too_many_checks_are_refused(world):
     assert report_of(world, 2)["refusal"] == "too_many_checks"
 
 
+LOG_A_START = "print('the code ran')\n    "
+
+
+def test_every_run_counts_whatever_its_outcome(world):
+    world.set_rule("max_runs_per_paper", 4)
+    world.set_signal("raise ValueError")
+    assert world.run("check", 1) == EXIT_ERROR_REPORT
+    world.set_signal("x = data.wide('mthret')\n    return x - x.mean()")
+    assert world.run("check", 2) == EXIT_REFUSED
+    world.set_signal("raise ValueError", "import os")
+    assert world.run("check", 3) == EXIT_REFUSED  # the lint
+    world.set_signal(LOG_A_START + "return data.wide('mthret')")
+    assert world.run("check", 4) == EXIT_RELEASED
+    for number, mode in ((5, "check"), (6, "sealed")):
+        assert world.run(mode, number) == EXIT_REFUSED
+        assert report_of(world, number)["refusal"] == "too_many_runs"
+        assert not (world.work(number) / "signal.log").exists()  # the paper's code was not even started
+    assert (world.work(4) / "signal.log").exists()
+
+
+def test_a_run_is_on_record_before_the_papers_code_starts(world):
+    world.set_signal("while True:\n        pass")
+    world.set_rule("child_timeout_minutes", 0.05)
+    ledger = Ledger(world.vault / "gate" / "ledger")
+    seen = []
+
+    def watch():
+        while not (world.work() / "signal.log").exists():
+            time.sleep(0.05)
+        seen.append(ledger.runs("toy_momentum"))
+
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    assert world.run() == EXIT_ERROR_REPORT
+    watcher.join(10)
+    assert seen == [["r-20270203-000001"]]
+
+
+def test_a_sealed_report_can_be_sent_again_after_the_last_run(world):
+    world.set_rule("max_runs_per_paper", 1)
+    assert world.run("sealed", 1) == EXIT_RELEASED
+    assert world.run("sealed", 2) == EXIT_RELEASED
+    assert [path.name for path in world.outbox.glob("*.json")] == ["r-20270203-000001.json"]
+
+
+def test_the_papers_code_cannot_choose_what_an_error_report_says(world):
+    """Before: raise [KeyError, ValueError, ...][digit] gave away one digit of one return per run."""
+    errors = []
+    for number, name in enumerate(("KeyError", "ValueError", "MemoryError", "SystemExit"), start=1):
+        world.set_signal(f"helper_{number}()\n\n\ndef helper_{number}():\n    raise {name}('x')")
+        assert world.run("check", number) == EXIT_ERROR_REPORT
+        errors.append(report_of(world, number)["error"])
+    assert errors == [{"stage": "signal", "error_class": "failed_after_paper_code"}] * 4
+
+
 def test_code_the_lint_refuses_never_runs(world):
     world.set_signal("raise ValueError", "import os")
     assert world.run() == EXIT_REFUSED
@@ -92,7 +151,8 @@ def test_an_endless_loop_is_stopped(world):
     world.set_signal("while True:\n        pass")
     world.set_rule("child_timeout_minutes", 0.05)
     assert world.run() == EXIT_ERROR_REPORT
-    assert only_report(world)["error"]["child_exit"] == "timeout"
+    assert only_report(world)["error"] == {"stage": "signal", "error_class": "failed_after_paper_code"}
+    assert "timeout" in (world.work() / "error.log").read_text(encoding="utf-8")  # the owner can still see why
 
 
 def test_nothing_leaves_without_a_key(world):

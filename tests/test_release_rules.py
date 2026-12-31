@@ -11,6 +11,7 @@ def test_rules_file_holds_the_approved_thresholds():
     assert (rules.min_stocks, rules.min_effective, rules.max_weight) == (20, 10, 0.40)
     assert rules.return_decimals == 4
     assert rules.max_thin_share == 0.20
+    assert (rules.max_check_releases, rules.max_runs_per_paper) == (6, 12)
 
 
 def test_rules_file_has_exactly_the_known_settings():

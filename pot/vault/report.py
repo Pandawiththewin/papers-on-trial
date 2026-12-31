@@ -10,7 +10,7 @@ import json
 import math
 import re
 
-from pot.vault.errors import ERROR_CLASSES, FRAME_BANDS, UNKNOWN
+from pot.vault.errors import AFTER_PAPER_CODE, ERROR_CLASSES, FRAME_BANDS, UNKNOWN
 
 SCHEMA = "pot.report/1"
 CHECK, SEALED = "check", "sealed"
@@ -22,9 +22,10 @@ REFUSALS = (
     "lookahead_failed",
     "no_releasable_months",
     "too_many_checks",
+    "too_many_runs",
 )
-STAGES = ("prepare", "load", "signal", "lookahead", "portfolio", "gate")
-CHILD_EXITS = ("ok", "error", "blocked", "timeout", "died", "not_run")
+EARLY_STAGES = ("prepare", "load")  # the paper's code has not run yet
+LATE_STAGES = ("signal", "lookahead", "portfolio", "gate")  # it has, so it may have chosen how the run fails
 MAX_BYTES = 1_000_000
 
 PAPER_ID = r"[a-z][a-z0-9_]{2,39}"
@@ -32,7 +33,7 @@ RUN_ID = r"r-[0-9]{8}-[0-9]{6}"
 COMMIT = r"[0-9a-f]{40}"
 SHA256 = r"[0-9a-f]{64}"
 VERSION = r"draft|[0-9]{1,2}\.[0-9]{1,2}"
-SOURCE_FILE = r"(?:pot|cases)(?:/[a-z0-9_]{1,40}){1,4}\.py"
+SOURCE_FILE = r"pot(?:/[a-z0-9_]{1,40}){1,4}\.py"
 FUNCTION = r"[A-Za-z_][A-Za-z0-9_]{0,59}"
 
 
@@ -150,11 +151,11 @@ BODIES = {
         series=_list_of(_object(month=_month, ret=RETURN), 2400),
     ),
     REFUSED: _object(**IDENTITY, refusal=_word(*REFUSALS)),
-    ERROR: _object(
+    (ERROR, "early"): _object(
         **IDENTITY,
         error=_object(
-            stage=_word(*STAGES),
-            child_exit=_word(*CHILD_EXITS),
+            stage=_word(*EARLY_STAGES),
+            child_exit=_word("not_run"),
             error_class=_word(*ERROR_CLASSES),
             file=_text(f"{UNKNOWN}|{SOURCE_FILE}"),
             function=_text(FUNCTION),
@@ -162,7 +163,21 @@ BODIES = {
             frames_elsewhere=_word(*FRAME_BANDS),
         ),
     ),
+    (ERROR, "late"): _object(
+        **IDENTITY,
+        error=_object(stage=_word(*LATE_STAGES), error_class=_word(AFTER_PAPER_CODE)),
+    ),
 }
+
+
+def _body(report: dict, status: str, mode: str):
+    if status == RELEASED:
+        return BODIES[status, mode]
+    if status == ERROR:
+        error = report.get("error")
+        late = isinstance(error, dict) and error.get("stage") in LATE_STAGES
+        return BODIES[status, "late" if late else "early"]
+    return BODIES[status]
 
 
 def validate(report) -> None:
@@ -171,7 +186,7 @@ def validate(report) -> None:
     status, mode = report.get("status"), report.get("mode")
     _word(RELEASED, REFUSED, ERROR)(status, "status")
     _word(CHECK, SEALED)(mode, "mode")
-    BODIES[(status, mode) if status == RELEASED else status](report, "report")
+    _body(report, status, mode)(report, "report")
     if status != RELEASED:
         return
     for name, window in report["windows"].items():

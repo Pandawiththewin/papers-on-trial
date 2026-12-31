@@ -5,6 +5,8 @@ the outbox or the repository in any of them.
 Asserts compare counts and fixed words, so a failure never prints a marked value.
 """
 
+import json
+
 import pandas as pd
 import pytest
 from vault_world import make_world_folder
@@ -59,9 +61,11 @@ def test_printing_rows_reaches_only_the_vaults_log(world):
 def test_an_error_that_quotes_data(world, body, expected):
     world.set_signal(body)
     assert world.run() == EXIT_ERROR_REPORT
-    error = report_of(world)["error"]
-    assert (error["error_class"], error["child_exit"]) == (expected, "error")
-    assert error["file"].endswith(("cases/toy_momentum/signal.py", "pot/data/view.py"))
+    assert report_of(world)["error"] == {"stage": "signal", "error_class": "failed_after_paper_code"}
+    # Which error it was stays in the vault, for the owner.
+    note = json.loads((world.work() / "signal" / "error.json").read_text(encoding="utf-8"))
+    assert f"builtins.{expected}" in note["classes"]
+    assert note["frames"][-1][0].replace("\\", "/").endswith(("cases/toy_momentum/signal.py", "pot/data/view.py"))
 
 
 def test_a_report_with_an_extra_field_is_not_fetched_even_when_signed(world):

@@ -24,6 +24,7 @@ class ReleaseRules:
     max_combined_share: float
     combined_share_gain: float
     max_check_releases: int
+    max_runs_per_paper: int
     lookahead_cuts: int
     child_timeout_minutes: int
 

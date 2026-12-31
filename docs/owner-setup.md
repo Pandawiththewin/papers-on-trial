@@ -177,6 +177,8 @@ Do this before the first licensed download, and again after any change to the la
 
 5. When it says the vault is done, check that `Test-Path V:\` prints `False`. Only then start Claude and ask it to run `python -m pot fetch C:\pot-outbox`.
 
+Every run counts towards the paper's limit of 12, also one that is refused or fails, so do not repeat a failing run without a change. A failure after the paper's code has started is reported only as "failed", with the stage. The details are in `V:\work\<run>`: `error.log`, and `error.json` in the folder of the step that failed. They are for your eyes only.
+
 Use `-Mode check` until the paper's own years look right. `-Mode sealed` can be used once per paper: asking again only gives you the same file.
 
 Never close the window during a run. If you did, or the power failed, `V:` may still be open: restart the PC. A restart always locks it.
@@ -205,6 +207,7 @@ Sometimes only a person can answer a question. Close Claude, open the vault, loo
 
 - **Code written to leak on purpose.** The paper's code runs as your own Windows user while the vault is open. The hook that stops it from opening files or the network stops careless code, not clever code. It could also read the signing key.
 - **A number can carry a message.** A paper's code chooses which stocks are held, so in principle it can choose a portfolio whose return spells something out. The rules make this slow, not impossible.
+- **How a run ends says something too.** Released, refused for one of three reasons, or failed at one of four stages: code that wants to leak can choose among these, which gives away at most three yes-or-no answers per run. That is why every run counts, also a failed one, and why a paper gets at most 12 runs. A copy of a case under a new name would start again at zero, so look twice when a paper appears under two names.
 - **What a valid signature means.** It means the file was signed with the vault's key and has not changed since. It does not prove that the release program wrote it, or that the numbers are right.
 - **You.** A pasted log, a photo of the screen, or the wrong window. The guard catches typical pastes only, and a blocked message can still be stored on this PC.
 - **Traces in memory.** Windows can write parts of memory to its swap or hibernation file on `C:`. Turn on BitLocker for `C:` as well if you can.
