@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pot.portfolio.longshort import SortSettings, long_short_returns
+from pot.portfolio.longshort import HOLDING_COLUMNS, SortSettings, long_short_detail, long_short_returns
 
 MONTHS = [200001, 200002, 200003]
 STOCKS = [1, 2, 3, 4, 5, 6]
@@ -73,3 +73,35 @@ def test_nyse_cut_points():
     # Median of NYSE signals [1, 2, 3, 4] is 2.5: low = stocks 1, 2; high = stocks 3, 4, 5, 6.
     assert out.loc[200002, "ret_long"] == pytest.approx(0.025)
     assert out.loc[200002, "ret_ls"] == pytest.approx(0.005)
+
+
+def test_concentration_by_hand():
+    equal = run(SortSettings(n_quantiles=3, weighting="equal", breakpoints="all", sign=1))
+    # Two stocks at one half each: 1 / (0.25 + 0.25) = 2.
+    for side in ("long", "short"):
+        assert equal.loc[200002, f"n_eff_{side}"] == pytest.approx(2.0)
+        assert equal.loc[200002, f"max_weight_{side}"] == pytest.approx(0.5)
+    # In 200003 stock 2 has no return, so stock 1 is the whole long side.
+    assert equal.loc[200003, "n_eff_long"] == pytest.approx(1.0)
+    assert equal.loc[200003, "max_weight_long"] == pytest.approx(1.0)
+
+    value = run(SortSettings(n_quantiles=3, weighting="value", breakpoints="all", sign=1))
+    # Market values 100 and 300 give weights 0.25 and 0.75: 1 / (0.0625 + 0.5625) = 1.6.
+    for side in ("long", "short"):
+        assert value.loc[200002, f"n_eff_{side}"] == pytest.approx(1.6)
+        assert value.loc[200002, f"max_weight_{side}"] == pytest.approx(0.75)
+
+
+def test_holdings_explain_the_returns():
+    signal, ret, me, eligible, nyse = inputs()
+    settings = SortSettings(n_quantiles=3, weighting="value", breakpoints="all", sign=1)
+    monthly, holdings = long_short_detail(signal, ret, me, eligible, nyse, settings)
+    assert list(holdings.columns) == HOLDING_COLUMNS
+    long = holdings[(holdings["yyyymm"] == 200002) & (holdings["side"] == "long")]
+    assert list(long["permno"]) == [5, 6]
+    assert list(long["weight"]) == pytest.approx([0.25, 0.75])
+    for row in monthly.itertuples():
+        for side, expected in (("long", row.ret_long), ("short", row.ret_short)):
+            held = holdings[(holdings["yyyymm"] == row.yyyymm) & (holdings["side"] == side)]
+            earned = ret.loc[row.yyyymm, held["permno"]].to_numpy()
+            assert float(held["weight"].to_numpy() @ earned) == pytest.approx(expected)
