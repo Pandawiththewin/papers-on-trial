@@ -8,7 +8,7 @@ from pot.synth.world import make_world
 from pot.trial.runner import run_case
 from pot.vault.ledger import Ledger
 from pot.vault.report import from_bytes
-from pot.vault.run import EXIT_ERROR_REPORT, EXIT_NOTHING_LEFT, EXIT_REFUSED, EXIT_RELEASED, EXIT_SCAN_FINDING
+from pot.vault.run import EXIT_ERROR_REPORT, EXIT_NOTHING_LEFT, EXIT_REFUSED, EXIT_RELEASED, EXIT_SCAN_FINDING, sweep_outbox
 
 
 @pytest.fixture
@@ -168,6 +168,20 @@ def test_strangers_in_the_outbox_go_back_into_the_vault(world):
     assert world.run() == EXIT_SCAN_FINDING
     assert sorted(path.name for path in world.outbox.iterdir()) == ["r-20270203-000001.json", "r-20270203-000001.json.sig"]
     assert (world.work() / "quarantine" / "rows.csv").exists()
+
+
+def test_a_signed_report_must_have_its_own_name_and_a_clean_signature(world):
+    assert world.run("check", 1) == EXIT_RELEASED
+    data = (world.outbox / "r-20270203-000001.json").read_bytes()
+    signature = (world.outbox / "r-20270203-000001.json.sig").read_bytes()
+    quarantine, signers = world.root / "quarantine", world.vault / "gate" / "release_signers"
+    assert sweep_outbox(world.outbox, quarantine, signers) == 0
+    (world.outbox / "93436.json").write_bytes(data)
+    (world.outbox / "93436.json.sig").write_bytes(signature)
+    assert sweep_outbox(world.outbox, quarantine, signers) == 2
+    (world.outbox / "r-20270203-000001.json.sig").write_bytes(signature + b"93436 0.0123\n")
+    assert sweep_outbox(world.outbox, quarantine, signers) == 2
+    assert list(world.outbox.iterdir()) == []
 
 
 def test_a_leak_in_the_repository_raises_the_alarm(world):

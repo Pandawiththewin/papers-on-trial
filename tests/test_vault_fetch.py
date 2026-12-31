@@ -61,6 +61,29 @@ def test_a_change_after_signing_is_caught(place):
     assert statuses(repository, outbox) == ["not signed by the vault's key"]
 
 
+def test_text_after_the_signature_is_refused_and_not_copied(place):
+    repository, outbox, put = place
+    put(to_bytes(refused_report()))
+    signature = outbox / "r-20270203-192210.json.sig"
+    good = signature.read_bytes()
+    signature.write_bytes(good + b"93436 0.0123\n")
+    assert statuses(repository, outbox) == ["not signed by the vault's key"]
+    assert not (repository / "results").exists()
+    signature.write_bytes(good)
+    assert statuses(repository, outbox) == [COPIED]
+    released = repository / "results" / "released" / "toy_momentum" / "checks" / "r-20270203-192210.json.sig"
+    assert released.read_bytes() == good
+    released.write_bytes(good + b"93436 0.0123\n")
+    assert len(verify_released(repository)) == 1
+
+
+@pytest.mark.parametrize("change", [lambda data: data + b" ", lambda data: data.replace(b": ", b":  ", 1), lambda data: data[:-1]])
+def test_a_signed_report_in_another_spelling_is_refused(place, change):
+    repository, outbox, put = place
+    put(change(to_bytes(refused_report())))
+    assert statuses(repository, outbox) == ["does not fit the schema"]
+
+
 def test_another_key_or_no_signature_is_refused(place, tmp_path):
     repository, outbox, put = place
     other, _ = make_key(tmp_path / "elsewhere")

@@ -194,8 +194,10 @@ def _is_signed_report(path: Path, signers: Path) -> bool:
 
     try:
         data = path.read_bytes()
-        from_bytes(data)
+        report = from_bytes(data)
     except (OSError, ReportError):
+        return False
+    if path.name != f"{report['run_id']}.json":  # a file name can carry data too
         return False
     return signature_path(path).is_file() and verify_bytes(data, signature_path(path), signers)
 
