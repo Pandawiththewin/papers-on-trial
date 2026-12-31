@@ -1,0 +1,19 @@
+# What may leave the vault, and the numbers behind it (design spec, section 10).
+# Status: draft. Frozen together with verdict_rules.yaml. The launcher also checks
+# this file's hash against the owner's lock file before every real run.
+version: draft
+min_stocks: 20                  # stocks with a return, on each side, every month
+min_effective: 10               # effective number of stocks: 1 / (sum of squared weights)
+max_weight: 0.40                # largest share of one stock in a side
+return_decimals: 4              # monthly and mean returns
+t_decimals_check: 1             # t-statistics in check mode
+t_decimals_sealed: 2            # t-statistics in sealed mode, computed from the released months
+count_multiple: 5               # stock counts are rounded to a multiple of this
+min_months_for_statistics: 20   # no mean or t-statistic over fewer released months than this
+max_thin_share: 0.20            # above this share of lost sample months a paper is "too thin"
+min_recovery_error: 0.01        # two releases may differ in a few stocks only if rounding hides each one's return to within this
+max_combined_share: 0.95        # several releases together may not isolate one stock more than this ...
+combined_share_gain: 0.02       # ... if that is also this much more than any single release does
+max_check_releases: 6           # check-mode releases per paper
+lookahead_cuts: 3               # random months at which the signal is recomputed on cut data
+child_timeout_minutes: 240      # one run of the paper's signal code is stopped after this long
