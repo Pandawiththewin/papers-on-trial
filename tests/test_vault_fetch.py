@@ -1,0 +1,119 @@
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from vault_keys import make_key
+from vault_reports import error_report, refused_report
+
+from pot.cli import main
+from pot.vault.fetch import ALREADY_THERE, COPIED, fetch, verify_released
+from pot.vault.report import to_bytes
+from pot.vault.sign import sign_file
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def place(tmp_path):
+    """A repository with a public key, an outbox, and a function that signs a file into the outbox."""
+    repository, outbox = tmp_path / "repository", tmp_path / "outbox"
+    shutil.copytree(REPO / "cases" / "toy_momentum", repository / "cases" / "toy_momentum")
+    (repository / "protocol").mkdir()
+    outbox.mkdir()
+    key, signers = make_key(tmp_path / "vault")
+    shutil.copy(signers, repository / "protocol" / "release_signers")
+
+    def put(data, name="r-20270203-192210.json", with_key=key):
+        (outbox / name).write_bytes(data)
+        sign_file(outbox / name, with_key)
+
+    return repository, outbox, put
+
+
+def statuses(repository, outbox):
+    return [outcome.status for outcome in fetch(outbox, repository)]
+
+
+def test_a_good_report_is_copied_once_and_stays_verified(place):
+    repository, outbox, put = place
+    put(to_bytes(error_report()))
+    assert statuses(repository, outbox) == [COPIED]
+    copied = repository / "results" / "released" / "toy_momentum" / "checks" / "r-20270203-192210.json"
+    assert copied.read_bytes() == to_bytes(error_report())
+    assert verify_released(repository) == []
+    assert statuses(repository, outbox) == [ALREADY_THERE]
+
+
+def test_a_signed_report_never_replaces_another(place):
+    repository, outbox, put = place
+    put(to_bytes(error_report()))
+    fetch(outbox, repository)
+    put(to_bytes(refused_report()))  # same run id, other content
+    assert statuses(repository, outbox) == ["a different report is already there"]
+
+
+def test_a_change_after_signing_is_caught(place):
+    repository, outbox, put = place
+    put(to_bytes(refused_report()))
+    path = outbox / "r-20270203-192210.json"
+    path.write_bytes(path.read_bytes().replace(b"differencing", b"too_many_checks"))
+    assert statuses(repository, outbox) == ["not signed by the vault's key"]
+
+
+def test_another_key_or_no_signature_is_refused(place, tmp_path):
+    repository, outbox, put = place
+    other, _ = make_key(tmp_path / "elsewhere")
+    put(to_bytes(refused_report()), with_key=other)
+    assert statuses(repository, outbox) == ["not signed by the vault's key"]
+    (outbox / "r-20270203-192210.json.sig").unlink()
+    assert statuses(repository, outbox) == ["not signed by the vault's key"]
+
+
+def test_a_signature_does_not_excuse_an_extra_field(place):
+    repository, outbox, put = place
+    put(json.dumps({**refused_report(), "note": "rows"}, indent=1, sort_keys=True).encode() + b"\n")
+    assert statuses(repository, outbox) == ["does not fit the schema"]
+
+
+def test_a_report_for_an_unknown_case_is_refused(place):
+    repository, outbox, put = place
+    put(to_bytes({**refused_report(), "paper_id": "no_such_paper"}))
+    assert statuses(repository, outbox) == ["no such case in the repository"]
+
+
+def test_nothing_is_fetched_without_a_public_key(place):
+    repository, outbox, put = place
+    put(to_bytes(refused_report()))
+    (repository / "protocol" / "release_signers").unlink()
+    assert statuses(repository, outbox) == ["no public key in protocol/release_signers"]
+
+
+def test_files_that_do_not_belong_in_the_results_are_reported(place):
+    repository, outbox, put = place
+    put(to_bytes(refused_report()))
+    fetch(outbox, repository)
+    folder = repository / "results" / "released" / "toy_momentum"
+    (folder / "extra.txt").write_text("x", encoding="utf-8")
+    shutil.copy(folder / "checks" / "r-20270203-192210.json", folder / "result.json")
+    shutil.copy(folder / "checks" / "r-20270203-192210.json.sig", folder / "result.json.sig")
+    assert verify_released(repository) == [
+        "results/released/toy_momentum/result.json: in the wrong place",
+        "results/released/toy_momentum/extra.txt: not a report",
+    ]
+
+
+def test_the_commands(place, capsys):
+    repository, outbox, put = place
+    put(to_bytes(refused_report()))
+    assert main(["fetch", str(outbox), "--repository", str(repository)]) == 0
+    assert "report 1: copied" in capsys.readouterr().out
+    assert main(["verify-released", "--repository", str(repository)]) == 0
+    (outbox / "SECRETVALUE.json").write_bytes(b"{}")
+    assert main(["fetch", str(outbox), "--repository", str(repository)]) == 1
+    assert "SECRETVALUE" not in capsys.readouterr().out
+    assert main(["scan", str(outbox)]) == 0
+
+
+def test_this_repositorys_results_are_in_order():
+    assert verify_released(REPO) == []

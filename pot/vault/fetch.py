@@ -1,0 +1,103 @@
+"""Outside the vault: check reports in the outbox and copy good ones into results/released/."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from pot.stats.params import VerdictParams, load_params
+from pot.trial.spec import SpecError, load_spec
+from pot.vault.release import GateError, recheck
+from pot.vault.report import MAX_BYTES, RELEASED, SEALED, ReportError, from_bytes
+from pot.vault.rules import ReleaseRules, load_rules
+from pot.vault.sign import signature_path, verify_bytes
+
+SIGNERS = Path("protocol") / "release_signers"
+RELEASED_FOLDER = Path("results") / "released"
+COPIED, ALREADY_THERE = "copied", "already there"
+
+
+@dataclass(frozen=True)
+class Outcome:
+    number: int  # position in the outbox: an unchecked file's name is not repeated, it could carry data
+    status: str
+    path: str = ""  # where a good report went, relative to the repository
+
+    @property
+    def good(self) -> bool:
+        return self.status in (COPIED, ALREADY_THERE)
+
+
+def check_report_file(path: Path, repository: Path, rules: ReleaseRules, params: VerdictParams):
+    """(report, bytes) of a file that passes every check, or a fixed phrase saying which check failed."""
+    signers = repository / SIGNERS
+    if not signers.is_file():
+        return "no public key in protocol/release_signers"
+    if not path.is_file() or path.stat().st_size > MAX_BYTES:
+        return "too large"
+    data = path.read_bytes()
+    signature = signature_path(path)
+    if not signature.is_file() or not verify_bytes(data, signature, signers):
+        return "not signed by the vault's key"
+    try:
+        report = from_bytes(data)
+    except ReportError:
+        return "does not fit the schema"
+    try:
+        recheck(report, load_spec(repository / "cases" / report["paper_id"] / "spec.yaml"), rules, params)
+    except OSError:
+        return "no such case in the repository"
+    except (GateError, SpecError):
+        return "does not match the case"
+    return report, data
+
+
+def destination(report: dict) -> Path:
+    """result.json for the one sealed report of a paper; everything else goes under checks/."""
+    folder = RELEASED_FOLDER / report["paper_id"]
+    if (report["status"], report["mode"]) == (RELEASED, SEALED):
+        return folder / "result.json"
+    return folder / "checks" / f"{report['run_id']}.json"
+
+
+def fetch(outbox, repository, rules=None, params=None) -> list[Outcome]:
+    """Copy every good report. Nothing is ever overwritten, and nothing in the outbox is changed."""
+    repository = Path(repository)
+    rules, params = rules or load_rules(), params or load_params()
+    outcomes = []
+    for number, path in enumerate(sorted(Path(outbox).glob("*.json")), start=1):
+        checked = check_report_file(path, repository, rules, params)
+        if isinstance(checked, str):
+            outcomes.append(Outcome(number, checked))
+            continue
+        report, data = checked
+        relative = destination(report)
+        target = repository / relative
+        if target.exists():
+            same = target.read_bytes() == data
+            status = ALREADY_THERE if same else "a different report is already there"
+            outcomes.append(Outcome(number, status, relative.as_posix()))
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        signature_path(target).write_bytes(signature_path(path).read_bytes())
+        target.write_bytes(data)
+        outcomes.append(Outcome(number, COPIED, relative.as_posix()))
+    return outcomes
+
+
+def verify_released(repository, rules=None, params=None) -> list[str]:
+    """Problems with anything under results/released/. Empty when all is well. Run by continuous integration."""
+    repository = Path(repository)
+    folder = repository / RELEASED_FOLDER
+    rules, params = rules or load_rules(), params or load_params()
+    if not folder.is_dir():
+        return []
+    problems = []
+    good = set()
+    for path in sorted(folder.rglob("*.json")):
+        checked = check_report_file(path, repository, rules, params)
+        if isinstance(checked, str):
+            problems.append(f"{path.relative_to(repository).as_posix()}: {checked}")
+        elif repository / destination(checked[0]) != path:
+            problems.append(f"{path.relative_to(repository).as_posix()}: in the wrong place")
+        good |= {path, signature_path(path)}
+    strangers = [path for path in sorted(folder.rglob("*")) if path.is_file() and path not in good]
+    return problems + [f"{path.relative_to(repository).as_posix()}: not a report" for path in strangers]

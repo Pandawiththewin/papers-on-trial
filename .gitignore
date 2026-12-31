@@ -43,3 +43,12 @@ out/
 Thumbs.db
 .idea/
 .vscode/
+
+# The vault never belongs in the repository (docs/owner-setup.md)
+*.vhd
+*.vhdx
+*.npz
+signing_key
+wall.json
+wall_guard.json
+drill_tag.txt

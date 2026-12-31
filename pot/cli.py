@@ -12,6 +12,9 @@ from pot.synth.world import make_world
 from pot.trial.judge import strategy_stats, window_stats
 from pot.trial.runner import run_case
 from pot.trial.spec import load_spec
+from pot.synth.canary import marks_from_text, new_marks, write_canary_vault
+from pot.vault.fetch import fetch, verify_released
+from pot.vault.scan import scan_tree
 
 
 def _run_synth(args) -> int:
@@ -44,6 +47,35 @@ def _battery(args) -> int:
     return 0 if report.passed else 1
 
 
+def _fetch(args) -> int:
+    outcomes = fetch(args.outbox, args.repository)
+    for outcome in outcomes:
+        print(f"report {outcome.number}: {outcome.status}" + (f" ({outcome.path})" if outcome.path else ""))
+    print(f"reports: {len(outcomes)}, refused: {sum(not outcome.good for outcome in outcomes)}")
+    return 0 if all(outcome.good for outcome in outcomes) else 1
+
+
+def _verify_released(args) -> int:
+    problems = verify_released(args.repository)
+    print("\n".join([*problems, f"released results: {len(problems)} problems"]))
+    return 1 if problems else 0
+
+
+def _scan(args) -> int:
+    marks = marks_from_text(Path(args.tag_file).read_text(encoding="ascii")) if args.tag_file else None
+    findings = scan_tree(args.folder, marks, canaries_only=args.canaries_only)
+    for finding in findings:
+        print(f"{finding.path}: {finding.rule} ({finding.count})")
+    print(f"findings: {len(findings)}")
+    return 1 if findings else 0
+
+
+def _make_canary_vault(args) -> int:
+    write_canary_vault(args.folder, new_marks())
+    print("wrote a fake monthly file and the drill's tag")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="pot", description="Papers on Trial engine")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -65,6 +97,25 @@ def main(argv=None) -> int:
     battery.add_argument("case_dir")
     battery.add_argument("--skip-null-world", action="store_true", help="leave out the slowest check")
     battery.set_defaults(handler=_battery)
+
+    get = commands.add_parser("fetch", help="check signed reports in the outbox and copy them to results/released")
+    get.add_argument("outbox")
+    get.add_argument("--repository", default=".")
+    get.set_defaults(handler=_fetch)
+
+    verify = commands.add_parser("verify-released", help="re-check every report in results/released")
+    verify.add_argument("--repository", default=".")
+    verify.set_defaults(handler=_verify_released)
+
+    scan = commands.add_parser("scan", help="look for licensed-looking content; prints file names and counts only")
+    scan.add_argument("folder")
+    scan.add_argument("--tag-file", help="also look for the marks of one drill")
+    scan.add_argument("--canaries-only", action="store_true", help="skip the rules for real-looking rows")
+    scan.set_defaults(handler=_scan)
+
+    canary = commands.add_parser("make-canary-vault", help="fill a folder with fake licensed data for the drill")
+    canary.add_argument("folder")
+    canary.set_defaults(handler=_make_canary_vault)
 
     args = parser.parse_args(argv)
     return args.handler(args)
