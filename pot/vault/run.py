@@ -239,6 +239,9 @@ def _send(config: RunConfig, data: bytes) -> bool:
 def run_vault(config: RunConfig) -> int:
     """One run. Returns an exit code; never raises and never prints."""
     try:
+        from pot.vault import crash
+
+        crash.no_crash_reports()
         from pot.vault.errors import AFTER_PAPER_CODE, describe, sanitise, source_map
         from pot.vault.report import EARLY_STAGES, ERROR, REFUSED
 

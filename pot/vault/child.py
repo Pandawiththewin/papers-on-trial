@@ -73,6 +73,9 @@ def install_hook(readable, writable) -> None:
 
 def main(source: str, case: str, panel_file: str, folder: str) -> int:
     sys.path.insert(0, source)
+    from pot.vault import crash
+
+    crash.no_crash_reports()
     import ctypes  # noqa: F401  loaded before the hook: libraries probe Windows through it
 
     from pot.trial.runner import case_signal

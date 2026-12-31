@@ -128,7 +128,29 @@ Never copy `signing_key` itself. From time to time run `ssh-keygen -l -f <reposi
 4. This applies to every project on the PC. Older Claude Code versions will refuse to start; update them. Compare the names above with the current Claude Code documentation on hooks and managed settings on the day you install them, because they can change.
 5. Start Claude and ask it to run `Get-ChildItem V:\`. The answer must be "Blocked by the wall". Ask it to run `git status`: that must work.
 
-## Step 6. The drill
+## Step 6. Crash reports
+
+When a program crashes, Windows can save a report with a piece of the program's memory, on `C:` and so outside the vault. The vault's programs ask Windows not to do this for them, but a few kinds of crash are reported anyway. This is a setting of your PC, so you decide.
+
+1. Look whether full crash dumps are switched on. "Cannot find path" is the good answer: they are off.
+
+       Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps'
+       Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps' -ErrorAction SilentlyContinue
+
+2. Look for saved dumps and for reports that wait to be sent. Only look at names and dates:
+
+       Get-ChildItem $env:LOCALAPPDATA\CrashDumps, $env:LOCALAPPDATA\Microsoft\Windows\WER\ReportQueue, $env:LOCALAPPDATA\Microsoft\Windows\WER\ReportArchive, $env:ProgramData\Microsoft\Windows\WER\ReportQueue, $env:ProgramData\Microsoft\Windows\WER\ReportArchive -ErrorAction SilentlyContinue
+
+3. If you want to switch error reporting off for the whole PC:
+
+       Disable-WindowsErrorReporting
+       Get-WindowsErrorReporting
+
+   The second line must print `Disabled`. `Enable-WindowsErrorReporting` switches it on again. If step 1 showed a `LocalDumps` key, some program or person made it: remove it only if you know that nothing else needs it.
+
+If a run ever ends with "Nothing left the vault" or fails for no clear reason, repeat step 2 before you start Claude, and delete any report about `python.exe` from that time.
+
+## Step 7. The drill
 
 Do this before the first licensed download, and again after any change to the launcher, the guard, the engine's `pot/vault` folder, or Claude Code itself.
 
