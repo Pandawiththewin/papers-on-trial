@@ -64,6 +64,13 @@ def test_toy_momentum_is_clean():
         ("np.ctypeslib.as_ctypes(x)", "outside-access"),
         ("sqlite3.connect('a')", "outside-access"),
         ("__builtins__['open']('a')", "outside-access"),
+        # Ways to reach a module without writing its name as code, or to replace a function of the hook.
+        ("vars(pd.io.common)['os']", "outside-access"),
+        ("pd.io.common.codecs", "outside-access"),
+        ("pd.core.ops.operator.attrgetter('a')", "outside-access"),
+        ("pd.compat", "outside-access"),
+        ("np.testing", "outside-access"),
+        ("x.agg('eval', 0, 'a')", "outside-access"),
         ("x.query('@pd.io.common.os.getcwd()')", "outside-access"),  # code in a string, which the lint cannot read
     ],
 )

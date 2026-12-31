@@ -17,6 +17,8 @@ OUTSIDE_NAMES = {
     "os", "sys", "pathlib", "subprocess", "socket", "requests", "urllib",
     "builtins", "__builtins__", "ctypes", "ctypeslib", "importlib", "mmap", "shutil", "sqlite3", "winreg",
     "import_optional_dependency",  # pandas' own importer: it hands out any module
+    "vars", "dir", "delattr", "operator", "inspect",  # reach things by a name in a string
+    "io", "core", "compat", "util", "testing", "f2py",  # inner parts of pandas and numpy, with other modules inside
     "query",  # runs code written in a string, where these rules cannot see it
 }  # fmt: skip
 FILE_LOADERS = {"load", "loadtxt", "genfromtxt", "fromfile", "memmap"}  # numpy's
@@ -127,6 +129,9 @@ def _node_rules(node):
         if name in BACK_FILLS:
             yield "back-fill"
         if name in OUTSIDE_NAMES:
+            yield "outside-access"
+    elif isinstance(node, ast.Constant):
+        if isinstance(node.value, str) and node.value in OUTSIDE_NAMES:  # x.agg("eval", ...) calls x.eval
             yield "outside-access"
     elif isinstance(node, ast.Subscript):
         if _name_of(node.value) == "iloc" and _contains_negative(node.slice):

@@ -47,6 +47,8 @@ def install_hook(readable, writable) -> None:
     installed = tuple(os.path.normcase(os.path.realpath(folder)) for folder in readable)
     readable = writable + installed
 
+    leave = os._exit  # kept here, so that replacing os._exit does not switch the hook off
+
     def hook(event, args):
         if event == "open":
             path, _, flags = args
@@ -64,7 +66,7 @@ def install_hook(readable, writable) -> None:
         else:
             return
         if not allowed:
-            os._exit(EXIT_BLOCKED)
+            leave(EXIT_BLOCKED)
 
     sys.addaudithook(hook)
 

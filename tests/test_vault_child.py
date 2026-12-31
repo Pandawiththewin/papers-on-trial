@@ -183,6 +183,13 @@ def test_each_announced_way_out_ends_the_child(tmp_path, event, arguments):
     assert run_child(tmp_path, call, "import sys")[0] == EXIT_BLOCKED
 
 
+def test_replacing_the_exit_function_does_not_switch_the_hook_off(tmp_path):
+    outside = tmp_path / "outside.txt"
+    code, _ = run_child(tmp_path, f"os._exit = lambda code: None\n    open(r'{outside}', 'w').write('x')", "import os")
+    assert code == EXIT_BLOCKED
+    assert not outside.exists()
+
+
 def test_native_code_in_the_childs_own_folder_is_not_loaded(tmp_path):
     call = f"sys.audit('import', 'x', r'{tmp_path / 'private' / 'x.pyd'}', None, None, None)"
     assert run_child(tmp_path, call, "import sys")[0] == EXIT_BLOCKED
