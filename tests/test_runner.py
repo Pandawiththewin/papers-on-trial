@@ -4,7 +4,8 @@ import pandas as pd
 
 from pot.stats.se import series_stats
 from pot.synth.world import make_world
-from pot.trial.runner import run_case
+from pot.trial.runner import case_portfolio, case_signal, run_case
+from pot.trial.spec import load_spec
 
 CASE = "cases/toy_momentum"
 
@@ -52,3 +53,12 @@ def test_signal_code_cannot_change_what_the_engine_uses(tmp_path):
     tampered = run_case(case, panel)
     pd.testing.assert_frame_equal(tampered, honest)
     pd.testing.assert_frame_equal(panel, before)
+
+
+def test_the_signal_and_the_portfolio_can_run_separately():
+    panel = make_world(seed=1, premium_sd=0.01)
+    signal = case_signal(CASE, panel)
+    monthly, holdings = case_portfolio(load_spec(CASE + "/spec.yaml"), panel, signal)
+    pd.testing.assert_frame_equal(monthly, run_case(CASE, panel))
+    held = holdings.groupby(["yyyymm", "side"])["permno"].nunique().unstack()
+    assert (held["long"].to_numpy() == (monthly["n_long"] - monthly["n_long_missing"]).to_numpy()).all()

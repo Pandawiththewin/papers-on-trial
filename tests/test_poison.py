@@ -65,8 +65,8 @@ def test_a_one_month_peek_at_prices_is_caught(tmp_path):
 
 
 def test_an_engine_that_weights_with_next_months_value_is_caught(tmp_path, monkeypatch):
-    honest = runner.long_short_returns
-    monkeypatch.setattr(runner, "long_short_returns", lambda **kw: honest(**{**kw, "me": kw["me"].shift(-1)}))
+    honest = runner.long_short_detail
+    monkeypatch.setattr(runner, "long_short_detail", lambda **kw: honest(**{**kw, "me": kw["me"].shift(-1)}))
     source = "def compute_signal(data):\n    return data.wide('mthret')\n"
     assert check_poison(make_case(tmp_path, source, "value"), PANEL, CUTS).failures == 6
 

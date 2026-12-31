@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from pot.trial.spec import load_spec
+from pot.trial.spec import CaseSpec, load_spec
 from pot.data.contract import validate_monthly
 from pot.data.universe import universe_ff
 from pot.data.view import PanelView
-from pot.portfolio.longshort import SortSettings, long_short_returns
+from pot.portfolio.longshort import SortSettings, long_short_detail
 
 
 def load_signal_function(case_dir):
@@ -20,23 +20,38 @@ def load_signal_function(case_dir):
     return module.compute_signal
 
 
-def run_case(case_dir, panel: pd.DataFrame) -> pd.DataFrame:
-    """Monthly long-minus-short returns of the case's strategy on this panel."""
+def case_signal(case_dir, panel: pd.DataFrame) -> pd.DataFrame:
+    """The case's own code, and nothing else: one signal value per month and stock.
+
+    It gets its own copy of the data, so signal code cannot change the returns,
+    weights or eligibility that the engine uses afterwards.
+    """
+    return load_signal_function(case_dir)(PanelView(panel.copy()))
+
+
+def case_portfolio(spec: CaseSpec, panel: pd.DataFrame, signal: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The engine's part: monthly returns and holdings for a signal. Runs no per-paper code."""
     validate_monthly(panel)
-    spec = load_spec(Path(case_dir) / "spec.yaml")
     view = PanelView(panel)
     ret = view.wide("mthret")
-    me = view.wide("mthprc") * view.wide("shrout") / 1000.0
-    eligible = view.wide_flag(universe_ff(panel))
-    nyse = view.wide_flag(panel["primaryexch"] == "N")
-    # The engine takes everything it needs first, and the signal gets its own copy of the
-    # data, so signal code cannot change the returns, weights or eligibility used here.
-    signal = load_signal_function(case_dir)(PanelView(panel.copy()))
-    signal = signal.reindex(index=view.months, columns=ret.columns)
     settings = SortSettings(
         n_quantiles=spec.n_quantiles,
         weighting=spec.weighting,
         breakpoints=spec.breakpoints,
         sign=spec.sign,
     )
-    return long_short_returns(signal=signal, ret=ret, me=me, eligible=eligible, nyse=nyse, settings=settings)
+    return long_short_detail(
+        signal=signal.reindex(index=view.months, columns=ret.columns),
+        ret=ret,
+        me=view.wide("mthprc") * view.wide("shrout") / 1000.0,
+        eligible=view.wide_flag(universe_ff(panel)),
+        nyse=view.wide_flag(panel["primaryexch"] == "N"),
+        settings=settings,
+    )
+
+
+def run_case(case_dir, panel: pd.DataFrame) -> pd.DataFrame:
+    """Monthly long-minus-short returns of the case's strategy on this panel."""
+    validate_monthly(panel)
+    spec = load_spec(Path(case_dir) / "spec.yaml")
+    return case_portfolio(spec, panel, case_signal(case_dir, panel))[0]
