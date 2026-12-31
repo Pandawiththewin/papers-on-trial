@@ -53,8 +53,8 @@ def test_printing_rows_reaches_only_the_vaults_log(world):
     "body,expected",
     [
         ("raise ValueError(data.wide('mthret').to_string())", "ValueError"),
-        ("raise KeyError(int(data.wide('mthret').columns[0]))", "KeyError"),
-        ("raise type('S' + str(data.wide('mthret').columns[0]), (RuntimeError,), dict())()", "RuntimeError"),
+        ("raise KeyError(int(data.wide('mthprc').max().max()))", "KeyError"),
+        ("raise type('S' + str(data.wide('mthprc').max().max()), (RuntimeError,), dict())()", "RuntimeError"),
         ("return data.wide(str(data.wide('mthprc').max().max()))", "KeyError"),
     ],
 )
@@ -78,17 +78,19 @@ def test_a_report_with_an_extra_field_is_not_fetched_even_when_signed(world):
 
 
 def test_nineteen_stocks_a_side_release_nothing(world):
-    # 57 stocks in three groups. Stocks that are not ordinary shares or have no price are left out first.
-    world.set_signal("x = data.wide('mthret')\n    return x.where(x.rank(axis=1) <= 57)")
+    raw = world.vault / "raw" / "crsp_monthly.csv"
+    table = pd.read_csv(raw, dtype=str)
+    ordinary = table.loc[table["ShareType"] == "NS", "PERMNO"]
+    table[table["PERMNO"].isin(ordinary.value_counts().index[:57])].to_csv(raw, index=False)  # three groups of 19
+    world.set_signal("return data.wide('shrout')")
     assert world.run() == EXIT_REFUSED
     assert report_of(world)["refusal"] == "no_releasable_months"
 
 
-def always_listed(world, below=1000):
+def always_listed(world):
     """The number of an ordinary share that trades in as many months as any."""
     table = pd.read_csv(world.vault / "raw" / "crsp_monthly.csv", dtype=str)
-    ordinary = table.loc[(table["ShareType"] == "NS") & (table["PERMNO"].str[-3:].astype(int) < below), "PERMNO"]
-    return ordinary.value_counts().index[0]
+    return table.loc[table["ShareType"] == "NS", "PERMNO"].value_counts().index[0]
 
 
 def test_a_side_that_is_mostly_one_stock_releases_nothing(world):
@@ -103,10 +105,13 @@ def test_a_side_that_is_mostly_one_stock_releases_nothing(world):
 
 
 def test_two_runs_that_differ_by_one_stock(world):
-    some = f"x = data.wide('shrout')\n    return x.loc[:, (x.columns < {world.marks.stock_prefix}140)"
-    world.set_signal(f"{some}]")
+    # A signal may not name a stock, but it can know one by its own history: here by its number of shares.
+    table = pd.read_csv(world.vault / "raw" / "crsp_monthly.csv", dtype=str)
+    shares = float(table.loc[table["PERMNO"] == always_listed(world), "ShrOut"].iloc[0])
+    some = "x = data.wide('shrout')\n    return x.where((x > 0)"
+    world.set_signal(f"{some})")
     assert world.run(number=1) == EXIT_RELEASED
-    world.set_signal(f"{some} & (x.columns != {always_listed(world, below=140)})]")
+    world.set_signal(f"{some} & ((x - {shares!r}).abs() > 0.001))")
     assert world.run(number=2) == EXIT_REFUSED
     assert report_of(world, 2)["refusal"] == "differencing"
 

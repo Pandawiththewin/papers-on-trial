@@ -18,4 +18,5 @@ combined_share_gain: 0.02       # ... if that is also this much more than any si
 max_check_releases: 6           # check-mode releases per paper
 max_runs_per_paper: 12          # runs per paper, whatever their outcome: a refusal or an error says something too
 lookahead_cuts: 3               # random months at which the signal is recomputed on cut data
+separation_halves: 3            # random splits of the stocks; each half is run alone, under exchanged stock numbers
 child_timeout_minutes: 240      # one run of the paper's signal code is stopped after this long

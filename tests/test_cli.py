@@ -38,7 +38,7 @@ def test_battery_passes_the_toy_case(capsys, small_world):
     code = main(["battery", "cases/toy_momentum", "--skip-null-world"])
     lines = capsys.readouterr().out.splitlines()
     assert code == 0
-    assert [line.split(":")[0] for line in lines] == ["lint", "truncation", "poison", "null world", "battery"]
+    assert [line.split(":")[0] for line in lines] == ["lint", "truncation", "poison", "each stock on its own", "null world", "battery"]
     assert lines[-1] == "battery: pass"
 
 

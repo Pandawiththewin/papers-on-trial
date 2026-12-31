@@ -87,4 +87,5 @@ def make_world_folder(root: Path, n_stocks: int = 250, n_months: int = 160) -> W
     signers.rename(world.vault / "gate" / "release_signers")
     shutil.copy(world.vault / "gate" / "release_signers", world.repository / "protocol" / "release_signers")
     world.set_rule("lookahead_cuts", 1)  # each cut is one more run of the paper's code
+    world.set_rule("separation_halves", 1)  # and each random split two more
     return world

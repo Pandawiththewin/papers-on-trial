@@ -77,7 +77,7 @@ def test_a_sealed_run_releases_the_series_once(world):
 @pytest.mark.parametrize("mode", ["check", "sealed"])
 def test_months_left_out_on_purpose_release_nothing(world, mode):
     """Before: the counts of empty and thin months, and the list of released months, spelled out returns."""
-    world.set_signal("y = data.wide('shrout').copy()\n    y.iloc[40:43] = float('nan')\n    y.iloc[60:62, 60:] = float('nan')\n    return y")
+    world.set_signal("y = data.wide('shrout').copy()\n    y.iloc[40:43] = float('nan')\n    y.iloc[60:62] = y.iloc[60:62].where(y < 45000)\n    return y")
     assert world.run(mode) == EXIT_REFUSED
     assert only_report(world)["refusal"] == "interior_gap"
     log = (world.work() / "months.log").read_text(encoding="utf-8").splitlines()
@@ -165,6 +165,45 @@ def test_a_signal_that_uses_the_whole_sample_is_refused(world):
     world.set_signal("x = data.wide('mthret')\n    return x - x.mean()")
     assert world.run() == EXIT_REFUSED
     assert only_report(world)["refusal"] == "lookahead_failed"
+
+
+def largest_companys_return(rest):
+    """Code in which one stock's return decides something about every stock. The lint does not see it."""
+    return (
+        "ret = data.wide('mthret')\n    size = data.wide('mthprc') * data.wide('shrout')\n    "
+        f"spy = ret.where(size.eq(size.T.max(), axis=0)).T.sum()\n    return {rest}"
+    )
+
+
+@pytest.mark.parametrize("mode", ["check", "sealed"])
+@pytest.mark.parametrize(
+    "rest",
+    ["ret.rolling(6).sum().mul((spy > 0) * 2 - 1, axis=0)", "ret.rolling(6).sum()[spy > -0.05]"],
+    ids=["turns all", "blanks a month"],
+)
+def test_one_stock_that_steers_the_others_is_refused(world, rest, mode):
+    """Before: the signs of a sealed series spelled out one stock's returns."""
+    world.set_signal(largest_companys_return(rest))
+    assert world.run(mode) == EXIT_REFUSED
+    assert only_report(world)["refusal"] == "not_stock_by_stock"
+
+
+def test_all_the_random_halves_are_run(world):
+    world.set_rule("separation_halves", 3)
+    assert world.run() == EXIT_RELEASED
+    halves = sorted(path.name for path in world.work().glob("half*.log"))
+    assert halves == [f"half{number}.log" for number in range(1, 7)]
+    assert list(world.work().glob("*_panel.npz")) == []
+
+
+@pytest.mark.parametrize("ending", ["raise ValueError", "while True: pass"], ids=["error", "endless"])
+def test_a_run_on_half_the_stocks_that_ends_differently_is_refused_with_the_same_word(world, ending):
+    world.set_rule("lookahead_cuts", 0)
+    world.set_rule("child_timeout_minutes", 0.1)
+    world.set_signal(f"x = data.wide('mthret')\n    if len(x.T) < 200:\n        {ending}\n    return x")
+    assert world.run() == EXIT_REFUSED
+    assert only_report(world)["refusal"] == "not_stock_by_stock"
+    assert (world.work() / "separation.log").read_text(encoding="ascii").startswith("half1: ChildFailed")
 
 
 def test_an_error_before_the_signal_is_reported_without_its_message(world):

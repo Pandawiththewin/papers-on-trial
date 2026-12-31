@@ -23,6 +23,7 @@ REFUSALS = (
     "interior_gap",
     "lookahead_failed",
     "no_releasable_months",
+    "not_stock_by_stock",
     "too_many_checks",
     "too_many_runs",
 )

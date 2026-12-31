@@ -27,6 +27,7 @@ class ReleaseRules:
     max_check_releases: int
     max_runs_per_paper: int
     lookahead_cuts: int
+    separation_halves: int
     child_timeout_minutes: int
 
 

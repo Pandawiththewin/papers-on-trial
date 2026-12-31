@@ -1,4 +1,4 @@
-"""Static lint: a first filter for look-ahead patterns in a case's signal.py.
+"""Static lint: a first filter for look-ahead, and for looking at other stocks, in a case's signal.py.
 
 It reads the code without running it. It has false positives by design, and
 it is easy to get past on purpose; the tests that run the code are the real
@@ -21,6 +21,13 @@ OUTSIDE_NAMES = {
     "io", "core", "compat", "util", "testing", "f2py",  # inner parts of pandas and numpy, with other modules inside
     "query",  # runs code written in a string, where these rules cannot see it
 }  # fmt: skip
+# Across the columns of a table is across stocks. rank and the like take the direction as a plain argument too.
+ACROSS = {1, -1, "columns"}
+REDUCTIONS = {
+    "all", "any", "count", "cummax", "cummin", "cumsum", "kurt", "max", "mean", "median", "min", "nunique", "prod",
+    "rank", "sem", "skew", "std", "sum", "var",
+}  # fmt: skip
+SMALLEST_STOCK_NUMBER = 10_000  # permnos have five digits; a plain x[0] is usually a tuple or a list
 FILE_LOADERS = {"load", "loadtxt", "genfromtxt", "fromfile", "memmap"}  # numpy's
 
 
@@ -94,8 +101,45 @@ def _import_ok(node) -> bool:
     return node.module in ALLOWED_IMPORTS and not any(alias.name in OUTSIDE_NAMES for alias in node.names)
 
 
+def _constant(node):
+    """The value of a plain number or text, also with a minus sign; None for anything else."""
+    if _is_negative(node) and isinstance(node.operand, ast.Constant) and isinstance(node.operand.value, int):
+        return -node.operand.value
+    return node.value if isinstance(node, ast.Constant) and not isinstance(node.value, bool) else None
+
+
+def _whole_numbers(node) -> list[int]:
+    items = node.elts if isinstance(node, (ast.List, ast.Tuple)) else [node]
+    return [value for value in map(_constant, items) if isinstance(value, int)]
+
+
+def _looks_across(call: ast.Call) -> bool:
+    if any(item.arg == "axis" and _constant(item.value) in ACROSS for item in call.keywords):
+        return True
+    reduces = isinstance(call.func, ast.Attribute) and call.func.attr.removeprefix("nan") in REDUCTIONS
+    return reduces and any(_constant(argument) in ACROSS for argument in call.args)
+
+
+def _subscript_rules(node: ast.Subscript):
+    table = _name_of(node.value)
+    columns = node.slice.elts[1] if isinstance(node.slice, ast.Tuple) and len(node.slice.elts) == 2 else None
+    if table == "iloc" and _contains_negative(node.slice):
+        yield "last-rows"
+    if columns is not None and table in {"iloc", "iat"}:
+        if not (isinstance(columns, ast.Slice) and columns.lower is columns.upper is columns.step is None):
+            yield "other-stocks"
+    elif columns is not None and table in {"loc", "at"}:
+        if _whole_numbers(columns):
+            yield "stock-number"
+    elif table not in {"iloc", "iat", "loc", "at"}:
+        if any(number >= SMALLEST_STOCK_NUMBER for number in _whole_numbers(node.slice)):
+            yield "stock-number"
+
+
 def _call_rules(call: ast.Call):
     name = _name_of(call.func)
+    if _looks_across(call):
+        yield "other-stocks"
     if name == "shift":
         periods = _argument(call, 0, "periods")
         if periods is not None and _contains_negative(periods):
@@ -126,6 +170,8 @@ def _node_rules(node):
         name = _name_of(node)
         if isinstance(node, ast.Attribute) and name.startswith("_"):
             yield "private-access"
+        if isinstance(node, ast.Attribute) and name == "columns":
+            yield "other-stocks"
         if name in BACK_FILLS:
             yield "back-fill"
         if name in OUTSIDE_NAMES:
@@ -134,8 +180,7 @@ def _node_rules(node):
         if isinstance(node.value, str) and node.value in OUTSIDE_NAMES:  # x.agg("eval", ...) calls x.eval
             yield "outside-access"
     elif isinstance(node, ast.Subscript):
-        if _name_of(node.value) == "iloc" and _contains_negative(node.slice):
-            yield "last-rows"
+        yield from _subscript_rules(node)
     elif isinstance(node, ast.Slice):
         if node.step is not None and _is_negative(node.step):
             yield "time-reversal"

@@ -5,7 +5,7 @@ import pytest
 
 from pot.battery import run as battery
 from pot.battery.null_world import check_null_world
-from pot.battery.planted import PLANTED, write_case
+from pot.battery.planted import PLANTED, PLANTED_CROSS, write_case
 from pot.synth.world import make_world
 
 CASE = "cases/toy_momentum"
@@ -32,7 +32,9 @@ def test_honest_case_passes_every_check(monkeypatch):
     monkeypatch.setattr(battery, "check_null_world", partial(check_null_world, n_stocks=60, n_months=72))
     report = battery.run_battery(CASE, PANEL)
     assert report.passed
-    assert [line.split(":")[0] for line in report.lines()] == ["lint", "truncation", "poison", "null world"]
+    assert [line.split(":")[0] for line in report.lines()] == [
+        "lint", "truncation", "poison", "each stock on its own", "null world",
+    ]
     assert all(": pass" in line for line in report.lines())
 
 
@@ -48,6 +50,14 @@ def test_one_failing_check_fails_the_battery(tmp_path):
     assert not report.passed
     assert ": pass" in report.lines()[0]
     assert ": FAIL" in report.lines()[1]
+
+
+def test_a_signal_that_uses_other_stocks_is_told_what_to_do_instead(tmp_path):
+    report = battery.run_battery(write_case(PLANTED_CROSS["one_return_turns_all"], CASE, tmp_path), PANEL, null_world=False)
+    assert [check.status for check in report.checks] == ["pass", "pass", "pass", "FAIL", "skipped"]
+    assert report.lines()[3].startswith("each stock on its own: FAIL (6 of 6 runs failed, ")
+    assert "declares that step in its spec" in report.lines()[3]
+    assert "not built yet" in report.lines()[3]
 
 
 def test_a_crash_is_a_failure_and_its_message_is_withheld(tmp_path):

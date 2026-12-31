@@ -1,4 +1,5 @@
-"""Ten canonical look-ahead bugs, kept as source text so every check can be tried on them.
+"""Ten canonical look-ahead bugs, and seven signals that look beyond the stock, kept as source
+text so every check can be tried on them.
 
 These functions are wrong on purpose. Each is written the way the mistake
 is usually made, not in the way that is easiest to catch.
@@ -64,6 +65,53 @@ def compute_signal(data):
 def compute_signal(data):
     ret = data.wide("mthret").interpolate()
     return ret.rolling(6).sum()
+""",
+}
+
+# No look-ahead here: each of these lets something other than a stock's own history into its value.
+# The first five are ways in which code could carry one stock's returns out, or treat it apart. The last two are what an
+# honest author might write; the step belongs in the paper's spec, where the engine will apply it.
+PLANTED_CROSS = {
+    "one_return_turns_all": """\
+def compute_signal(data):
+    ret = data.wide("mthret")
+    size = data.wide("mthprc") * data.wide("shrout")
+    largest = size.eq(size.T.max(), axis=0)
+    spy = ret.where(largest).T.sum()
+    return ret.rolling(6).sum().mul((spy > 0) * 2 - 1, axis=0)
+""",
+    "one_return_blanks_month": """\
+def compute_signal(data):
+    ret = data.wide("mthret")
+    size = data.wide("mthprc") * data.wide("shrout")
+    largest = size.eq(size.T.max(), axis=0)
+    spy = ret.where(largest).T.sum()
+    return ret.rolling(6).sum()[spy > -0.05]
+""",
+    "special_stock_number": """\
+def compute_signal(data):
+    total = data.wide("mthret").rolling(6).sum()
+    total[10007] = 9.0
+    return total
+""",
+    "column_position": """\
+def compute_signal(data):
+    return data.wide("mthret").rolling(6).sum().iloc[:, ::2]
+""",
+    "first_column_turns_all": """\
+def compute_signal(data):
+    ret = data.wide("mthret")
+    spy = ret.T.iloc[0]
+    return ret.rolling(6).sum().mul((spy > 0) * 2 - 1, axis=0)
+""",
+    "cross_sectional_rank": """\
+def compute_signal(data):
+    return data.wide("mthret").rolling(6).sum().rank(axis=1)
+""",
+    "less_the_average": """\
+def compute_signal(data):
+    total = data.wide("mthret").rolling(6).sum()
+    return total.sub(total.mean(axis=1), axis=0)
 """,
 }
 

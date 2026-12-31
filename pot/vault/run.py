@@ -112,6 +112,31 @@ def _check_lookahead(config: RunConfig, panel, signal, rules) -> None:
             raise Refused("lookahead_failed")
 
 
+def _check_separate(config: RunConfig, panel, signal, rules) -> None:
+    """Recompute the signal on random halves of the stocks, their histories under exchanged stock numbers.
+
+    Every value must follow its history exactly. A run that fails in any way gives the same refusal,
+    so the paper's code cannot say more by choosing how it fails.
+    """
+    from pot.battery.separate import count_moved, half_panels
+
+    # Drawn after the full signal exists, so the paper's code cannot know the halves.
+    halves = half_panels(panel, rules.separation_halves, secrets.SystemRandom())
+    for number, half in enumerate(halves, start=1):
+        name = f"half{number}"
+        try:
+            part = _run_signal(config, name, half.panel, rules.child_timeout_minutes)
+            moved = count_moved(signal, part, half.names)
+        except Exception as error:
+            note = f"{name}: {type(error).__name__} {error if isinstance(error, ChildFailed) else ''}"
+        else:
+            if not moved:
+                continue
+            note = f"{name}: {moved} values did not follow their stock"
+        (config.work / "separation.log").write_text(note + "\n", encoding="ascii", errors="replace")
+        raise Refused("not_stock_by_stock")
+
+
 def _produce(config: RunConfig, progress: dict) -> bytes:
     """Everything up to the report's bytes. progress["stage"] says where an error happened."""
     from pot.battery.lint import lint_case
@@ -154,6 +179,7 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     signal = _run_signal(config, "signal", panel, rules.child_timeout_minutes)
     progress["stage"] = "lookahead"
     _check_lookahead(config, panel, signal, rules)
+    _check_separate(config, panel, signal, rules)
 
     progress["stage"] = "portfolio"
     monthly, holdings = case_portfolio(spec, panel, signal)

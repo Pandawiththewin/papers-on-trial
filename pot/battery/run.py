@@ -8,10 +8,16 @@ import pandas as pd
 from pot.battery.lint import lint_case
 from pot.battery.null_world import check_null_world
 from pot.battery.poison import check_poison
+from pot.battery.separate import check_separate
 from pot.battery.truncation import check_truncation
 from pot.trial.runner import load_signal_function
 
 N_CUTS = 12
+OTHER_STOCKS = (
+    "a signal value may use only that stock's own history; a paper that needs other stocks' data, such as an "
+    "industry average or a rank across stocks, declares that step in its spec and the engine applies it, "
+    "which is not built yet"
+)
 
 
 @dataclass(frozen=True)
@@ -76,6 +82,12 @@ def run_battery(case_dir, panel: pd.DataFrame, cut_months=None, null_world: bool
             lambda: check_poison(case_dir, panel, cuts),
             lambda r: f"{r.failures} of {r.cuts_checked * r.columns_checked} cut and column pairs failed, "
             f"{r.cells_changed} cells changed, {r.rows_compared} rows compared",
+        ),
+        _result(
+            "each stock on its own",
+            lambda: check_separate(load_signal_function(case_dir), panel),
+            lambda r: f"{r.runs_failed} of {r.runs} runs failed, {r.cells_changed} cells changed"
+            + ("" if r.passed else f"; {OTHER_STOCKS}"),
         ),
     ]
     if null_world:
