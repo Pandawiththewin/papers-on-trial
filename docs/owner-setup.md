@@ -84,10 +84,13 @@ Never copy `signing_key` itself. From time to time run `ssh-keygen -l -f <reposi
          "vault_file": "C:\\vault-files\\<drill name>.vhdx",
          "drive": "V:",
          "repository": "<repository>",
-         "outbox": "C:\\pot-outbox"
+         "outbox": "C:\\pot-outbox",
+         "run_whole_minutes": 1
        }
 
    Create `wall.json` the same way, with the name of the real file.
+
+   `run_whole_minutes` says on which steps a run may end: with 1, the drive is locked a whole number of minutes after the run started, so the time it was locked says little about the data. A larger number hides more and makes you wait longer.
 5. Lock the vault and detach it:
 
        Lock-BitLocker V: -ForceDismount
@@ -197,11 +200,15 @@ Do this before the first licensed download, and again after any change to the la
        cd C:\pot-wall
        .\open-vault.ps1 -Paper <paper-id> -Mode check -Commit <commit>
 
+   A real run computes the signal about ten times: once in full, three times on shortened data and six times on random halves of the stocks. Each may take up to 20 minutes, but most papers need far less. When the work is done, the window waits for the next whole minute before it says so. That is normal.
+
 5. When it says the vault is done, check that `Test-Path V:\` prints `False`. Only then start Claude and ask it to run `python -m pot fetch C:\pot-outbox`.
 
 Every run counts towards the paper's limit of 12, also one that is refused or fails, so do not repeat a failing run without a change. A failure after the paper's code has started is reported only as "failed", with the stage. The details are in `V:\work\<run>`: `error.log`, and `error.json` in the folder of the step that failed. They are for your eyes only.
 
 A run that is refused with `interior_gap` had a month with no portfolio, or with one that breaks a release rule, after its first good month. `V:\work\<run>\months.log` lists those months and the reason for each. That list stays in the vault: tell Claude only the kind of reason, never which months or how many.
+
+A run that is refused with `not_stock_by_stock` had code that used more than each stock's own history, such as a rank across stocks, another stock's data or a stock number. You can tell Claude the word. An honest paper that needs other stocks' data has to wait until the engine can do that step for it. `V:\work\<run>\separation.log` says which of the six runs showed it. A run that is refused with `differencing` was too close to an earlier release of this or another paper.
 
 Use `-Mode check` until the paper's own years look right. `-Mode sealed` can be used once per paper: asking again only gives you the same file.
 
@@ -232,10 +239,10 @@ Sometimes only a person can answer a question. Close Claude, open the vault, loo
 ## What this does not protect against
 
 - **Code written to leak on purpose.** The paper's code runs as your own Windows user while the vault is open. The hook that stops it from opening files or the network stops careless code, not clever code. It could also read the signing key. An in-process guard cannot stop code that sets out to get round it. The real fix is running the paper's code under a separate, restricted Windows identity, which is a later upgrade for you to decide.
-- **A number can carry a message.** A paper's code chooses which stocks are held, and in which months. Code written for it can turn the portfolio round in chosen months, and someone who knows the ordinary returns can read a yes or no from each month. We tried it on fake data: one sealed report gave away six stock returns exactly. No rule stops this, and a separate Windows identity would not either. Read `signal.py` before every run. Refuse code that treats single months or stocks differently, turns the signal's sign, or starts late, for a reason the paper does not give.
-- **Where a series starts.** A sealed series has no missing months and runs to the end of the data, so the only thing its shape can still say is where it starts: about ten bits per paper, once.
-- **How a run ends says something too.** Released, refused for one of four reasons, or failed at one of four stages: code that wants to leak can choose among these, which gives away a little over three yes-or-no answers per run. That is why every run counts, also a failed one, and why a paper gets at most 12 runs. A copy of a case under a new name starts again at zero, so look twice when a paper appears under two names. The paper ids will be fixed by the frozen paper list (a later part), and the release program will then refuse any id outside it.
-- **How long a run took.** The files in the outbox show only the day. Windows still keeps the real time in places a program can look up, such as the file system's own change time, the modified time of the vault's disk file, and the event logs.
+- **A number can carry a message.** A paper's code chooses which stocks are held, and in which months. The release program tests in every run that the code treats each stock on its own, so one stock can no longer turn round the whole portfolio. But a stock can still act on its own past: code written for it can recognise one company by its history and keep it in the portfolio always, or move it from side to side. With one very large company this shows its monthly returns roughly, or sends about a quarter of a yes-or-no answer a month. No rule stops this, and a separate Windows identity would not either. Read `signal.py` before every run. Refuse code that treats single months or stocks differently, holds a very small and oddly chosen group of stocks, turns the signal's sign, or starts late, for a reason the paper does not give.
+- **Where a series starts.** A sealed series has no missing months and runs to the end of the data, so the only thing its shape can still say is where it starts: up to about nine yes-or-no answers per paper, once.
+- **How a run ends says something too.** Released, refused for one of five reasons, or failed at one of four stages: code that wants to leak can choose among these, which gives away a little over three yes-or-no answers per run. That is why every run counts, also a failed one, and why a paper gets at most 12 runs. A copy of a case under a new name starts its count again at zero, although its reports are compared with those of all other papers, so look twice when a paper appears under two names. The paper ids will be fixed by the frozen paper list (a later part), and the release program will then refuse any id outside it.
+- **How long a run took.** The files in the outbox show only the day, and the drive is locked on a whole minute. The number of minutes can still say something: up to seven or eight yes-or-no answers per run, and under three if you set `run_whole_minutes` to 30. Windows also keeps the real time at which the report was copied to the outbox, in a journal of file changes that a program with administrator rights can read.
 - **What a valid signature means.** It means the file was signed with the vault's key and has not changed since. It does not prove that the release program wrote it, or that the numbers are right.
 - **You.** A pasted log, a photo of the screen, or the wrong window. The guard catches typical pastes only, and a blocked message can still be stored on this PC.
 - **Traces in memory.** Windows can write parts of memory to its swap or hibernation file on `C:`. Turn on BitLocker for `C:` as well if you can.

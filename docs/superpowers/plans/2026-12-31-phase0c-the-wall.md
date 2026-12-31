@@ -13,7 +13,8 @@
 - the aggregate diagnostics the spec mentions (row funnels, coverage by year, merge rates, comparison with public series). Until they exist, a failed run tells the outside only an error class and a function name;
 - `runs/<run-id>/request.json`, a hash-chained log of all runs, and the check that a paper's specification was frozen before its sealed run;
 - loaders for anything but the monthly CRSP file (`pot/vault/inputs.py` is deliberately small);
-- a second Windows account, which the spec keeps as an upgrade path.
+- a second Windows account, which the spec keeps as an upgrade path;
+- steps that need other stocks' data, such as an industry average or a rank across stocks. The paper's code may not take them (see "Each stock on its own"). Later a paper will declare such a step in its spec and the engine will apply it. Until then a paper that needs one cannot be released.
 
 **Rules for every task.**
 
@@ -33,7 +34,8 @@
 owner closes Claude, starts the installed launcher, types the drive password
   launcher   Claude running? -> stop.   Export commit.   Hashes match the owner's lock file?   Network blocked?
     run.py     lint case -> read file -> child process: compute_signal -> again on cut data (look-ahead check)
-               -> engine forms portfolios -> release gate -> compare with earlier releases -> ledger
+               -> again on random halves of the stocks (each stock on its own)
+               -> engine forms portfolios -> release gate -> compare with all papers' earlier releases -> ledger
                -> sign -> scan -> outbox -> scan outbox and repository
   launcher   lock the drive, also on error or when Claude appears
 owner starts Claude
@@ -55,7 +57,8 @@ All numbers are in `protocol/release_rules.yaml`.
 | t-statistics | one decimal in check mode, two in sealed mode (there they follow from the released series anyway) |
 | Stock counts | own years only, averaged, one of six bands from 20-49 to 1000+ |
 | Month counts | check mode: released and left out at the start, each rounded to a multiple of 12. Sealed mode: what the series shows. Never a count per reason |
-| Times | run ids and file times show the day of the run and nothing finer |
+| Times | run ids and file times show the day of the run and nothing finer. The drive is locked a whole number of minutes after the run started; one run of the signal code may take 20 minutes |
+| Each stock on its own | tested in every run on three random splits of the stocks; any difference refuses the release (`not_stock_by_stock`) |
 | Statistics over fewer than 20 released months | not given |
 | Minimum, maximum, best or worst month, names, stock numbers, free text | no field exists |
 | "Too thin" | more than 20% of the paper's own months lost |
@@ -65,7 +68,9 @@ All numbers are in `protocol/release_rules.yaml`.
 
 **The 40% cap and the effective number work together.** With 20 stocks, one at 25% and the rest equal gives an effective number of 10.9 and passes; one at 40% gives 5.6 and fails. The 40% cap alone would only ever matter if someone lowered the other number.
 
-**Differencing.** Two reports of nearly the same portfolio can be subtracted. The difference is itself a portfolio, so it must pass the same rules (effective number at least 10, no stock above 40%), unless rounding already hides every stock in it: if the released precision divided by the largest stock's weight is 0.01 or more, nobody learns that stock's return to within a percentage point. Every new release is compared with each earlier one, and with all of them together, which catches A + B - C.
+**Differencing.** Two reports of nearly the same portfolio can be subtracted. The difference is itself a portfolio, so it must pass the same rules (effective number at least 10, no stock above 40%), unless rounding already hides every stock in it: if the released precision divided by the largest stock's weight is 0.01 or more, nobody learns that stock's return to within a percentage point. Every new release is compared with each earlier one of every paper, also with the sign turned, and with all of them together, which catches A + B - C. Two sealed series are compared in every single month both publish, because a reader can subtract them month by month.
+
+**Each stock on its own.** A signal value may depend only on that stock's own history up to that month and on the calendar: not on another stock's data, on the stock number or on the position in the table. The release program splits the stocks into two random halves. For each half it builds a panel with only those stocks, moves every stock's complete history to the number of another stock of the half, and runs the paper's code again. Every value must be exactly the one the same history had in the full run. It does this for three splits, so six more runs. An error or a timeout in one of them is the same refusal. Exchanging the stock numbers alone, without taking the other half away, is not enough: a rank, or a stock recognised by its history, comes out the same after an exchange, so the test would pass both (tried: 0 of 6 runs noticed). The comparison is exact on purpose, because a tiny difference can decide the order of stocks with equal values. Ordinary pandas and numpy functions pass; matrix products (`@`, `np.linalg`) can differ in the last digit with the number of columns and are refused, so use rolling means, variances and covariances.
 
 ## What a signature proves
 
@@ -78,13 +83,17 @@ The signing key lives in the vault. `pot fetch` checks the signature against the
 ## What the wall does not protect against
 
 - **Code written to leak on purpose.** The child process and its hook stop careless code. Determined code in the same Windows account can get round them, read the raw files, or change the ledger. One way is still open and known: a name put together from pieces of text passes the lint, and through it the hook's path check can be replaced. An in-process guard cannot stop code that sets out to get round it. The real fix is running the paper's code under a separate, restricted Windows identity, which is a later upgrade for the owner to decide. The defence is the lint, and the owner reading `cases/<paper>/signal.py` before each run.
-- **Released returns that encode information.** This is the widest channel left, and no release rule closes it. A signal decides each month which stocks are long and which are short, so it can turn the portfolio round in chosen months. Someone who knows roughly what the ordinary strategy earned, for example from a public factor series, then reads at least one yes or no from each released month. On fake data one sealed report gave away six of nine stock returns exactly (122 of 126 bits). A paper's sealed series can have several hundred months. A check report carries less, about ten to fifteen bits, through its mean, its two t-statistics, the two stock bands and the rounded month counts. A separate Windows identity does not help here, because the report itself is the channel. Only reading `signal.py` before the run does.
-- **Where a series starts.** A sealed series has no missing months and runs to the end of the data, so the only thing its shape can still say is where it starts: about ten bits per paper, once.
-- **How a run ends.** A run that has seen the data can end in about nine ways: released, refused for one of four reasons, or failed at one of four stages. Code written for it can choose among them, which is a little over three bits per run. `max_runs_per_paper` (12, counting every run whatever its outcome) bounds the total; it does not make it zero.
+- **Released returns that encode information.** One stock can no longer turn or blank the whole portfolio: the attacks that read six returns out of one sealed series, a start month or a check report's mean through the largest company's return are all refused now. What is left is what a stock can do to itself. Code can recognise one stock by its own history, hold it on one side always, or move it between the sides by its own past.
+  - *A stock that is always held.* With value weights one stock can have about a quarter of a side. On fake data a series with 24 to 25 stocks a side had a correlation of 0.7 with that stock's monthly returns: a guess for a month is wrong by about 7 percentage points where a typical return is 10. Series of several made-up papers with the same stock and other companions average the rest away: 0.78 with two (tried), about 3 points of error with ten (calculated). The mix test stops this only when 95% of the mix is one stock. With equal weights and 100 stocks a side the correlation is 0.07.
+  - *A stock that moves itself.* It can send about one bit of its own past a month, but only to someone who knows its return in that month. On fake data 78% of 132 bits were right, which is worth about a quarter of a bit a month: some 30 bits in that series, and 150 or so in one of 600 months. Someone who knows the returns of all the other stocks as well reads every bit.
+  - *A stock that decides what the others show* must pass three random splits. Influence on one single other stock slips through a run about one time in eight; on five, about once in 30,000.
+  No release rule closes these, and a separate Windows identity does not help, because the report itself is the channel. Reading `signal.py` before the run does.
+- **Where a series starts.** With exactly 20 stocks a side, one stock that leaves itself out delays the start of the whole series. On fake data six bits of its return were read from a sealed start month. A longer record gives up to about nine bits, once per paper. A check report shows the start only to the year, about three bits.
+- **How a run ends.** A run that has seen the data can end in ten ways: released, refused for one of five reasons, or failed at one of four stages. Code written for it can choose among them by any stock's data, which is a little over three bits per run. `max_runs_per_paper` (12, counting every run whatever its outcome) bounds the total at about 40 bits; it does not make it zero.
 - **Averaging.** Several check releases, each different enough to pass, can average rounding error down. The cap of six per paper (twice the three own-years runs the design allows) limits this.
-- **How long a run took.** The ordinary file times are set to midnight. Windows still keeps traces of the real time that a program can look up: the file system's own change time of each file, the modified time of the vault's disk file, and event logs. By the second, over a run of up to four hours, that is up to about 14 bits per run.
-- **Copied cases.** A copy of a case under a new paper id starts again with no runs and no releases on record. The paper ids will be fixed by the frozen paper list (a later part), and the release program will then refuse any id outside it.
-- **Two papers.** Releases are compared within a paper, not between papers. Two near-identical papers could be subtracted.
+- **How long a run took.** The drive is locked a whole number of minutes after the run started. With ten runs of the signal code of at most 20 minutes each, that number is below about 200, so it still carries up to between seven and eight bits per run. A larger `run_whole_minutes` makes it less: with 30 it is under three bits. The rounding covers the lock and the vault's file, and not everything: the report is copied to the outbox when it is ready, and Windows' journal of file changes on `C:`, which an administrator can read, records that moment much more finely. To the second that is up to about 14 bits per run, for a program that looks there.
+- **Copied cases.** A copy of a case under a new paper id starts again with no runs on record, so it gets 12 more endings. It gains nothing from its releases: they are compared with those of the first paper, and may only be the same portfolio again or a really different one. The paper ids will be fixed by the frozen paper list (a later part), and the release program will then refuse any id outside it.
+- **Honest papers refused for being alike.** Comparing sealed series month by month is strict. Two honest papers whose portfolios differ in only a few stocks in one single month, or whose difference is mostly one very large company, are refused as `differencing`. How often that happens on real data is not known.
 - **Look-ahead cheating at months the check did not cut.** That is a wrong-result risk, not a leak. The battery on synthetic data is the main defence.
 - **What the scanner cannot recognise.** A bare five-digit stock number or a short ticker looks like ordinary text. The scan is a last net under the closed schema, not a guarantee.
 - **The owner's own hands:** a pasted log, a screenshot, the wrong window; and traces in Windows' swap or hibernation file.
@@ -5693,6 +5702,9 @@ The code blocks above are the plan as it was built. A review of the result found
 | Stock counts leave as one of six bands and not as a multiple of 5 | `release.py`, `report.py`, `release_rules.yaml`, `rules.py` |
 | A run id is a date and a running number, and all files in the outbox and fetched copies carry midnight UTC of that date. The launcher also sets the creation time. Before, the length of a run was visible | `dates.py`, `report.py`, `run.py`, `fetch.py`, `open-vault.ps1` |
 | The release program and the paper's process ask Windows not to save crash reports, and the owner's guide has a step about them | `crash.py`, `run.py`, `child.py`, `docs/owner-setup.md` |
+| Each stock on its own: the signal is recomputed on random halves of the stocks under exchanged numbers (`separation_halves`; refusal `not_stock_by_stock`), in the release program and in the battery, with seven planted signals. The lint flags `axis=1`, `.columns`, columns by position and stock numbers. Before, one stock could turn or blank a month for all | `separate.py`, `planted.py`, `lint.py`, battery `run.py`, vault `run.py`, `release_rules.yaml`, `rules.py`, `report.py` |
+| A release is compared with the earlier releases of every paper, two sealed series month by month, and with the sign turned. The ledger keeps all published months of a sealed release and not only the own years | `differencing.py`, `ledger.py`, `release.py`, `run.py` |
+| The drive stays open until a multiple of `run_whole_minutes` since the run started. `child_timeout_minutes` is 20 and was 240 | `open-vault.ps1`, `release_rules.yaml`, `docs/owner-setup.md` |
 | Tests with row-like text have named ids, and the drill word is joined with `join`, because pytest's cache and compiled files are scanned as well | `test_vault_scan.py`, `test_wall_guard.py`, `wall_guard.py` |
 
 ## After the last task
@@ -5712,8 +5724,6 @@ Expected: all tests pass, `released results: 0 problems`, `findings: 0`.
 ## Open questions for the owner
 
 1. Do you accept, after reading the WRDS terms and AI policy, that portfolio-level monthly returns are research output? Record the date.
-2. When a sealed release is refused, does the paper fall back to the Open Source Asset Pricing level of evidence, or is it dropped?
-3. Should releases also be compared across papers that are near-duplicates?
-4. Should pushes go to a private staging copy first, so a mistake is not public at once?
-5. Is one Windows account enough, or do you want the second account now?
-6. Should the signing key have a passphrase? It would have to be typed in every run, and adds little while the drive itself is encrypted.
+2. Should pushes go to a private staging copy first, so a mistake is not public at once?
+3. Is one Windows account enough, or do you want the second account now?
+4. Should the signing key have a passphrase? It would have to be typed in every run, and adds little while the drive itself is encrypted.
