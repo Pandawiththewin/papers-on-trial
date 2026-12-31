@@ -2,7 +2,7 @@
 
 100 published trading-strategy papers, each tested on the years the authors studied and then on the years after publication, with trading costs included.
 
-**Status:** the design is approved (see `docs/superpowers/specs/`). The engine foundation is built and runs on made-up data only. No real data has been used and there are no results yet.
+**Status:** the design is approved (see `docs/superpowers/specs/`). The portfolio engine and the verdict rules are built and tested on made-up data only. No real data has been used and there are no results yet.
 
 ## The plan
 
@@ -24,8 +24,9 @@ Requires Python 3.12 or later.
     .venv/Scripts/python.exe -m pip install -e ".[dev]"
     .venv/Scripts/python.exe -m pytest
     .venv/Scripts/python.exe -m pot run-synth cases/toy_momentum
+    .venv/Scripts/python.exe -m pot judge-synth cases/toy_momentum --world fading
 
-The last command runs a toy momentum strategy on a synthetic stock market with a planted effect and prints its average monthly return and t-statistic. On macOS or Linux use `.venv/bin/python`.
+`run-synth` runs a toy momentum strategy on a synthetic stock market with a planted effect and prints its average monthly return and t-statistic. `judge-synth` runs the same strategy through the full verdict rules on a 50-year synthetic market: `--world lasting` (the effect never stops) should print "Still works", `--world fading` (it stops when the paper's sample ends) "Faded", and `--world none` "Never worked". On macOS or Linux use `.venv/bin/python`.
 
 Code is licensed GPL-2.0-only (see `LICENSE`); text is CC BY 4.0.
 
