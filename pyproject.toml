@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pot"
+version = "0.1.0"
+description = "Papers on Trial: shared engine for testing published trading strategies"
+requires-python = ">=3.12"
+license = "GPL-2.0-only"
+dependencies = ["numpy>=2.0", "pandas>=2.2", "pyyaml>=6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["pot*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
