@@ -1,0 +1,175 @@
+"""The launcher in dry-run mode: an ordinary folder stands in for the vault. Windows only."""
+
+import json
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+from vault_world import PAPER, make_world_folder
+
+from pot.vault.report import from_bytes
+
+pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="the launcher is a Windows script")
+REPO = Path(__file__).resolve().parents[1]
+TEXT = {".py", ".yaml", ".ps1", ".md", ""}
+
+
+class Setup:
+    """The fake world of vault_world.py, with its repository turned into a real git repository."""
+
+    def __init__(self, root):
+        self.world = make_world_folder(root)
+        self.repository, self.vault, self.outbox = self.world.repository, self.world.vault, self.world.outbox
+        shutil.copytree(REPO / "pot", self.repository / "pot", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copy(self.world.source / "protocol" / "release_rules.yaml", self.repository / "protocol")
+        (self.repository / "tools").mkdir()
+        shutil.copy(REPO / "tools" / "open-vault.ps1", self.repository / "tools")
+        (self.repository / ".gitattributes").write_text("* text=auto eol=lf\n", encoding="utf-8")
+        for path in self.repository.rglob("*"):
+            if path.is_file() and path.suffix in TEXT:
+                path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
+        shutil.rmtree(self.world.source)  # the launcher must export its own copy
+        self.flag = root / "claude-is-running"
+        self.config = root / "wall.json"
+        settings = {
+            "vault_folder": str(self.vault),
+            "python": sys.executable,
+            "repository": str(self.repository),
+            "outbox": str(self.outbox),
+            "claude_flag": str(self.flag),
+        }
+        self.config.write_text(json.dumps(settings), encoding="utf-8")
+        # Installed outside the repository, as the owner does it.
+        self.launcher = root / "open-vault.ps1"
+        shutil.copy(self.repository / "tools" / "open-vault.ps1", self.launcher)
+        self.git("init", "-q")
+        self.commit()
+
+    def git(self, *arguments):
+        identity = ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+        done = subprocess.run(["git", *identity, *arguments], cwd=self.repository, capture_output=True, text=True, check=True)
+        return done.stdout.strip()
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "test")
+
+    def start(self, *arguments, commit="HEAD"):
+        """Always a dry run. No test may start the launcher without -DryRun."""
+        command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(self.launcher)]
+        command += ["-Config", str(self.config), "-Commit", commit, *arguments, "-DryRun"]
+        done = subprocess.run(command, capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
+        assert not (self.vault / "OPEN").exists(), "the vault was left open"
+        assert self.world.marks.pattern().search(done.stdout + done.stderr) is None, "a marked value was printed"
+        return done.returncode, done.stdout
+
+    def approve(self):
+        assert self.start("-Approve")[0] == 0
+
+    def paper(self, mode="check"):
+        return self.start("-Paper", PAPER, "-Mode", mode)
+
+
+@pytest.fixture
+def setup(tmp_path):
+    setup = Setup(tmp_path)
+    yield setup
+    assert len(setup.world.leaks()) == 0
+
+
+def test_a_whole_run(setup):
+    setup.approve()
+    code, printed = setup.paper()
+    assert code == 0, printed
+    assert "Report released" in printed
+    (path,) = setup.outbox.glob("*.json")
+    report = from_bytes(path.read_bytes())
+    assert report["commit"] == setup.git("rev-parse", "HEAD")
+    assert report["status"] == "released"
+
+
+def test_it_refuses_while_claude_runs(setup):
+    setup.flag.touch()
+    code, printed = setup.paper()
+    assert code == 20
+    assert "Claude" in printed
+    assert not (setup.vault / "work").exists()
+
+
+def test_it_stops_when_claude_starts_during_a_run(setup):
+    case = setup.repository / "cases" / PAPER / "signal.py"
+    case.write_text("def compute_signal(data):\n    while True:\n        pass\n", encoding="utf-8", newline="\n")
+    setup.commit()
+    setup.approve()
+
+    def claude_starts():
+        while not list(setup.vault.glob("work/*/signal")):
+            time.sleep(0.2)
+        setup.flag.touch()
+
+    threading.Thread(target=claude_starts, daemon=True).start()
+    assert setup.paper()[0] == 20
+    assert not setup.outbox.exists()
+
+
+def test_the_commit_runs_and_not_the_working_folder(setup):
+    setup.approve()
+    (setup.repository / "cases" / PAPER / "signal.py").write_text("raise ValueError\n", encoding="utf-8")
+    assert setup.paper()[0] == 0
+
+
+@pytest.mark.parametrize("name", ["pot/vault/release.py", "protocol/release_rules.yaml", "pot/new_module.py"])
+def test_an_engine_that_was_not_approved_does_not_run(setup, name):
+    setup.approve()
+    with open(setup.repository / name, "a", encoding="utf-8", newline="\n") as file:
+        file.write("# changed\n")
+    setup.commit()
+    assert setup.paper()[0] == 21
+    assert not setup.outbox.exists()
+    code, printed = setup.start("-Approve")
+    assert code == 0
+    assert name in printed
+
+
+def test_nothing_runs_before_the_first_approval(setup):
+    assert setup.paper()[0] == 21
+
+
+def test_a_changed_launcher_does_not_run(setup):
+    setup.approve()
+    with open(setup.launcher, "a", encoding="utf-8", newline="\n") as file:
+        file.write("# changed\n")
+    assert setup.paper()[0] == 21
+    assert setup.start("-Approve")[0] == 21
+
+
+@pytest.mark.parametrize("line", ["docs export-ignore", "pot/__init__.py export-subst"])
+def test_attributes_that_change_the_export_are_refused(setup, line):
+    (setup.repository / ".gitattributes").write_text(f"* text=auto eol=lf\n{line}\n", encoding="utf-8", newline="\n")
+    setup.commit()
+    assert setup.start("-Approve")[0] == 22
+
+
+def test_an_unknown_commit_or_paper_is_refused(setup):
+    setup.approve()
+    assert setup.start("-Paper", PAPER, commit="no-such-commit")[0] == 22
+    assert setup.start("-Paper", "no_such_paper")[0] == 22
+    assert setup.start("-Paper", "Not A Paper")[0] == 23
+
+
+def test_a_dry_run_refuses_the_settings_of_a_real_vault(setup):
+    settings = json.loads(setup.config.read_text(encoding="utf-8"))
+    setup.config.write_text(json.dumps({**settings, "vault_file": "C:\\no-such-file.vhdx", "drive": "Q:"}), encoding="utf-8")
+    assert setup.start("-Paper", PAPER)[0] == 23
+
+
+def test_the_vault_is_closed_after_an_unexpected_error(setup):
+    setup.approve()
+    (setup.vault / "gate" / "wall.lock.json").write_text("not json", encoding="utf-8")
+    code, printed = setup.paper()
+    assert code == 1
+    assert printed.strip() == "Stopped by an unexpected error while checking the engine."
