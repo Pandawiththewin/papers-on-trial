@@ -7,7 +7,7 @@ IDENTITY = {
     "status": "released",
     "mode": "check",
     "paper_id": "toy_momentum",
-    "run_id": "r-20270203-192210",
+    "run_id": "r-20270203-210",
     "commit": "a" * 40,
     "wall_sha256": "b" * 64,
     "rules_version": "draft",

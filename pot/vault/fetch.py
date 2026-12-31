@@ -5,6 +5,7 @@ from pathlib import Path
 
 from pot.stats.params import VerdictParams, load_params
 from pot.trial.spec import SpecError, load_spec
+from pot.vault.dates import hide_time
 from pot.vault.release import GateError, recheck
 from pot.vault.report import MAX_BYTES, RELEASED, SEALED, ReportError, from_bytes
 from pot.vault.rules import ReleaseRules, load_rules
@@ -82,6 +83,8 @@ def fetch(outbox, repository, rules=None, params=None) -> list[Outcome]:
         target.parent.mkdir(parents=True, exist_ok=True)
         signature_path(target).write_bytes(signature_path(path).read_bytes())
         target.write_bytes(data)
+        for copy in (target, signature_path(target)):
+            hide_time(copy, report["run_id"])
         outcomes.append(Outcome(number, COPIED, relative.as_posix()))
     return outcomes
 

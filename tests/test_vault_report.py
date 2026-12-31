@@ -41,6 +41,8 @@ def test_an_extra_or_missing_field_is_refused(make):
         (["paper_id"], "Acme Corp"),
         (["paper_id"], "toy_momentum\n"),
         (["run_id"], "r-93436"),
+        (["run_id"], "r-20270231-001"),
+        (["run_id"], "r-20270203-192210"),  # a time of day: how long a run took could say something
         (["commit"], "A" * 40),
         (["rules_version"], "see notes"),
         (["mode"], "both"),

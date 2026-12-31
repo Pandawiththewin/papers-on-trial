@@ -10,6 +10,7 @@ import json
 import math
 import re
 
+from pot.vault.dates import midnight
 from pot.vault.errors import AFTER_PAPER_CODE, ERROR_CLASSES, FRAME_BANDS, UNKNOWN
 
 SCHEMA = "pot.report/1"
@@ -32,7 +33,7 @@ STOCK_BANDS = {20: "20-49", 50: "50-99", 100: "100-199", 200: "200-499", 500: "5
 MAX_BYTES = 1_000_000
 
 PAPER_ID = r"[a-z][a-z0-9_]{2,39}"
-RUN_ID = r"r-[0-9]{8}-[0-9]{6}"
+RUN_ID = r"r-20[0-9]{6}-[0-9]{3}"  # a date and a running number, never a time of day
 COMMIT = r"[0-9a-f]{40}"
 SHA256 = r"[0-9a-f]{64}"
 VERSION = r"draft|[0-9]{1,2}\.[0-9]{1,2}"
@@ -63,6 +64,14 @@ def _text(pattern: str):
         _need(isinstance(value, str) and compiled.fullmatch(value) is not None, where)
 
     return check
+
+
+def _run_id(value, where):
+    _text(RUN_ID)(value, where)
+    try:
+        midnight(value)
+    except ValueError:
+        raise ReportError(f"field {where} is not allowed as given") from None
 
 
 def _boolean(value, where):
@@ -137,7 +146,7 @@ IDENTITY = {
     "status": _word(RELEASED, REFUSED, ERROR),
     "mode": _word(CHECK, SEALED),
     "paper_id": _text(PAPER_ID),
-    "run_id": _text(RUN_ID),
+    "run_id": _run_id,
     "commit": _text(COMMIT),
     "wall_sha256": _text(SHA256),
     "rules_version": _text(VERSION),

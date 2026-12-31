@@ -224,12 +224,14 @@ def sweep_outbox(outbox: Path, quarantine: Path, signers: Path) -> int:
 
 def _send(config: RunConfig, data: bytes) -> bool:
     """Sign, scan and copy to the outbox. Returns whether every scan was clean."""
+    from pot.vault.dates import hide_time
     from pot.vault.report import from_bytes
     from pot.vault.scan import scan_file, scan_tree
     from pot.vault.sign import sign_file
 
     marks = _marks(config)
-    staged = config.work / "staged" / f"{from_bytes(data)['run_id']}.json"
+    run_id = from_bytes(data)["run_id"]  # an older one when a sealed report is sent again
+    staged = config.work / "staged" / f"{run_id}.json"
     staged.parent.mkdir()
     staged.write_bytes(data)
     signature = sign_file(staged, config.vault / "gate" / "signing_key")
@@ -237,9 +239,16 @@ def _send(config: RunConfig, data: bytes) -> bool:
         return False
     config.outbox.mkdir(parents=True, exist_ok=True)
     strangers = sweep_outbox(config.outbox, config.work / "quarantine", config.vault / "gate" / "release_signers")
-    for path in (staged, signature):
-        shutil.copyfile(path, config.outbox / path.name)
-    return strangers == 0 and not scan_tree(config.outbox, marks) and not scan_tree(config.repository, marks)
+    sent = [config.outbox / path.name for path in (staged, signature)]
+    try:
+        for path, target in zip((staged, signature), sent):
+            shutil.copyfile(path, target)
+        return strangers == 0 and not scan_tree(config.outbox, marks) and not scan_tree(config.repository, marks)
+    finally:  # last, because the scan reads the files
+        for target in sent:
+            if target.exists():
+                hide_time(target, run_id)
+        hide_time(config.outbox, config.run_id)
 
 
 def run_vault(config: RunConfig) -> int:

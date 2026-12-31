@@ -1,6 +1,7 @@
 import hashlib
 import json
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,7 @@ def place(tmp_path):
     key, signers = make_key(tmp_path / "vault")
     shutil.copy(signers, repository / "protocol" / "release_signers")
 
-    def put(data, name="r-20270203-192210.json", with_key=key):
+    def put(data, name="r-20270203-210.json", with_key=key):
         (outbox / name).write_bytes(data)
         sign_file(outbox / name, with_key)
 
@@ -40,10 +41,20 @@ def test_a_good_report_is_copied_once_and_stays_verified(place):
     repository, outbox, put = place
     put(to_bytes(error_report()))
     assert statuses(repository, outbox) == [COPIED]
-    copied = repository / "results" / "released" / "toy_momentum" / "checks" / "r-20270203-192210.json"
+    copied = repository / "results" / "released" / "toy_momentum" / "checks" / "r-20270203-210.json"
     assert copied.read_bytes() == to_bytes(error_report())
     assert verify_released(repository) == []
     assert statuses(repository, outbox) == [ALREADY_THERE]
+
+
+def test_a_copy_shows_the_day_and_not_the_time(place):
+    repository, outbox, put = place
+    put(to_bytes(error_report()))
+    fetch(outbox, repository)
+    midnight = datetime(2027, 2, 3, tzinfo=timezone.utc).timestamp()
+    copies = [path for path in (repository / "results").rglob("*") if path.is_file()]
+    assert len(copies) == 2
+    assert {(path.stat().st_mtime, path.stat().st_atime) for path in copies} == {(midnight, midnight)}
 
 
 def test_a_signed_report_never_replaces_another(place):
@@ -57,7 +68,7 @@ def test_a_signed_report_never_replaces_another(place):
 def test_a_change_after_signing_is_caught(place):
     repository, outbox, put = place
     put(to_bytes(refused_report()))
-    path = outbox / "r-20270203-192210.json"
+    path = outbox / "r-20270203-210.json"
     path.write_bytes(path.read_bytes().replace(b"differencing", b"too_many_checks"))
     assert statuses(repository, outbox) == ["not signed by the vault's key"]
 
@@ -65,14 +76,14 @@ def test_a_change_after_signing_is_caught(place):
 def test_text_after_the_signature_is_refused_and_not_copied(place):
     repository, outbox, put = place
     put(to_bytes(refused_report()))
-    signature = outbox / "r-20270203-192210.json.sig"
+    signature = outbox / "r-20270203-210.json.sig"
     good = signature.read_bytes()
     signature.write_bytes(good + b"93436 0.0123\n")
     assert statuses(repository, outbox) == ["not signed by the vault's key"]
     assert not (repository / "results").exists()
     signature.write_bytes(good)
     assert statuses(repository, outbox) == [COPIED]
-    released = repository / "results" / "released" / "toy_momentum" / "checks" / "r-20270203-192210.json.sig"
+    released = repository / "results" / "released" / "toy_momentum" / "checks" / "r-20270203-210.json.sig"
     assert released.read_bytes() == good
     released.write_bytes(good + b"93436 0.0123\n")
     assert len(verify_released(repository)) == 1
@@ -90,7 +101,7 @@ def test_another_key_or_no_signature_is_refused(place, tmp_path):
     other, _ = make_key(tmp_path / "elsewhere")
     put(to_bytes(refused_report()), with_key=other)
     assert statuses(repository, outbox) == ["not signed by the vault's key"]
-    (outbox / "r-20270203-192210.json.sig").unlink()
+    (outbox / "r-20270203-210.json.sig").unlink()
     assert statuses(repository, outbox) == ["not signed by the vault's key"]
 
 
@@ -119,8 +130,8 @@ def test_files_that_do_not_belong_in_the_results_are_reported(place):
     fetch(outbox, repository)
     folder = repository / "results" / "released" / "toy_momentum"
     (folder / "extra.txt").write_text("x", encoding="utf-8")
-    shutil.copy(folder / "checks" / "r-20270203-192210.json", folder / "result.json")
-    shutil.copy(folder / "checks" / "r-20270203-192210.json.sig", folder / "result.json.sig")
+    shutil.copy(folder / "checks" / "r-20270203-210.json", folder / "result.json")
+    shutil.copy(folder / "checks" / "r-20270203-210.json.sig", folder / "result.json.sig")
     assert verify_released(repository) == [
         "results/released/toy_momentum/result.json: in the wrong place",
         "results/released/toy_momentum/extra.txt: not a report",

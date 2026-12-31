@@ -19,7 +19,7 @@ FULL = {month: 20 for year in (1965, 1966) for month in range(year * 100 + 1, ye
 
 
 def identity(mode):
-    return RunIdentity("toy_momentum", "r-20270203-192210", "a" * 40, "b" * 64, mode)
+    return RunIdentity("toy_momentum", "r-20270203-210", "a" * 40, "b" * 64, mode)
 
 
 def one_side(month, side, weights, first_permno):

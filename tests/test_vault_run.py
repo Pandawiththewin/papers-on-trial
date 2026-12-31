@@ -1,5 +1,6 @@
 import threading
 import time
+from datetime import datetime, timezone
 
 import pytest
 from vault_world import make_world_folder
@@ -22,7 +23,7 @@ def only_report(world):
 
 
 def report_of(world, number):
-    return from_bytes((world.outbox / f"r-20270203-{number:06d}.json").read_bytes())
+    return from_bytes((world.outbox / f"r-20270203-{number:03d}.json").read_bytes())
 
 
 def test_a_check_run_releases_the_own_years(world):
@@ -39,6 +40,15 @@ def test_a_check_run_releases_the_own_years(world):
     assert abs(own["mean"] - direct["ret_ls"].mean()) < 0.0002
 
 
+def test_the_outbox_shows_the_day_and_not_the_time(world):
+    """Before: a run that took longer for a larger value gave it away in the file's time."""
+    assert world.run("check") == EXIT_RELEASED
+    midnight = datetime(2027, 2, 3, tzinfo=timezone.utc).timestamp()
+    for path in (*world.outbox.iterdir(), world.outbox):
+        assert path.stat().st_mtime == midnight
+        assert path == world.outbox or path.stat().st_atime == midnight
+
+
 def test_a_check_run_never_sees_data_after_the_sample(world):
     world.set_signal("return data.wide('mthret') * (1.0 if len(data.months) == 156 else None)")
     # 196301 to 197512 is 156 months; the file goes on to 197604. Any other length would be an error.
@@ -52,14 +62,14 @@ def test_a_sealed_run_releases_the_series_once(world):
     sealed = report_of(world, 2)
     assert sealed["series"][0]["month"] == 196501
     assert sealed["windows"]["own"]["mean"] == report_of(world, 1)["windows"]["own"]["mean"]
-    first = (world.outbox / "r-20270203-000002.json").read_bytes()
+    first = (world.outbox / "r-20270203-002.json").read_bytes()
     # Asking again gives the same file, even if the code has changed since. A check is refused.
-    for name in ("r-20270203-000002.json", "r-20270203-000002.json.sig"):
+    for name in ("r-20270203-002.json", "r-20270203-002.json.sig"):
         (world.outbox / name).unlink()
     world.set_signal("return data.wide('mthret')")
     assert world.run("sealed", 3) == EXIT_RELEASED
-    assert (world.outbox / "r-20270203-000002.json").read_bytes() == first
-    assert not (world.outbox / "r-20270203-000003.json").exists()
+    assert (world.outbox / "r-20270203-002.json").read_bytes() == first
+    assert not (world.outbox / "r-20270203-003.json").exists()
     assert world.run("check", 4) == EXIT_REFUSED
     assert report_of(world, 4)["refusal"] == "already_sealed"
 
@@ -125,14 +135,14 @@ def test_a_run_is_on_record_before_the_papers_code_starts(world):
     watcher.start()
     assert world.run() == EXIT_ERROR_REPORT
     watcher.join(10)
-    assert seen == [["r-20270203-000001"]]
+    assert seen == [["r-20270203-001"]]
 
 
 def test_a_sealed_report_can_be_sent_again_after_the_last_run(world):
     world.set_rule("max_runs_per_paper", 1)
     assert world.run("sealed", 1) == EXIT_RELEASED
     assert world.run("sealed", 2) == EXIT_RELEASED
-    assert [path.name for path in world.outbox.glob("*.json")] == ["r-20270203-000001.json"]
+    assert [path.name for path in world.outbox.glob("*.json")] == ["r-20270203-001.json"]
 
 
 def test_the_papers_code_cannot_choose_what_an_error_report_says(world):
@@ -183,22 +193,22 @@ def test_nothing_leaves_without_a_key(world):
 def test_strangers_in_the_outbox_go_back_into_the_vault(world):
     world.outbox.mkdir()
     (world.outbox / "rows.csv").write_text("x", encoding="utf-8")
-    (world.outbox / "r-20270101-000000.json").write_text("{}", encoding="utf-8")
+    (world.outbox / "r-20270101-000.json").write_text("{}", encoding="utf-8")
     assert world.run() == EXIT_SCAN_FINDING
-    assert sorted(path.name for path in world.outbox.iterdir()) == ["r-20270203-000001.json", "r-20270203-000001.json.sig"]
+    assert sorted(path.name for path in world.outbox.iterdir()) == ["r-20270203-001.json", "r-20270203-001.json.sig"]
     assert (world.work() / "quarantine" / "rows.csv").exists()
 
 
 def test_a_signed_report_must_have_its_own_name_and_a_clean_signature(world):
     assert world.run("check", 1) == EXIT_RELEASED
-    data = (world.outbox / "r-20270203-000001.json").read_bytes()
-    signature = (world.outbox / "r-20270203-000001.json.sig").read_bytes()
+    data = (world.outbox / "r-20270203-001.json").read_bytes()
+    signature = (world.outbox / "r-20270203-001.json.sig").read_bytes()
     quarantine, signers = world.root / "quarantine", world.vault / "gate" / "release_signers"
     assert sweep_outbox(world.outbox, quarantine, signers) == 0
     (world.outbox / "93436.json").write_bytes(data)
     (world.outbox / "93436.json.sig").write_bytes(signature)
     assert sweep_outbox(world.outbox, quarantine, signers) == 2
-    (world.outbox / "r-20270203-000001.json.sig").write_bytes(signature + b"93436 0.0123\n")
+    (world.outbox / "r-20270203-001.json.sig").write_bytes(signature + b"93436 0.0123\n")
     assert sweep_outbox(world.outbox, quarantine, signers) == 2
     assert list(world.outbox.iterdir()) == []
 

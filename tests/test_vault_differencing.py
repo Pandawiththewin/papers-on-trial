@@ -89,20 +89,20 @@ def test_the_ledger_remembers_releases(tmp_path):
     assert entry.release.precision == first.precision
     pd.testing.assert_frame_equal(entry.release.cells, first.cells)
     assert ledger.sealed("toy_momentum") is None
-    ledger.add({**sealed_report(), "run_id": "r-20270204-000000"}, first)
-    assert ledger.sealed("toy_momentum").run_id == "r-20270204-000000"
+    ledger.add({**sealed_report(), "run_id": "r-20270204-000"}, first)
+    assert ledger.sealed("toy_momentum").run_id == "r-20270204-000"
     assert ledger.entries("other_paper") == []
 
 
 def test_the_ledger_counts_runs_and_never_forgets_one(tmp_path):
     ledger = Ledger(tmp_path / "ledger")
     assert ledger.runs("toy_momentum") == []
-    ledger.start("toy_momentum", "r-20270203-192210")
-    ledger.start("toy_momentum", "r-20270203-192211")
-    assert ledger.runs("toy_momentum") == ["r-20270203-192210", "r-20270203-192211"]
+    ledger.start("toy_momentum", "r-20270203-210")
+    ledger.start("toy_momentum", "r-20270203-211")
+    assert ledger.runs("toy_momentum") == ["r-20270203-210", "r-20270203-211"]
     assert ledger.runs("other_paper") == [] and ledger.entries("toy_momentum") == []
     with pytest.raises(FileExistsError):
-        ledger.start("toy_momentum", "r-20270203-192210")
+        ledger.start("toy_momentum", "r-20270203-210")
 
 
 def test_a_release_is_never_overwritten(tmp_path):

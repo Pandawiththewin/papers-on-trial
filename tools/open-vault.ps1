@@ -40,6 +40,7 @@ $Results = @{
 }
 $script:Step = 'start'
 $script:Opened = $false
+$script:Released = ''  # the run id, once the release program may have written to the outbox
 
 # A refusal with one of the codes above. Its text is the code only.
 function Stop-Run([int]$Code) { throw [System.OperationCanceledException]::new([string]$Code) }
@@ -111,6 +112,35 @@ function Get-WallHashes([string]$Source) {
         $hashes[$file.FullName.Substring($Source.Length + 1).Replace('\', '/')] = Get-Sha256 $file.FullName
     }
     return $hashes
+}
+
+# The next free run id of today: a date and a running number. Never a time of day, because how long a run
+# takes depends on the paper's code. The ledger remembers ids whose work folder is gone.
+function Get-NextRunId {
+    $day = (Get-Date).ToUniversalTime().ToString('yyyyMMdd', [System.Globalization.CultureInfo]::InvariantCulture)
+    foreach ($number in 1..999) {
+        $id = 'r-{0}-{1:d3}' -f $day, $number
+        $taken = @((Join-Path $script:Vault "work\$id"), (Join-Path $script:Vault "gate\ledger\*\runs\$id"), (Join-Path $script:Outbox "$id.json"))
+        if (-not ($taken | Where-Object { Test-Path -Path $_ })) { return $id }
+    }
+    Stop-Run 24
+}
+
+function Set-FileTimes($Item, [string]$Day) {
+    $styles = [System.Globalization.DateTimeStyles]'AssumeUniversal, AdjustToUniversal'
+    $midnight = [datetime]::ParseExact($Day, 'yyyyMMdd', [System.Globalization.CultureInfo]::InvariantCulture, $styles)
+    $Item.CreationTimeUtc = $midnight
+    $Item.LastWriteTimeUtc = $midnight
+    $Item.LastAccessTimeUtc = $midnight
+}
+
+# Files in the outbox show the day of their run and no time. The folder shows the day of this run.
+function Hide-OutboxTimes([string]$RunId) {
+    if (-not (Test-Path -LiteralPath $script:Outbox)) { return }
+    foreach ($file in Get-ChildItem -LiteralPath $script:Outbox -File -Force) {
+        if ($file.Name -match '^r-([0-9]{8})-[0-9]{3}\.json(\.sig)?$') { Set-FileTimes $file $Matches[1] }
+    }
+    Set-FileTimes (Get-Item -LiteralPath $script:Outbox) $RunId.Substring(2, 8)
 }
 
 function Read-Lock {
@@ -212,10 +242,7 @@ try {
     Open-Vault
 
     $script:Step = 'exporting the commit'
-    do {
-        Start-Sleep -Milliseconds 200  # a run id is a time in seconds: wait for one that is not taken
-        $runId = (Get-Date).ToUniversalTime().ToString('\r\-yyyyMMdd\-HHmmss')
-    } while (Test-Path -LiteralPath (Join-Path $script:Vault "work\$runId"))
+    $runId = Get-NextRunId
     $source = Join-Path $script:Vault "work\$runId\source"
     $sha = Export-Commit $Commit $source
 
@@ -246,6 +273,7 @@ try {
         Confirm-Typed 'Type the paper id to start' $Paper
 
         $script:Step = 'running the release program'
+        $script:Released = $runId
         $code = Invoke-Release $source $runId $sha $temp
         if ($Results.ContainsKey($code)) { Write-Host $Results[$code] }
         else { Write-Host 'The release program ended without a result. Its log is in the vault.' }
@@ -261,6 +289,8 @@ catch {
     Write-Host "Stopped by an unexpected error while $($script:Step)."
 }
 finally {
+    try { if ($script:Released) { Hide-OutboxTimes $script:Released } }
+    catch { Write-Host 'WARNING: the times of the files in the outbox could not be set. They can show how long the run took.' }
     if ($script:Opened) { Close-Vault }
 }
 exit $code

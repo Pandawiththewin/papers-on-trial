@@ -1,11 +1,13 @@
 """The launcher in dry-run mode: an ordinary folder stands in for the vault. Windows only."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -90,6 +92,33 @@ def test_a_whole_run(setup):
     report = from_bytes(path.read_bytes())
     assert report["commit"] == setup.git("rev-parse", "HEAD")
     assert report["status"] == "released"
+
+
+def test_the_outbox_shows_the_day_and_not_the_time(setup):
+    setup.outbox.mkdir()
+    setup.approve()
+    assert setup.paper()[0] == 0
+    # Looked at before anything reads the files. Creation time is what only the launcher can set.
+    times = {path.name: path.stat() for path in setup.outbox.iterdir()}
+    folder = setup.outbox.stat()
+    (name,) = [name for name in times if name.endswith(".json")]
+    day = re.fullmatch(r"r-([0-9]{8})-[0-9]{3}\.json", name).group(1)
+    midnight = datetime.strptime(day, "%Y%m%d").replace(tzinfo=timezone.utc).timestamp()
+    assert len(times) == 2
+    for found in times.values():
+        assert (found.st_birthtime, found.st_mtime, found.st_atime) == (midnight, midnight, midnight)
+    assert folder.st_mtime == midnight
+
+
+def test_runs_are_numbered_and_a_number_is_never_used_twice(setup):
+    setup.approve()
+    assert setup.paper()[0] == 0
+    (first,) = setup.outbox.glob("*.json")
+    shutil.rmtree(setup.vault / "work")  # the owner tidied up: the ledger still knows the run
+    shutil.rmtree(setup.outbox)
+    assert setup.paper()[0] == 0
+    (second,) = setup.outbox.glob("*.json")
+    assert second.stem != first.stem
 
 
 def test_it_refuses_while_claude_runs(setup):

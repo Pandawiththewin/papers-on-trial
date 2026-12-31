@@ -26,7 +26,7 @@ def world(tmp_path):
 
 
 def report_of(world, number=1):
-    return from_bytes((world.outbox / f"r-20270203-{number:06d}.json").read_bytes())
+    return from_bytes((world.outbox / f"r-20270203-{number:03d}.json").read_bytes())
 
 
 def test_the_scanner_would_see_a_leak(world):
@@ -70,7 +70,7 @@ def test_an_error_that_quotes_data(world, body, expected):
 
 def test_a_report_with_an_extra_field_is_not_fetched_even_when_signed(world):
     assert world.run() == EXIT_RELEASED
-    path = world.outbox / "r-20270203-000001.json"
+    path = world.outbox / "r-20270203-001.json"
     path.write_bytes(path.read_bytes().replace(b'{\n "commit"', b'{\n "best_month": 0.2,\n "commit"'))
     sign_file(path, world.vault / "gate" / "signing_key")  # as code that stole the key could do
     assert [outcome.status for outcome in fetch(world.outbox, world.repository)] == ["does not fit the schema"]
