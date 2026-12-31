@@ -49,11 +49,13 @@ All numbers are in `protocol/release_rules.yaml`.
 | Stocks with a return, each side, each month | at least 20 |
 | Effective number of stocks (1 / sum of squared weights), each side and the long-minus-short portfolio | at least 10 |
 | Largest stock, each side and the long-minus-short portfolio | at most 40% |
-| A month that fails | left out, counted by reason, and used in no statistic |
+| A month that fails | before the first released month: left out, and used in no statistic. After it: the whole release is refused (`interior_gap`) |
 | What is released | only long minus short. The two sides' own returns never leave |
 | Returns | four decimals, rounded **before** any statistic is computed |
 | t-statistics | one decimal in check mode, two in sealed mode (there they follow from the released series anyway) |
-| Stock counts | own years only, averaged, rounded to a multiple of 5. Month counts are exact |
+| Stock counts | own years only, averaged, one of six bands from 20-49 to 1000+ |
+| Month counts | check mode: released and left out at the start, each rounded to a multiple of 12. Sealed mode: what the series shows. Never a count per reason |
+| Times | run ids and file times show the day of the run and nothing finer |
 | Statistics over fewer than 20 released months | not given |
 | Minimum, maximum, best or worst month, names, stock numbers, free text | no field exists |
 | "Too thin" | more than 20% of the paper's own months lost |
@@ -75,10 +77,13 @@ The signing key lives in the vault. `pot fetch` checks the signature against the
 
 ## What the wall does not protect against
 
-- **Code written to leak on purpose.** The child process and its hook stop careless code. Determined code in the same Windows account can get round them, read the raw files, or change the ledger. One way is still open and known: a name put together from pieces of text passes the lint, and through it the hook's path check can be replaced. The defence is the lint, and the owner reading `cases/<paper>/signal.py` before each run.
-- **Numbers that encode information.** A signal chooses which stocks are held, and in which months, so it can choose a report that spells out a value. This is not slow. On fake data, code that passes the lint and every check gave away one stock's return in one check report, through the counts of empty and thin months, and six returns in one sealed report, through the list of missing months. The number of stocks and the time a run takes carry information too. Only reading `signal.py` before the run stops this.
-- **How a run ends.** A run that has seen the data can end in about eight ways: released, refused for one of three reasons, or failed at one of four stages. Code written for it can choose among them, which is at most three bits per run. `max_runs_per_paper` (12, counting every run whatever its outcome) bounds the total; it does not make it zero.
+- **Code written to leak on purpose.** The child process and its hook stop careless code. Determined code in the same Windows account can get round them, read the raw files, or change the ledger. One way is still open and known: a name put together from pieces of text passes the lint, and through it the hook's path check can be replaced. An in-process guard cannot stop code that sets out to get round it. The real fix is running the paper's code under a separate, restricted Windows identity, which is a later upgrade for the owner to decide. The defence is the lint, and the owner reading `cases/<paper>/signal.py` before each run.
+- **Released returns that encode information.** This is the widest channel left, and no release rule closes it. A signal decides each month which stocks are long and which are short, so it can turn the portfolio round in chosen months. Someone who knows roughly what the ordinary strategy earned, for example from a public factor series, then reads at least one yes or no from each released month. On fake data one sealed report gave away six of nine stock returns exactly (122 of 126 bits). A paper's sealed series can have several hundred months. A check report carries less, about ten to fifteen bits, through its mean, its two t-statistics, the two stock bands and the rounded month counts. A separate Windows identity does not help here, because the report itself is the channel. Only reading `signal.py` before the run does.
+- **Where a series starts.** A sealed series has no missing months and runs to the end of the data, so the only thing its shape can still say is where it starts: about ten bits per paper, once.
+- **How a run ends.** A run that has seen the data can end in about nine ways: released, refused for one of four reasons, or failed at one of four stages. Code written for it can choose among them, which is a little over three bits per run. `max_runs_per_paper` (12, counting every run whatever its outcome) bounds the total; it does not make it zero.
 - **Averaging.** Several check releases, each different enough to pass, can average rounding error down. The cap of six per paper (twice the three own-years runs the design allows) limits this.
+- **How long a run took.** The ordinary file times are set to midnight. Windows still keeps traces of the real time that a program can look up: the file system's own change time of each file, the modified time of the vault's disk file, and event logs. By the second, over a run of up to four hours, that is up to about 14 bits per run.
+- **Copied cases.** A copy of a case under a new paper id starts again with no runs and no releases on record. The paper ids will be fixed by the frozen paper list (a later part), and the release program will then refuse any id outside it.
 - **Two papers.** Releases are compared within a paper, not between papers. Two near-identical papers could be subtracted.
 - **Look-ahead cheating at months the check did not cut.** That is a wrong-result risk, not a leak. The battery on synthetic data is the main defence.
 - **What the scanner cannot recognise.** A bare five-digit stock number or a short ticker looks like ordinary text. The scan is a last net under the closed schema, not a guarantee.
@@ -5684,6 +5689,9 @@ The code blocks above are the plan as it was built. A review of the result found
 | The lint refuses pandas' own importer, code in strings (`query`), `vars` and similar functions, and the inner parts of pandas and numpy. Before, `vars(pd.io.common)` led to a function that switched the hook off | `lint.py`, `child.py` |
 | A signature file counts only if it is byte for byte what `ssh-keygen` writes. Before, text after the signature was accepted and copied. A signed report in the outbox must be named after its run | `sign.py`, `run.py` |
 | `scan` and `verify-released` print a short hash and no file name, unless the owner adds `--show-names` | `scan.py`, `fetch.py`, `cli.py` |
+| Released months are one unbroken run up to the end of the data; otherwise the release is refused. Check mode rounds its two month counts to a multiple of 12, and the reasons stay in the vault's `months.log`. Before, the pattern of missing months gave away several returns in one report | `release.py`, `report.py`, `run.py`, `release_rules.yaml`, `rules.py` |
+| Stock counts leave as one of six bands and not as a multiple of 5 | `release.py`, `report.py`, `release_rules.yaml`, `rules.py` |
+| A run id is a date and a running number, and all files in the outbox and fetched copies carry midnight UTC of that date. The launcher also sets the creation time. Before, the length of a run was visible | `dates.py`, `report.py`, `run.py`, `fetch.py`, `open-vault.ps1` |
 | The release program and the paper's process ask Windows not to save crash reports, and the owner's guide has a step about them | `crash.py`, `run.py`, `child.py`, `docs/owner-setup.md` |
 | Tests with row-like text have named ids, and the drill word is joined with `join`, because pytest's cache and compiled files are scanned as well | `test_vault_scan.py`, `test_wall_guard.py`, `wall_guard.py` |
 
