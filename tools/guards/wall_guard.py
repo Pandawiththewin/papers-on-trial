@@ -20,7 +20,7 @@ import sys
 SHELLS = {"Bash", "PowerShell", "Monitor"}
 PATH_FIELDS = {"file_path", "path", "notebook_path", "pattern", "glob", "cwd"}
 OVERRIDE = "[[public-or-synthetic]]"
-CANARY_WORD = "zz" + "canary"
+CANARY_WORD = "".join(["zz", "canary"])  # with + the compiled file would hold the whole word and trip the scanner
 
 ASK = [
     (r"\brunas\b|-verb\s+runas", "runs a program with other rights"),

@@ -150,7 +150,7 @@ STOCK_ROW = f"{10001 + 5} 2001-02-28 0.0123 45.10"
     [
         f"why does this fail? {D}:\\work\\run\\signal.log",
         "it is in hidden-disk",
-        "ZZ" + "CANARY CORP",
+        "".join(["ZZ", "CANARY CORP"]),
         "[120 rows x 14 " + "columns]",
         STOCK_ROW,
         "permno,ret,prc\n1,0.1,2.0",
