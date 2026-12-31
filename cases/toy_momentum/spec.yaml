@@ -1,0 +1,26 @@
+paper_id: toy_momentum
+title: Toy momentum strategy on synthetic data
+kind: stock
+sample:
+  start_year: 1965
+  end_year: 1975
+publication_year: 1976
+signal:
+  name: mom12m
+  sign: 1
+universe: ff_common
+portfolio:
+  n_quantiles: 3
+  weighting: equal
+  breakpoints: all
+  rebalance: monthly
+rules:
+  - id: R1
+    text: The signal is the compounded return from month t-11 to month t-1.
+    source: synthetic example, no paper
+    basis: stated
+  - id: R2
+    text: Buy the top third and sell the bottom third, equal weighted, rebalanced monthly.
+    source: synthetic example, no paper
+    basis: stated
+ambiguities: []
