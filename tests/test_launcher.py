@@ -43,6 +43,8 @@ class Setup:
             "repository": str(self.repository),
             "outbox": str(self.outbox),
             "claude_flag": str(self.flag),
+            "run_whole_minutes": 1,
+            "seconds_per_minute": 1,
         }
         self.config.write_text(json.dumps(settings), encoding="utf-8")
         # Installed outside the repository, as the owner does it.
@@ -50,6 +52,12 @@ class Setup:
         shutil.copy(self.repository / "tools" / "open-vault.ps1", self.launcher)
         self.git("init", "-q")
         self.commit()
+
+    def change_settings(self, **changes):
+        """None takes a setting out."""
+        settings = {**json.loads(self.config.read_text(encoding="utf-8")), **changes}
+        kept = {name: value for name, value in settings.items() if value is not None}
+        self.config.write_text(json.dumps(kept), encoding="utf-8")
 
     def git(self, *arguments):
         identity = ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
@@ -145,6 +153,42 @@ def test_it_stops_when_claude_starts_during_a_run(setup):
     assert not setup.outbox.exists()
 
 
+@pytest.mark.parametrize("body", ["return data.wide('shrout')", "raise ValueError"], ids=["released", "failed"])
+def test_a_run_ends_on_a_whole_number_of_steps(setup, body):
+    """Before: the time the drive was locked said to the second how long the paper's code took."""
+    case = setup.repository / "cases" / PAPER / "signal.py"
+    case.write_text(f"def compute_signal(data):\n    {body}\n", encoding="utf-8", newline="\n")
+    setup.commit()
+    setup.approve()
+    setup.change_settings(run_whole_minutes=2, seconds_per_minute=10)
+    assert setup.paper()[0] in (0, 11)
+    (temp,) = setup.vault.glob("work/*/temp")  # made just before the release program starts
+    lasted = setup.vault.stat().st_mtime - temp.stat().st_birthtime  # the folder changed last when the vault was closed
+    assert lasted > 19
+    assert lasted % 20 < 3
+
+
+def test_it_also_stops_when_claude_starts_while_it_waits(setup):
+    setup.approve()
+    setup.change_settings(seconds_per_minute=250)
+
+    def claude_starts():
+        while not list(setup.outbox.glob("*.sig")):
+            time.sleep(0.2)
+        setup.flag.touch()
+
+    threading.Thread(target=claude_starts, daemon=True).start()
+    begin = time.monotonic()
+    assert setup.paper()[0] == 20
+    assert time.monotonic() - begin < 120
+
+
+@pytest.mark.parametrize("value", [None, 0, 1.5, "soon"])
+def test_the_length_of_a_step_must_be_set(setup, value):
+    setup.change_settings(run_whole_minutes=value)
+    assert setup.start("-Paper", PAPER)[0] == 23
+
+
 def test_the_commit_runs_and_not_the_working_folder(setup):
     setup.approve()
     (setup.repository / "cases" / PAPER / "signal.py").write_text("raise ValueError\n", encoding="utf-8")
@@ -191,8 +235,7 @@ def test_an_unknown_commit_or_paper_is_refused(setup):
 
 
 def test_a_dry_run_refuses_the_settings_of_a_real_vault(setup):
-    settings = json.loads(setup.config.read_text(encoding="utf-8"))
-    setup.config.write_text(json.dumps({**settings, "vault_file": "C:\\no-such-file.vhdx", "drive": "Q:"}), encoding="utf-8")
+    setup.change_settings(vault_file="C:\\no-such-file.vhdx", drive="Q:")
     assert setup.start("-Paper", PAPER)[0] == 23
 
 

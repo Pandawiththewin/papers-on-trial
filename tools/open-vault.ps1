@@ -8,6 +8,8 @@ Runs one paper on the licensed data. The owner starts this by hand, with Claude 
 Settings are read from wall.json next to this file. Use the copy installed outside the
 repository, never the one inside it: docs/owner-setup.md explains why.
 With -DryRun the vault is an ordinary folder and nothing on the PC is mounted or locked.
+The drive stays open until a multiple of run_whole_minutes since the run started, so the time
+it is locked again says little about how long the paper's code took.
 
 This script prints fixed sentences, names of files in the repository and the commit. It
 never prints anything it read from the vault.
@@ -196,8 +198,19 @@ function Assert-NetworkBlocked([string]$Temp) {
     if ($attempt.ExitCode -eq 0) { Stop-Run 25 }
 }
 
-# Run the release program, and stop it if Claude appears.
+# Wait until the time since the start is a whole multiple of the step. Stops at once if Claude appears.
+function Wait-WholeStep($Clock) {
+    $step = 1000 * $script:StepSeconds
+    $end = $step * [math]::Ceiling($Clock.ElapsedMilliseconds / $step)
+    while (($left = $end - $Clock.ElapsedMilliseconds) -gt 0) {
+        if (Test-ClaudeRunning) { Stop-Run 20 }
+        Start-Sleep -Milliseconds ([math]::Min(1000, $left))
+    }
+}
+
+# Run the release program, and stop it if Claude appears. Whatever the outcome, the run ends on a whole step.
 function Invoke-Release([string]$Source, [string]$RunId, [string]$Sha, [string]$Temp) {
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $process = Start-VaultPython @('-I', '-B', (Join-Path $Source 'pot\vault\run.py'), $script:Vault, $Source, $script:Outbox,
         $script:Repository, $Paper, $Mode, $RunId, $Sha, (Get-Sha256 $script:LockFile)) $Temp
     while (-not $process.WaitForExit(1000)) {
@@ -207,6 +220,7 @@ function Invoke-Release([string]$Source, [string]$RunId, [string]$Sha, [string]$
             Stop-Run 20
         }
     }
+    Wait-WholeStep $clock
     return $process.ExitCode
 }
 
@@ -217,14 +231,18 @@ try {
     $names = $settings.PSObject.Properties.Name
     $script:Repository = Get-Setting $settings 'repository'
     $script:Outbox = Get-Setting $settings 'outbox'
+    $minutes = Get-Setting $settings 'run_whole_minutes'
+    if ($minutes -notmatch '^[1-9][0-9]{0,2}$') { Stop-Run 23 }
+    $script:StepSeconds = 60 * [int]$minutes
     if ($DryRun) {
         if ($names -contains 'vault_file') { Stop-Run 23 }
         $script:Vault = Get-Setting $settings 'vault_folder'
         $script:Python = Get-Setting $settings 'python'
         $script:ClaudeFlag = Get-Setting $settings 'claude_flag'
+        $script:StepSeconds = [int](Get-Setting $settings 'seconds_per_minute') * [int]$minutes  # tests cannot wait for minutes
     }
     else {
-        if ($names -contains 'vault_folder' -or $names -contains 'claude_flag') { Stop-Run 23 }
+        if ($names -contains 'vault_folder' -or $names -contains 'claude_flag' -or $names -contains 'seconds_per_minute') { Stop-Run 23 }
         $script:VaultFile = Get-Setting $settings 'vault_file'
         $script:Drive = Get-Setting $settings 'drive'
         if ($script:Drive -notmatch '^[D-Z]:$') { Stop-Run 23 }
