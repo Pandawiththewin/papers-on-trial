@@ -1,6 +1,6 @@
 # Papers on Trial: design
 
-Date: 2026-12-30. Status: approved by the owner on 2026-12-30.
+Date: 2026-12-30. Status: approved by the owner on 2026-12-30. Amended on 2026-12-31: the release rules of section 10 and the thin-month rule of section 12 were made stricter after attack tests on made-up data (section 23).
 
 ## 1. Goal
 
@@ -194,13 +194,21 @@ The exact download checklist (tables, columns, date ranges) is written after the
 
 **What may leave.** A closed-schema JSON report:
 
-- at least 20 stocks per portfolio side per month, an effective number of stocks of at least 10 (one divided by the sum of squared weights), and no stock above 40% of a side;
-- returns rounded to four decimals, counts rounded, statistics computed from released months only;
-- no identifiers, no minimum or maximum values, no free text;
-- a check that a new release cannot be differenced against an earlier one to recover a single stock;
-- errors reported without values: an allow-listed exception class, the repository file and function, banded counts.
+- only the long-minus-short return. The two sides' own returns never leave, because together they can be solved for a single stock;
+- at least 20 stocks per portfolio side per month, an effective number of stocks of at least 10 (one divided by the sum of squared weights), and no stock above 40%. The last two also hold for the long-minus-short portfolio as a whole;
+- released months form one unbroken run that ends with the data. Failing months at the start are left out; a failing month later refuses the whole release (section 12, "Thin months");
+- returns rounded to four decimals before any statistic is computed, and statistics computed from released months only. Stock counts leave as one of six bands. In check mode month counts are rounded to whole years. The reasons for failed months stay in the vault;
+- no identifiers, no minimum or maximum values, no free text, and no time of day: run ids and file times carry the date only, and a run ends on a whole minute;
+- a check that a new release cannot be differenced against earlier ones, of the same paper or of any other, to recover a single stock;
+- a check that the paper's code treats every stock on its own (below);
+- errors reported without values. Before the paper's code has run: an allow-listed exception class, the repository file and function, banded counts. Once it has run: one fixed word and the stage;
+- every run counts, whatever its outcome: at most 12 runs per paper, of which at most six check releases and one sealed release.
 
 Two modes: "check" releases statistics for the paper's own years only; "sealed" releases the monthly portfolio series once per paper.
+
+**Each stock on its own.** A signal value may depend only on that stock's own past, never on another stock's data, on the stock's number or on its position in the table. The release program tests this on every run: it exchanges the complete histories of a random half of the stocks, recomputes the signal, and refuses the release unless the untouched stocks keep their values exactly and the exchanged stocks' values follow their histories. It repeats this for the other half and for three random halves. Without this rule, code could turn the whole portfolio round, or blank out a month, according to one stock's return, and the released series would spell that return out. A paper whose rule needs other stocks' data (an industry average, a cross-sectional rank) declares that step in its spec, and the shared engine applies it.
+
+**What the wall is for, and what it is not.** It is built to make three things hold. Nothing leaves by accident: no row, log, traceback, file or error text. Ordinary, honest code cannot produce a release that gives away a single stock. And simple ways of leaking on purpose are refused by tests, not by trust. It does not make leaking impossible for code written to leak that also gets past the lint, the tests above, the breaker's review and the owner's reading of the signal file: such code could still pass a few bits per run through whether and how a run ends, or more through carefully built portfolios. Everything in the vault runs as one Windows user, so an in-process guard is a net, not a wall. These limits are stated on the site.
 
 **Debugging.** The release program produces diagnostics from aggregates (row funnels, coverage by year, merge rates, comparisons with public series). If the owner has to look at rows, he does so himself and answers in words or counts. Nothing from the vault is ever pasted into a chat: no rows, logs or tracebacks.
 
@@ -254,7 +262,7 @@ Labels are final only when all 100 papers are in. Pilot labels are provisional.
 
 **What to expect.** In simulation, between 15% and 55% of strategies end as "too early to tell": ten to twenty years of data cannot separate a modest real effect from zero. The firm statement is therefore the pooled one: the average return in sample, in the gap and after publication, across all listed strategies, before and after costs, with intervals. The report says that returns fell, not why.
 
-**Thin months.** A month that fails the release rules of section 10 is left out of both the series and the statistics, and the count is printed on the card. A paper that loses more than 20% of its sample months this way is judged on OSAP's series at the lower evidence level.
+**Thin months.** Months at the start of a paper's record that fail the release rules of section 10 are left out of the series and the statistics. A failing month after the first released one refuses the whole release, because the pattern of missing months can itself carry single stocks' returns. A paper whose release is refused, or that loses more than 20% of its sample months, is judged on OSAP's series at the lower evidence level, and the card says so. This rule can cost honest papers their top evidence level. It is reviewed once before the freeze, using only the pilot's count of refusals and never a return.
 
 **Sensitivities** (reported, never label-changing): half and double costs; gap plus post-publication as the test window; value-weighted portfolios; a 10% error rate; a 60-month minimum record; stricter and looser reproduction thresholds; the delisting-return adjustment.
 
@@ -330,3 +338,19 @@ Code under GPL-2.0, the same as OSAP, whose public code informed the engine's co
 ## 22. Usage
 
 The design research used about a third of one week's Fable allowance. Fable is reserved for reading papers, attacking code and design; Opus does routine coding, charts and the site. The pilot measures usage per paper, and the 90 remaining papers are scheduled in weekly waves inside the plan's limits.
+
+## 23. Amendments
+
+**2026-12-31, before any licensed data existed.** After the wall was built, it was attacked on made-up data with marked values, and several ways through were found and closed. The rules became stricter than the approved text in these points; nothing was loosened.
+
+| Approved text | Now | Why |
+|---|---|---|
+| A thin month is left out and counted on the card | Thin months are dropped only at the start of a record; one later refuses the release | The pattern of missing months gave away several returns in one report |
+| Counts rounded | Stock counts in six bands; month counts in whole years in check mode | Exact counts could be steered by the data |
+| Errors name an exception class, file and function | After the paper's code has run, one fixed word and the stage | The choice of error class spelled out a return in four runs |
+| Three own-years check runs per paper (section 13) | Every run counts: 12 per paper, six check releases, one sealed release | Failed runs were not counted and say something too |
+| Differencing checked against earlier releases | Also against the releases of every other paper | Two near-identical papers could be subtracted |
+| (not stated) | Only long minus short leaves; never the two sides | Two side returns can be solved for one stock |
+| (not stated) | Each stock on its own, tested on every run | Code could encode one stock's return in the whole series |
+| (not stated) | The signal is recomputed on data cut at three random months inside the vault | A look-ahead bug must not pass just because the data is real |
+| (not stated) | No time of day anywhere; runs end on a whole minute | The length of a run is a number the paper's code controls |
