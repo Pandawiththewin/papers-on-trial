@@ -86,27 +86,37 @@ All **not checked**.
 
 ## University access to CRSP and Compustat
 
-Checked 2026-12-30 by logging in to WRDS through the SJSU library proxy, then reading WRDS's product list. "Subscribed" means SJSU pays for the product.
+Checked 2026-12-30 inside a logged-in WRDS session at the author's university, on WRDS's product list and on the query forms themselves.
 
-**Subscribed:**
+**Correction:** an earlier version of this section said monthly stock returns were not available. That was a misreading. On WRDS, "CRSP Stock (Annual)" means the full stock database *refreshed once a year*, not yearly data.
 
-- `crsp_a_stock`: CRSP stock, annual.
-- `comp_na_daily_all`: Compustat North America daily updates. Whether it includes the annual fundamentals we need is not yet checked.
-- `ff_all`: Fama-French portfolios and factors.
+**Subscribed, and relevant here:**
+
+- `crsp_a_stock`: CRSP US Stock, annual update. Daily and monthly stock files, delisting information, distributions, names. The Monthly Stock File query form opens, and its default date range ends 2025-12-31. **Checked.**
+- `comp_na_daily_all`: Compustat North America. The Fundamentals Annual form itself has not been opened yet: **not checked**.
+- `comp_segments_hist_daily` (Compustat historical segments), `ff_all` (Fama-French factors), `cboe_all` (VIX), `frb_all` (Federal Reserve rates), `contrib_global_factor` (Jensen, Kelly and Pedersen's Global Factor Data). Listed as subscribed; contents **not checked**.
 
 **Not subscribed:**
 
-- `crsp_m_stock`: CRSP monthly stock file. The Monthly Stock Version 2 page shows "Sorry, you do not have access".
-- `crsp_m_ccm` and `crsp_a_ccm`: CRSP/Compustat merged, monthly and annual.
-- `crsp_a_stock10`, `crsp_m_indexes`, `crsp_q_stock`.
+- `crsp_m_stock` and `crsp_q_stock`: the same stock database refreshed monthly or quarterly. Not needed.
+- `crsp_a_ccm`: the CRSP/Compustat Merged link table. Stocks have to be matched to their accounts another way (CUSIP), and the match checked.
+- CRSP index files, analyst forecasts (IBES), institutional holdings (13F), option prices (OptionMetrics), intraday trades (TAQ).
 
-**What this means:** monthly stock-level returns are not available through SJSU. Stock-picking papers that rebalance monthly stay at evidence level C (others' computed returns) unless the subscription changes. Papers that rebalance once a year may be possible from `crsp_a_stock`, but that has not been checked.
+**What this means:** papers that need only CRSP prices and Compustat accounts can be rebuilt from raw data (level D). By Open Source Asset Pricing's own data categories that is at most 103 of its 141 papers; the true count will be lower once each paper's exact needs are checked. Papers built on analyst forecasts, institutional holdings or options cannot be rebuilt here and stay at level C.
 
-**Terms:** WRDS's and CRSP's publishing terms have not been read. They matter only if access changes.
+### Conditions attached to WRDS data
+
+Read on WRDS's Terms of Use (last updated 2026-08-25) and its AI policy page.
+
+- **Academic, non-commercial research only.**
+- **No automation of the website.** Scripting the login or the running of queries is not permitted, so every download is run by hand by the account holder.
+- **No licensed data in AI tools.** WRDS's AI policy prohibits loading data retrieved from WRDS into LLMs and other generative AI tools. A few vendors make exceptions for protected enterprise tools; CRSP is not among them. So the AI assistant used to build this project must never read licensed rows: code is written and tested on made-up data, runs on the real data locally, and only aggregate results (portfolio returns, summary statistics) are ever shown to the AI or published.
+- **No sharing or posting of the data itself.**
+- **Required credit line** in anything prepared with WRDS: "Wharton Research Data Services (WRDS) was used in preparing [this project]. This service and the data available thereon constitute valuable intellectual property and trade secrets of WRDS and/or its third-party suppliers."
 
 ## Rules for this repo
 
 - Raw data is downloaded at run time into `data/`, which git ignores.
-- Nothing from Ken French's library or WRDS is committed or republished.
+- Nothing from Ken French's library or WRDS is committed or republished. WRDS data is kept in a folder outside this repo.
 - Open Source Asset Pricing data may be redistributed with credit, but is still fetched from its pinned release, not copied here.
 - Papers are linked, not stored.
