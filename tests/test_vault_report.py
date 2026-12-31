@@ -1,0 +1,123 @@
+import json
+
+import pytest
+from vault_reports import check_report, error_report, refused_report, sealed_report
+
+from pot.vault.report import MAX_BYTES, ReportError, from_bytes, to_bytes, validate
+
+ALL = [check_report, sealed_report, refused_report, error_report]
+
+
+@pytest.mark.parametrize("make", ALL)
+def test_a_valid_report_survives_writing_and_reading(make):
+    data = to_bytes(make())
+    assert from_bytes(data) == make()
+    assert to_bytes(from_bytes(data)) == data
+
+
+def change(report, path, value):
+    *parents, last = path
+    target = report
+    for key in parents:
+        target = target[key]
+    target[last] = value
+    return report
+
+
+@pytest.mark.parametrize("make", ALL)
+def test_an_extra_or_missing_field_is_refused(make):
+    with pytest.raises(ReportError):
+        validate({**make(), "note": "hello"})
+    for name in make():
+        report = make()
+        del report[name]
+        with pytest.raises(ReportError):
+            validate(report)
+
+
+@pytest.mark.parametrize(
+    "path,value",
+    [
+        (["paper_id"], "Acme Corp"),
+        (["paper_id"], "toy_momentum\n"),
+        (["run_id"], "r-93436"),
+        (["commit"], "A" * 40),
+        (["rules_version"], "see notes"),
+        (["mode"], "both"),
+        (["status"], ["released"]),
+        (["reproduces"], 1),
+        (["stocks_long"], 97),  # not rounded to a multiple of five
+        (["stocks_long"], 95.0),
+        (["stocks_long"], True),
+        (["windows", "own", "mean"], 0.01234),  # five decimals
+        (["windows", "own", "mean"], float("nan")),
+        (["windows", "own", "mean"], float("inf")),
+        (["windows", "own", "mean"], "0.0123"),
+        (["windows", "own", "mean"], 0),
+        (["windows", "own", "t_plain"], 2.123),
+        (["windows", "own", "t_plain"], 93436.0),
+        (["windows", "own", "released_months"], -1),
+        (["windows", "own", "released_months"], 3),  # the counts no longer add up
+        (["windows", "own", "maximum"], 0.3),
+        (["windows", "post"], {}),
+    ],
+)
+def test_a_wrong_value_is_refused(path, value):
+    with pytest.raises(ReportError):
+        validate(change(check_report(), path, value))
+
+
+@pytest.mark.parametrize(
+    "series",
+    [
+        [{"month": 196503, "ret": 0.01}, {"month": 196501, "ret": 0.01}],
+        [{"month": 196501, "ret": 0.01}, {"month": 196501, "ret": 0.01}],
+        [{"month": 196513, "ret": 0.01}, {"month": 196601, "ret": 0.01}],
+        [{"month": 196501, "ret": 0.01}],
+        [{"month": 196501, "ret": 0.01, "n": 20}, {"month": 196502, "ret": 0.01}],
+    ],
+)
+def test_a_wrong_series_is_refused(series):
+    with pytest.raises(ReportError):
+        validate({**sealed_report(), "series": series})
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("error_class", "AcmeCorpError"),
+        ("file", "cases/toy_momentum/signal.py:93436"),
+        ("file", "C:/somewhere/signal.py"),
+        ("function", "price is 12.5"),
+        ("frames_elsewhere", "777"),
+        ("stage", "row 12"),
+        ("message", "x"),
+    ],
+)
+def test_a_wrong_error_block_is_refused(field, value):
+    with pytest.raises(ReportError):
+        validate(change(error_report(), ["error", field], value))
+
+
+def test_refusals_never_repeat_the_value_or_the_unknown_name():
+    for report in (change(check_report(), ["paper_id"], "SECRETVALUE"), {**check_report(), "SECRETVALUE": 1}):
+        with pytest.raises(ReportError) as caught:
+            validate(report)
+        assert "SECRETVALUE" not in str(caught.value)
+
+
+def test_only_the_standard_form_is_read():
+    data = to_bytes(check_report())
+    text = data.decode()
+    for altered in (
+        json.dumps(check_report()).encode(),  # same content, other spacing
+        data + b" ",
+        text.replace('"too_thin": true', '"too_thin": true, "too_thin": true').encode(),
+        text.replace("0.0123", "NaN").encode(),
+        text.replace("0.0123", "0.01230").encode(),
+        b"\xff" + data,
+        b"[" * 100_000,
+        b"x" * (MAX_BYTES + 1),
+    ):
+        with pytest.raises(ReportError):
+            from_bytes(altered)
