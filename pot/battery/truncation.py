@@ -38,9 +38,12 @@ def check_truncation(compute_signal, panel: pd.DataFrame, cut_months, tolerance:
     changed = 0
     for cut in cuts:
         part = compute_signal(PanelView(panel[panel["yyyymm"] <= cut]))
+        earlier = full.loc[full.index <= cut]
+        # Compare every row either side has: a row missing from one side counts as empty, not as equal.
+        index = part.index.union(earlier.index)
         columns = part.columns.union(full.columns)
-        expected = full.loc[full.index <= cut].reindex(index=part.index, columns=columns).to_numpy(dtype=float)
-        actual = part.reindex(columns=columns).to_numpy(dtype=float)
+        expected = earlier.reindex(index=index, columns=columns).to_numpy(dtype=float)
+        actual = part.reindex(index=index, columns=columns).to_numpy(dtype=float)
         both_missing = np.isnan(expected) & np.isnan(actual)
         close = np.abs(expected - actual) <= tolerance
         differing = int((~(both_missing | close)).sum())
