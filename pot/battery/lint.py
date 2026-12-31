@@ -113,8 +113,14 @@ def _node_rules(node):
         yield "import"
     elif isinstance(node, (ast.Global, ast.Nonlocal)):
         yield "global-state"
+    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        defaults = list(node.args.defaults) + [d for d in node.args.kw_defaults if d is not None]
+        if not all(_is_plain_constant(d) or (isinstance(d, ast.Constant) and d.value is None) for d in defaults):
+            yield "mutable-default"
     elif isinstance(node, (ast.Name, ast.Attribute)):
         name = _name_of(node)
+        if isinstance(node, ast.Attribute) and name.startswith("_"):
+            yield "private-access"
         if name in BACK_FILLS:
             yield "back-fill"
         if name in OUTSIDE_NAMES:

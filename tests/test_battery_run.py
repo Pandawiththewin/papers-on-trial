@@ -64,8 +64,10 @@ def test_lint_findings_are_listed_by_rule_and_line(tmp_path):
     assert "negative-shift at line 2" in report.lines()[0]
 
 
-def test_a_signal_that_edits_the_panel_cannot_spoil_the_comparison(tmp_path):
-    # It marks stocks with a bad next month as ineligible, in the shared data rather than in its signal.
+def test_a_signal_that_edits_its_data_cannot_reach_the_engine(tmp_path):
+    # It tries to mark stocks with a bad next month as ineligible, in the data rather than in its signal.
+    # The engine gives the signal a copy, so the edit changes nothing the engine uses: the poison
+    # test finds no difference, and the caller's panel is untouched. The lint still flags the attempt.
     source = (
         "def compute_signal(data):\n"
         "    p = data._panel\n"
@@ -75,4 +77,6 @@ def test_a_signal_that_edits_the_panel_cannot_spoil_the_comparison(tmp_path):
     panel = PANEL.copy()
     report = battery.run_battery(write_case(source, CASE, tmp_path), panel, null_world=False)
     pd.testing.assert_frame_equal(panel, PANEL)
-    assert ": FAIL (12 of 36" in report.lines()[2]
+    assert "private-access at line 2" in report.lines()[0]
+    assert "poison: pass (0 of 36" in report.lines()[2]
+    assert not report.passed, "the lint finding alone fails the battery"

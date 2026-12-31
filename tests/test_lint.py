@@ -133,3 +133,18 @@ def test_code_that_does_not_parse_is_a_finding_without_its_text():
 def test_lint_case_reads_signal_py(tmp_path):
     Path(tmp_path / "signal.py").write_text(body("x.shift(-1)"), encoding="utf-8")
     assert not lint_case(tmp_path).passed
+
+
+def test_private_attributes_are_found():
+    assert "private-access" in rules(body("data._panel"))
+
+
+@pytest.mark.parametrize("default", ["[]", "{}", "set()", "dict()"])
+def test_mutable_default_arguments_are_found(default):
+    source = f"def compute_signal(data, cache={default}):\n    return data.wide('mthret')\n"
+    assert "mutable-default" in rules(source)
+
+
+def test_plain_default_arguments_are_clean():
+    source = "def compute_signal(data, lag=1, name='x', scale=-0.5, other=None):\n    return data.wide('mthret')\n"
+    assert lint_source(source).passed

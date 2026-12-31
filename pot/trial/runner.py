@@ -26,10 +26,13 @@ def run_case(case_dir, panel: pd.DataFrame) -> pd.DataFrame:
     spec = load_spec(Path(case_dir) / "spec.yaml")
     view = PanelView(panel)
     ret = view.wide("mthret")
-    signal = load_signal_function(case_dir)(view).reindex(index=view.months, columns=ret.columns)
     me = view.wide("mthprc") * view.wide("shrout") / 1000.0
     eligible = view.wide_flag(universe_ff(panel))
     nyse = view.wide_flag(panel["primaryexch"] == "N")
+    # The engine takes everything it needs first, and the signal gets its own copy of the
+    # data, so signal code cannot change the returns, weights or eligibility used here.
+    signal = load_signal_function(case_dir)(PanelView(panel.copy()))
+    signal = signal.reindex(index=view.months, columns=ret.columns)
     settings = SortSettings(
         n_quantiles=spec.n_quantiles,
         weighting=spec.weighting,
