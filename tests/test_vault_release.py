@@ -132,7 +132,22 @@ def test_a_check_report_covers_the_own_years_only():
     assert (own["calendar_months"], own["released_months"], own["leading_months"]) == (132, 120, 12)
     assert set(own) == {"calendar_months", "released_months", "leading_months", "mean", "t_plain", "t_robust"}
     assert report["too_thin"] is False
-    assert (report["stocks_long"], report["stocks_short"]) == (20, 20)
+    assert (report["stocks_long"], report["stocks_short"]) == ("20-49", "20-49")
+
+
+def test_stock_counts_leave_as_a_band():
+    for (long, short), expected in {
+        (49, 50): ("20-49", "50-99"),
+        (99, 100): ("50-99", "100-199"),
+        (199, 200): ("100-199", "200-499"),
+        (499, 500): ("200-499", "500-999"),
+        (999, 1000): ("500-999", "1000+"),
+    }.items():
+        # The average decides: half a stock more in every second month does not reach the next band.
+        months = {month: (equal(long + month % 2), equal(short)) for month in FULL}
+        monthly, holdings = engine_tables(months)
+        report = build_release(SPEC, monthly, holdings, identity("check"), RULES, PARAMS, LAST).report
+        assert (report["stocks_long"], report["stocks_short"]) == expected
 
 
 def test_statistics_use_released_months_only_and_rounded_returns():

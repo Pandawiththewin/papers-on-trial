@@ -20,7 +20,7 @@ EMPTY_WINDOW = {"calendar_months": 0, "released_months": 0, "mean": None, "t_pla
 
 def check_report():
     windows = {"own": copy.deepcopy(CHECK_WINDOW)}
-    return {**IDENTITY, "windows": windows, "reproduces": True, "too_thin": True, "stocks_long": 95, "stocks_short": 100}
+    return {**IDENTITY, "windows": windows, "reproduces": True, "too_thin": True, "stocks_long": "50-99", "stocks_short": "100-199"}
 
 
 def sealed_report():

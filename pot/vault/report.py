@@ -27,6 +27,8 @@ REFUSALS = (
 )
 EARLY_STAGES = ("prepare", "load")  # the paper's code has not run yet
 LATE_STAGES = ("signal", "lookahead", "portfolio", "gate")  # it has, so it may have chosen how the run fails
+# The average number of stocks in a side leaves as one of these bands, by the smallest number in it.
+STOCK_BANDS = {20: "20-49", 50: "50-99", 100: "100-199", 200: "200-499", 500: "500-999", 1000: "1000+"}
 MAX_BYTES = 1_000_000
 
 PAPER_ID = r"[a-z][a-z0-9_]{2,39}"
@@ -143,8 +145,8 @@ IDENTITY = {
 RESULT = {
     "reproduces": _or_none(_boolean),
     "too_thin": _boolean,
-    "stocks_long": _or_none(_count(20_000, multiple=5)),
-    "stocks_short": _or_none(_count(20_000, multiple=5)),
+    "stocks_long": _or_none(_word(*STOCK_BANDS.values())),
+    "stocks_short": _or_none(_word(*STOCK_BANDS.values())),
 }
 BODIES = {
     (RELEASED, CHECK): _object(**IDENTITY, **RESULT, windows=_object(own=CHECK_WINDOW)),

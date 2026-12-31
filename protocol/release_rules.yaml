@@ -8,7 +8,6 @@ max_weight: 0.40                # largest share of one stock in a side
 return_decimals: 4              # monthly and mean returns
 t_decimals_check: 1             # t-statistics in check mode
 t_decimals_sealed: 2            # t-statistics in sealed mode, computed from the released months
-count_multiple: 5               # stock counts are rounded to a multiple of this
 min_months_for_statistics: 20   # no mean or t-statistic over fewer released months than this
 max_interior_gap_months: 0      # months that may be missing after the first released month; more refuse the whole release
 check_month_multiple: 12        # month counts in check mode are rounded to a multiple of this

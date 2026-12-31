@@ -15,7 +15,7 @@ from pot.stats.params import VerdictParams
 from pot.stats.se import series_stats
 from pot.stats.windows import GAP, IN_SAMPLE, POST_PUB, window_labels
 from pot.trial.spec import CaseSpec
-from pot.vault.report import CHECK, RELEASED, SCHEMA, SEALED, validate
+from pot.vault.report import CHECK, RELEASED, SCHEMA, SEALED, STOCK_BANDS, validate
 from pot.vault.rules import ReleaseRules
 
 OK = "ok"
@@ -211,11 +211,12 @@ def _round_counts(released: int, calendar: int, multiple: int) -> dict:
     }
 
 
-def _average_stocks(monthly: pd.DataFrame, side: str, multiple: int) -> int | None:
+def _stock_band(monthly: pd.DataFrame, side: str) -> str | None:
+    """The band that holds the average number of stocks with a return. The number itself stays in the vault."""
     if monthly.empty:
         return None
     average = float((monthly[f"n_{side}"] - monthly[f"n_{side}_missing"]).mean())
-    return int(multiple * round(average / multiple))
+    return STOCK_BANDS[max(smallest for smallest in STOCK_BANDS if smallest <= average)]
 
 
 def build_release(
@@ -270,8 +271,8 @@ def build_release(
         "windows": windows,
         "reproduces": _reproduces(own_values, rules, params),
         "too_thin": bool(lost > rules.max_thin_share + TINY),
-        "stocks_long": _average_stocks(own, "long", rules.count_multiple),
-        "stocks_short": _average_stocks(own, "short", rules.count_multiple),
+        "stocks_long": _stock_band(own, "long"),
+        "stocks_short": _stock_band(own, "short"),
     }
     if identity.mode == SEALED:
         report["series"] = [{"month": int(month), "ret": float(ret)} for month, ret in zip(released["yyyymm"], released["ret"])]

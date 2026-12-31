@@ -46,7 +46,10 @@ def test_an_extra_or_missing_field_is_refused(make):
         (["mode"], "both"),
         (["status"], ["released"]),
         (["reproduces"], 1),
-        (["stocks_long"], 97),  # not rounded to a multiple of five
+        (["stocks_long"], 97),  # a number, not a band
+        (["stocks_long"], "97"),
+        (["stocks_long"], "90-99"),
+        (["stocks_long"], "0-19"),
         (["stocks_long"], 95.0),
         (["stocks_long"], True),
         (["windows", "own", "mean"], 0.01234),  # five decimals
