@@ -33,7 +33,10 @@ def check_report_file(path: Path, repository: Path, rules: ReleaseRules, params:
         return "no public key in protocol/release_signers"
     if not path.is_file() or path.stat().st_size > MAX_BYTES:
         return "too large"
-    data = path.read_bytes()
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return "cannot be read"
     signature = signature_path(path)
     if not signature.is_file() or not verify_bytes(data, signature, signers):
         return "not signed by the vault's key"
@@ -84,7 +87,12 @@ def fetch(outbox, repository, rules=None, params=None) -> list[Outcome]:
 
 
 def verify_released(repository, rules=None, params=None) -> list[str]:
-    """Problems with anything under results/released/. Empty when all is well. Run by continuous integration."""
+    """Problems with anything under results/released/, with file names. Empty when all is well."""
+    return [f"{path}: {problem}" for path, problem in released_problems(repository, rules, params)]
+
+
+def released_problems(repository, rules=None, params=None) -> list[tuple[str, str]]:
+    """(relative path, fixed phrase) for each problem under results/released/. Run by continuous integration."""
     repository = Path(repository)
     folder = repository / RELEASED_FOLDER
     rules, params = rules or load_rules(), params or load_params()
@@ -95,9 +103,9 @@ def verify_released(repository, rules=None, params=None) -> list[str]:
     for path in sorted(folder.rglob("*.json")):
         checked = check_report_file(path, repository, rules, params)
         if isinstance(checked, str):
-            problems.append(f"{path.relative_to(repository).as_posix()}: {checked}")
+            problems.append((path.relative_to(repository).as_posix(), checked))
         elif repository / destination(checked[0]) != path:
-            problems.append(f"{path.relative_to(repository).as_posix()}: in the wrong place")
+            problems.append((path.relative_to(repository).as_posix(), "in the wrong place"))
         good |= {path, signature_path(path)}
     strangers = [path for path in sorted(folder.rglob("*")) if path.is_file() and path not in good]
-    return problems + [f"{path.relative_to(repository).as_posix()}: not a report" for path in strangers]
+    return problems + [(path.relative_to(repository).as_posix(), "not a report") for path in strangers]

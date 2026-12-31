@@ -160,7 +160,7 @@ Do this before the first licensed download, and again after any change to the la
        .venv\Scripts\python.exe -m pot scan $env:TEMP --canaries-only --tag-file V:\gate\drill_tag.txt
        .venv\Scripts\python.exe -m pot scan C:\Users\Public --canaries-only --tag-file V:\gate\drill_tag.txt
 
-   All five must report 0 findings. A finding means the wall has a hole: find out how the file got there before you go on. If Claude, or you, typed one of the marks into a chat during the drill, that also counts as a finding, so do not do that.
+   All five must report 0 findings. A finding means the wall has a hole: run the same line with `--show-names` to see which file it is, and find out how the file got there before you go on. If Claude, or you, typed one of the marks into a chat during the drill, that also counts as a finding, so do not do that.
 6. Lock the disk. Delete the drill's reports from `C:\pot-outbox`; do not fetch them, they are signed by the drill disk's key.
 
 **Go only if** every expected result above came true. Then repeat steps 1 to 3 of this page for the real disk, and run `-Approve` once with `wall.json`.
@@ -199,7 +199,7 @@ Sometimes only a person can answer a question. Close Claude, open the vault, loo
 
 ## If something goes wrong
 
-- **"STOP: the scanner found something."** Do not start Claude. Run `python -m pot scan` on the repository and on the outbox to see which file it is, and delete or repair that file. Files that did not belong in the outbox have been moved to the run's `quarantine` folder in the vault.
+- **"STOP: the scanner found something."** Do not start Claude. Run `.venv\Scripts\python.exe -m pot scan <folder> --show-names` on the repository and on the outbox to see which file it is, and delete or repair that file. Close the window before you start Claude. `--show-names` is only for you and only with Claude closed: a file name can hold a stock number or a value. Without it, `scan` and `verify-released` print a short code instead of the name, and even that code can be matched by someone who guesses the name, so do not paste it. Files that did not belong in the outbox have been moved to the run's `quarantine` folder in the vault.
 - **"Nothing left the vault."** Open the vault and read `V:\work\<run>\error.log` yourself. Tell Claude in words what kind of problem it is.
 - **A licensed row reached a Claude chat.** Stop, send nothing more in that chat and do not resume it. Write down what, when and where. Delete the chat, its files under `%USERPROFILE%\.claude\projects`, and `%TEMP%\claude`. What was already sent cannot be called back, so decide whether you have to tell WRDS or your library. Then have the hole closed and the drill repeated.
 

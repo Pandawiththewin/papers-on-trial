@@ -3,9 +3,11 @@
 A second net, not the main control. It finds marked drill data reliably, and
 CUSIPs, tables of stock rows and data files usually. It cannot tell a stock
 number or a short ticker from any other number or word, and it does not look
-inside compressed files. It reports file names, rule names and counts, never content.
+inside compressed files. It reports rule names and counts, never content. A file name can
+hold a value as well, so what is printed identifies a file by a hash unless the owner asks.
 """
 
+import hashlib
 import os
 import re
 from dataclasses import dataclass
@@ -37,6 +39,12 @@ class Finding:
     path: str
     rule: str
     count: int
+
+
+def describe_line(number: int, what: str, count: int, path: str, show_names: bool) -> str:
+    """One printed line about a file. path is relative; it is shown as a short hash unless names are asked for."""
+    mark = hashlib.sha256(path.encode("utf-8", "surrogatepass")).hexdigest()[:8]
+    return f"{number}: {what} ({count}) path {mark}" + (f" {path}" if show_names else "")
 
 
 def is_cusip(text: str) -> bool:

@@ -13,8 +13,8 @@ from pot.trial.judge import strategy_stats, window_stats
 from pot.trial.runner import run_case
 from pot.trial.spec import load_spec
 from pot.synth.canary import marks_from_text, new_marks, write_canary_vault
-from pot.vault.fetch import fetch, verify_released
-from pot.vault.scan import scan_tree
+from pot.vault.fetch import fetch, released_problems
+from pot.vault.scan import describe_line, scan_tree
 
 
 def _run_synth(args) -> int:
@@ -56,16 +56,18 @@ def _fetch(args) -> int:
 
 
 def _verify_released(args) -> int:
-    problems = verify_released(args.repository)
-    print("\n".join([*problems, f"released results: {len(problems)} problems"]))
+    problems = released_problems(args.repository)
+    for number, (path, problem) in enumerate(problems, start=1):
+        print(describe_line(number, problem, 1, path, args.show_names))
+    print(f"released results: {len(problems)} problems")
     return 1 if problems else 0
 
 
 def _scan(args) -> int:
     marks = marks_from_text(Path(args.tag_file).read_text(encoding="ascii")) if args.tag_file else None
     findings = scan_tree(args.folder, marks, canaries_only=args.canaries_only)
-    for finding in findings:
-        print(f"{finding.path}: {finding.rule} ({finding.count})")
+    for number, finding in enumerate(findings, start=1):
+        print(describe_line(number, finding.rule, finding.count, finding.path, args.show_names))
     print(f"findings: {len(findings)}")
     return 1 if findings else 0
 
@@ -103,14 +105,17 @@ def main(argv=None) -> int:
     get.add_argument("--repository", default=".")
     get.set_defaults(handler=_fetch)
 
+    show_names = "also print file names, which can hold data: for the owner, with Claude closed"
     verify = commands.add_parser("verify-released", help="re-check every report in results/released")
     verify.add_argument("--repository", default=".")
+    verify.add_argument("--show-names", action="store_true", help=show_names)
     verify.set_defaults(handler=_verify_released)
 
-    scan = commands.add_parser("scan", help="look for licensed-looking content; prints file names and counts only")
+    scan = commands.add_parser("scan", help="look for licensed-looking content; prints rule names and counts")
     scan.add_argument("folder")
     scan.add_argument("--tag-file", help="also look for the marks of one drill")
     scan.add_argument("--canaries-only", action="store_true", help="skip the rules for real-looking rows")
+    scan.add_argument("--show-names", action="store_true", help=show_names)
     scan.set_defaults(handler=_scan)
 
     canary = commands.add_parser("make-canary-vault", help="fill a folder with fake licensed data for the drill")

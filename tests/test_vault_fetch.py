@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -136,6 +137,36 @@ def test_the_commands(place, capsys):
     assert main(["fetch", str(outbox), "--repository", str(repository)]) == 1
     assert "SECRETVALUE" not in capsys.readouterr().out
     assert main(["scan", str(outbox)]) == 0
+
+
+def test_file_names_are_printed_only_when_the_owner_asks(place, capsys):
+    """A file name can hold a stock number or a value."""
+    repository, _, _ = place
+    folder = repository / "results" / "released"
+    folder.mkdir(parents=True)
+    name = "SECRETVALUE 93436 0.0123.csv.gz"
+    (folder / name).write_bytes(b"x")
+    relative = f"results/released/{name}"
+    mark = hashlib.sha256(relative.encode()).hexdigest()[:8]
+    for command, what in ((["scan", str(repository)], "data-file"), (["verify-released", "--repository", str(repository)], "not a report")):
+        assert main(command) == 1
+        printed = capsys.readouterr()
+        assert "SECRETVALUE" not in printed.out + printed.err and "93436" not in printed.out
+        assert printed.out.splitlines()[0] == f"1: {what} (1) path {mark}"
+        assert main([*command, "--show-names"]) == 1
+        assert capsys.readouterr().out.splitlines()[0] == f"1: {what} (1) path {mark} {relative}"
+
+
+def test_a_report_that_cannot_be_read_does_not_print_its_name(place, monkeypatch, capsys):
+    repository, outbox, _ = place
+    (outbox / "SECRETVALUE.json").write_bytes(b"{}")
+
+    def locked(path):
+        raise PermissionError(13, "in use", str(path))
+
+    monkeypatch.setattr(Path, "read_bytes", locked)
+    assert main(["fetch", str(outbox), "--repository", str(repository)]) == 1
+    assert "report 1: cannot be read" in capsys.readouterr().out
 
 
 def test_this_repositorys_results_are_in_order():
