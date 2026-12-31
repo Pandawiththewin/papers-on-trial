@@ -30,6 +30,13 @@ def test_a_missing_month_is_not_silently_skipped():
     assert np.isnan(out.loc[200004]), "the window is 200002 and 200003, and 200002 is missing"
 
 
+def test_a_total_loss_month_gives_minus_one_not_missing():
+    view = one_stock([200001, 200002, 200003, 200004], [0.10, -1.00, 0.20, 0.00])
+    out = cumulative_return(view, first_lag=2, last_lag=1)[1]
+    assert out.loc[200003] == pytest.approx(-1.0), "1.10 * 0.00 - 1"
+    assert out.loc[200004] == pytest.approx(-1.0), "0.00 * 1.20 - 1"
+
+
 def test_lags_must_be_ordered():
     view = one_stock([200001, 200002], [0.10, 0.20])
     with pytest.raises(ValueError):

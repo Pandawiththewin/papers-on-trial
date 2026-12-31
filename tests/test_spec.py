@@ -45,7 +45,7 @@ def test_rule_without_source_is_rejected(tmp_path):
         load_spec(path)
 
 
-def test_sample_must_end_before_publication(tmp_path):
+def test_sample_must_not_end_after_publication(tmp_path):
     path = write_variant(tmp_path, lambda raw: raw.update(publication_year=1970))
     with pytest.raises(SpecError, match="publication_year"):
         load_spec(path)

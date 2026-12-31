@@ -1,3 +1,5 @@
+import pytest
+
 from pot.api import cumulative_return
 from pot.battery.truncation import check_truncation
 from pot.synth.world import make_world
@@ -31,6 +33,23 @@ def test_next_month_peek_is_caught():
     assert not report.passed
     assert report.cuts_failed == 4
     assert report.cells_changed > 0
+
+
+def test_cut_months_may_be_any_iterable():
+    report = check_truncation(peeks_at_next_month, PANEL, (cut for cut in CUTS))
+    assert report.cuts_checked == 4
+    assert report.cuts_failed == 4
+
+
+def test_no_cuts_is_an_error_not_a_pass():
+    with pytest.raises(ValueError):
+        check_truncation(honest, PANEL, [])
+
+
+def test_a_cut_that_removes_nothing_is_an_error():
+    last_month = int(PANEL["yyyymm"].max())
+    with pytest.raises(ValueError):
+        check_truncation(honest, PANEL, [196406, last_month])
 
 
 def test_full_sample_average_is_caught():

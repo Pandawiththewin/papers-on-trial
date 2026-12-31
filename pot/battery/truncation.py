@@ -22,11 +22,21 @@ class TruncationReport:
 
 
 def check_truncation(compute_signal, panel: pd.DataFrame, cut_months, tolerance: float = 1e-12) -> TruncationReport:
-    """Recompute the signal on data cut at each month and compare with the full-data signal."""
+    """Recompute the signal on data cut at each month and compare with the full-data signal.
+
+    This catches a signal that uses later rows of the data it is handed. It
+    cannot catch code that reaches data some other way (a file, a global, a
+    cache); the lint check and the review cover that.
+    """
+    cuts = [int(cut) for cut in cut_months]
+    if not cuts:
+        raise ValueError("no cut months given")
+    if max(cuts) >= int(panel["yyyymm"].max()):
+        raise ValueError("every cut month must be before the panel's last month")
     full = compute_signal(PanelView(panel))
     failed = 0
     changed = 0
-    for cut in cut_months:
+    for cut in cuts:
         part = compute_signal(PanelView(panel[panel["yyyymm"] <= cut]))
         columns = part.columns.union(full.columns)
         expected = full.loc[full.index <= cut].reindex(index=part.index, columns=columns).to_numpy(dtype=float)
@@ -37,4 +47,4 @@ def check_truncation(compute_signal, panel: pd.DataFrame, cut_months, tolerance:
         if differing:
             failed += 1
             changed += differing
-    return TruncationReport(cuts_checked=len(list(cut_months)), cuts_failed=failed, cells_changed=changed)
+    return TruncationReport(cuts_checked=len(cuts), cuts_failed=failed, cells_changed=changed)
