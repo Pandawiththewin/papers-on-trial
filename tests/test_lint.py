@@ -1,0 +1,135 @@
+from pathlib import Path
+
+import pytest
+
+from pot.battery.lint import lint_case, lint_source
+
+
+def body(line):
+    return f"def compute_signal(data):\n    x = data.wide('mthret')\n    return {line}\n"
+
+
+def rules(source):
+    return {finding.rule for finding in lint_source(source).findings}
+
+
+def test_toy_momentum_is_clean():
+    report = lint_case("cases/toy_momentum")
+    assert report.passed
+    assert report.findings == ()
+
+
+@pytest.mark.parametrize(
+    "line,rule",
+    [
+        ("x.shift(-1)", "negative-shift"),
+        ("x.shift(periods=-2)", "negative-shift"),
+        ("x.shift([1, -1])", "negative-shift"),
+        ("x.bfill()", "back-fill"),
+        ("x.backfill()", "back-fill"),
+        ("x.interpolate()", "back-fill"),
+        ("x.fillna(method='bfill')", "back-fill"),
+        ("x.fillna(method='backfill')", "back-fill"),
+        ("x.pipe(type(x).bfill)", "back-fill"),
+        ("x.rolling(5, center=True).mean()", "centred-window"),
+        ("x.rolling(5, 1, True).mean()", "centred-window"),
+        ("x / x.iloc[-1]", "last-rows"),
+        ("x.iloc[-3:]", "last-rows"),
+        ("x.iloc[-1, :]", "last-rows"),
+        ("x.tail(1)", "last-rows"),
+        ("x.last('3M')", "last-rows"),
+        ("x[::-1]", "time-reversal"),
+        ("x.iloc[::-1]", "time-reversal"),
+        ("x.loc[::-2, :]", "time-reversal"),
+        ("open('a')", "outside-access"),
+        ("eval('1')", "outside-access"),
+        ("exec('1')", "outside-access"),
+        ("compile('1', '', 'eval')", "outside-access"),
+        ("__import__('os')", "outside-access"),
+        ("globals()", "outside-access"),
+        ("locals()", "outside-access"),
+        ("getattr(x, 'sh' + 'ift')(1)", "outside-access"),
+        ("setattr(x, 'a', 1)", "outside-access"),
+        ("pd.read_csv('a.csv')", "outside-access"),
+        ("read_parquet('a')", "outside-access"),
+        ("np.load('a.npy')", "outside-access"),
+        ("pd.io.common.os.getcwd()", "outside-access"),
+        ("sys.path", "outside-access"),
+        ("pathlib.Path('a')", "outside-access"),
+        ("subprocess.run('a')", "outside-access"),
+        ("socket.socket()", "outside-access"),
+        ("requests.get('a')", "outside-access"),
+        ("urllib.request", "outside-access"),
+    ],
+)
+def test_bad_line_is_found_at_its_line(line, rule):
+    findings = lint_source(body(line)).findings
+    assert (rule, 3) in {(f.rule, f.line) for f in findings}
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "x.shift(1)",
+        "x.shift(periods=2)",
+        "x.fillna(0.0)",
+        "x.fillna(-1)",
+        "x.ffill()",
+        "x.rolling(5, min_periods=3).mean()",
+        "x.rolling(5, center=False).mean()",
+        "x.iloc[0]",
+        "x.iloc[:, 1:]",
+        "x[::2]",
+        "x * -1",
+    ],
+)
+def test_ordinary_lines_are_clean(line):
+    assert lint_source(body(line)).passed
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["import os", "import pot", "import scipy.stats", "from pot import battery", "from pot.data.view import PanelView",
+     "from . import helper", "import numpy, socket"],
+)
+def test_other_imports_are_found(line):
+    assert "import" in rules(line + "\n")
+    assert "import" in rules(f"def f():\n    {line}\n")
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["import numpy as np", "import pandas as pd", "import math", "from math import log", "from pot.api import cumulative_return",
+     "from pot import api", "import pot.api"],
+)
+def test_allowed_imports_are_clean(line):
+    assert lint_source(line + "\n").passed
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["CACHE = {}", "X = [1]", "X = f()", "X += 1", "print(1)", "if True:\n    pass", "class A:\n    pass", "a.b = 1", "X = (1, [2])"],
+)
+def test_other_module_level_statements_are_found(line):
+    assert "module-level" in rules('"""Doc."""\n' + line + "\n")
+
+
+def test_plain_module_level_code_is_clean():
+    source = '"""Doc."""\nimport math\nLAG = 12\nLOW = -0.5\nNAME = "a"\nPAIR = (1, ("b", -2.0))\nN: int = 3\ndef f():\n    return 1\n'
+    assert lint_source(source).findings == ()
+
+
+def test_global_and_nonlocal_are_found():
+    assert "global-state" in rules("X = 1\ndef f():\n    global X\n    X = 2\n")
+    assert "global-state" in rules("def f():\n    y = 1\n    def g():\n        nonlocal y\n        y = 2\n")
+
+
+def test_code_that_does_not_parse_is_a_finding_without_its_text():
+    report = lint_source("def f(:\n    secret\n")
+    assert [(f.rule, f.line) for f in report.findings] == [("syntax", 1)]
+    assert "secret" not in repr(report)
+
+
+def test_lint_case_reads_signal_py(tmp_path):
+    Path(tmp_path / "signal.py").write_text(body("x.shift(-1)"), encoding="utf-8")
+    assert not lint_case(tmp_path).passed
