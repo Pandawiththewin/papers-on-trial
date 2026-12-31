@@ -57,6 +57,7 @@ All numbers are in `protocol/release_rules.yaml`.
 | Statistics over fewer than 20 released months | not given |
 | Minimum, maximum, best or worst month, names, stock numbers, free text | no field exists |
 | "Too thin" | more than 20% of the paper's own months lost |
+| Runs | at most 12 per paper, whatever their outcome |
 | Check mode | the paper's own years only, no monthly series, at most 6 releases per paper. The run sees no data after the sample ends |
 | Sealed mode | the monthly series, once per paper. A second request sends the same bytes again |
 
@@ -74,8 +75,8 @@ The signing key lives in the vault. `pot fetch` checks the signature against the
 
 ## What the wall does not protect against
 
-- **Code written to leak on purpose.** The child process and its hook stop careless code. Determined code in the same Windows account can get round them, read the raw files, or change the ledger. The defence is the lint, and the owner reading `cases/<paper>/signal.py` before each run.
-- **Numbers that encode information.** A signal chooses which stocks are held, so it can choose a portfolio whose released return says something about one stock. The rules bound the precision per run and the number of runs; they do not make it impossible.
+- **Code written to leak on purpose.** The child process and its hook stop careless code. Determined code in the same Windows account can get round them, read the raw files, or change the ledger. One way is still open and known: a name put together from pieces of text passes the lint, and through it the hook's path check can be replaced. The defence is the lint, and the owner reading `cases/<paper>/signal.py` before each run.
+- **Numbers that encode information.** A signal chooses which stocks are held, and in which months, so it can choose a report that spells out a value. This is not slow. On fake data, code that passes the lint and every check gave away one stock's return in one check report, through the counts of empty and thin months, and six returns in one sealed report, through the list of missing months. The number of stocks and the time a run takes carry information too. Only reading `signal.py` before the run stops this.
 - **How a run ends.** A run that has seen the data can end in about eight ways: released, refused for one of three reasons, or failed at one of four stages. Code written for it can choose among them, which is at most three bits per run. `max_runs_per_paper` (12, counting every run whatever its outcome) bounds the total; it does not make it zero.
 - **Averaging.** Several check releases, each different enough to pass, can average rounding error down. The cap of six per paper (twice the three own-years runs the design allows) limits this.
 - **Two papers.** Releases are compared within a paper, not between papers. Two near-identical papers could be subtracted.
@@ -5670,6 +5671,21 @@ git commit -m "Add the owner's setup steps and describe the wall in the README" 
 ```
 
 ---
+
+## Changes after the build
+
+The code blocks above are the plan as it was built. A review of the result found ways round the wall, tried on fake data. The repository now differs from the blocks in these points; where they disagree, the repository is right.
+
+| Change | Files |
+|---|---|
+| Every run is put on record before anything else happens in it, and a paper gets at most 12 runs, whatever their outcome (`max_runs_per_paper`; refusal `too_many_runs`). Before, runs that failed were not counted | `run.py`, `ledger.py`, `release_rules.yaml`, `rules.py`, `report.py` |
+| From the signal stage on, an error report holds the stage and the fixed word `failed_after_paper_code`. Before, the paper's code could choose the error class, file and function, and four failing runs spelled out one return | `run.py`, `report.py`, `errors.py` |
+| The hook in the paper's process also blocks SQLite, shared memory, raw handles, system services, new interpreters, native code from outside Python's folders, changes to file times, and four native modules that open files or connections unseen (`_overlapped`, `_sqlite3`, `_ssl`, `_tkinter`) | `child.py` |
+| The lint refuses pandas' own importer, code in strings (`query`), `vars` and similar functions, and the inner parts of pandas and numpy. Before, `vars(pd.io.common)` led to a function that switched the hook off | `lint.py`, `child.py` |
+| A signature file counts only if it is byte for byte what `ssh-keygen` writes. Before, text after the signature was accepted and copied. A signed report in the outbox must be named after its run | `sign.py`, `run.py` |
+| `scan` and `verify-released` print a short hash and no file name, unless the owner adds `--show-names` | `scan.py`, `fetch.py`, `cli.py` |
+| The release program and the paper's process ask Windows not to save crash reports, and the owner's guide has a step about them | `crash.py`, `run.py`, `child.py`, `docs/owner-setup.md` |
+| Tests with row-like text have named ids, and the drill word is joined with `join`, because pytest's cache and compiled files are scanned as well | `test_vault_scan.py`, `test_wall_guard.py`, `wall_guard.py` |
 
 ## After the last task
 
