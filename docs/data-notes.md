@@ -86,12 +86,23 @@ All **not checked**.
 
 ## University access to CRSP and Compustat
 
-The author's university library lists Compustat through WRDS, described as including "some access" to CRSP, with a day pass or an individual account for students. **Checked** on the library's database list.
+Checked 2026-12-30 by logging in to WRDS through the SJSU library proxy, then reading WRDS's product list. "Subscribed" means SJSU pays for the product.
 
-If that access includes CRSP's monthly stock file, level D opens up: stock-picking papers could be rebuilt from raw data, with Open Source Asset Pricing as an independent check on our numbers. Still to confirm, by the author logging in:
+**Subscribed:**
 
-- Which CRSP and Compustat products the subscription covers.
-- What the terms allow. WRDS is for academic, non-commercial work. Raw data could never be published; whether charts and portfolio returns derived from it can go on a public site needs reading in the terms.
+- `crsp_a_stock`: CRSP stock, annual.
+- `comp_na_daily_all`: Compustat North America daily updates. Whether it includes the annual fundamentals we need is not yet checked.
+- `ff_all`: Fama-French portfolios and factors.
+
+**Not subscribed:**
+
+- `crsp_m_stock`: CRSP monthly stock file. The Monthly Stock Version 2 page shows "Sorry, you do not have access".
+- `crsp_m_ccm` and `crsp_a_ccm`: CRSP/Compustat merged, monthly and annual.
+- `crsp_a_stock10`, `crsp_m_indexes`, `crsp_q_stock`.
+
+**What this means:** monthly stock-level returns are not available through SJSU. Stock-picking papers that rebalance monthly stay at evidence level C (others' computed returns) unless the subscription changes. Papers that rebalance once a year may be possible from `crsp_a_stock`, but that has not been checked.
+
+**Terms:** WRDS's and CRSP's publishing terms have not been read. They matter only if access changes.
 
 ## Rules for this repo
 
