@@ -19,6 +19,7 @@ from pot.vault.report import CHECK, RELEASED, SCHEMA, SEALED, validate
 from pot.vault.rules import ReleaseRules
 
 OK = "ok"
+EMPTY = "empty"
 FEW_STOCKS = "few_stocks"
 CONCENTRATED = "concentrated"
 OVERLAP = "overlap"
@@ -28,6 +29,14 @@ TINY = 1e-9  # forgives rounding noise in sums of weights, nothing more
 
 class GateError(ValueError):
     """The engine's output is inconsistent. The message never holds a value."""
+
+
+class InteriorGap(GateError):
+    """A month is missing after the first one that could be released. Nothing is released then.
+
+    A paper's code decides in which months it holds stocks. If single months could
+    be missing, their pattern could spell out values.
+    """
 
 
 @dataclass(frozen=True)
@@ -139,6 +148,33 @@ def _calendar(spec: CaseSpec, name: str, data_end: int) -> list[int]:
     return [month for month in month_range(first_year * 100 + 1, last_year * 100 + 12) if month <= data_end]
 
 
+def _months(spec: CaseSpec, mode: str, data_end: int, last_month: int) -> list[int]:
+    """The months a release has to cover: from the start of the sample to the end of the data or of the own years."""
+    names = ("own",) if mode == CHECK else tuple(WINDOW_NAMES)
+    return [month for name in names for month in _calendar(spec, name, data_end) if month <= last_month]
+
+
+def _first_released(passing, calendar: list[int], rules: ReleaseRules) -> list[int]:
+    """The passing months of the calendar, or InteriorGap. Only months before the first of them may be missing.
+
+    The end counts too: a series that could stop early would say something by where it stops.
+    """
+    released = [month for month in calendar if month in passing]
+    if released:
+        missing = len(calendar) - calendar.index(released[0]) - len(released)
+        if missing > rules.max_interior_gap_months:
+            raise InteriorGap("a month after the first released one is missing")
+    return released
+
+
+def month_log(spec: CaseSpec, holdings: pd.DataFrame, mode: str, rules: ReleaseRules, params: VerdictParams, last_month: int) -> str:
+    """Which months fail and why, one per line. For the owner, inside the vault: this never leaves."""
+    calendar = _months(spec, mode, params.data_end, last_month)
+    reasons = month_reasons(holdings, rules).reindex(calendar, fill_value=EMPTY)
+    lines = [f"{month} {reason}" for month, reason in reasons.items() if reason != OK]
+    return "\n".join([*lines, f"released {int((reasons == OK).sum())} of {len(calendar)}"]) + "\n"
+
+
 def _rounded(value: float, decimals: int) -> float | None:
     """A plain rounded number (never -0.0), or None when there is no number."""
     return round(float(value), decimals) + 0.0 if math.isfinite(value) else None
@@ -165,6 +201,16 @@ def _reproduces(values, rules: ReleaseRules, params: VerdictParams) -> bool | No
     return bool(math.isfinite(t) and round(t, params.gate_round_decimals) >= params.gate_t)
 
 
+def _round_counts(released: int, calendar: int, multiple: int) -> dict:
+    """Released and left-out months, each to the nearest multiple. A tie goes up for one and down for the
+    other, so that the two together never tell more than one of them does."""
+    left_out = calendar - released
+    return {
+        "released_months": multiple * ((2 * released + multiple) // (2 * multiple)),
+        "leading_months": multiple * ((2 * left_out + multiple - 1) // (2 * multiple)),
+    }
+
+
 def _average_stocks(monthly: pd.DataFrame, side: str, multiple: int) -> int | None:
     if monthly.empty:
         return None
@@ -179,9 +225,13 @@ def build_release(
     identity: RunIdentity,
     rules: ReleaseRules,
     params: VerdictParams,
+    last_month: int,
 ) -> GateResult:
     """Apply the monthly release rules and compute the report from the months that pass.
 
+    last_month is the last month of the data the run was given. It must come from
+    the data and not from the strategy's results, which the paper's code can shorten.
+    Raises InteriorGap when a month is missing after the first released one.
     The caller must still check the result against earlier releases of the paper
     (pot.vault.differencing) before the report leaves.
     """
@@ -189,32 +239,32 @@ def build_release(
         raise GateError("the run does not match the case")
     _check_engine(monthly, holdings)
     reasons = month_reasons(holdings, rules).reindex(monthly["yyyymm"]).to_numpy()
-    released = monthly[reasons == OK]
+    calendar = _months(spec, identity.mode, params.data_end, last_month)
+    wanted = _first_released(set(monthly["yyyymm"][reasons == OK]), calendar, rules)
+    released = monthly[monthly["yyyymm"].isin(wanted)]
     released = released.assign(ret=released["ret_ls"].round(rules.return_decimals) + 0.0)
 
     def label(months):
         return window_labels(months, spec.sample_start_year, spec.sample_end_year, spec.publication_year, params.data_end)
 
-    released_window, all_window = label(released["yyyymm"]), label(monthly["yyyymm"])
+    released_window = label(released["yyyymm"])
     names = ("own",) if identity.mode == CHECK else tuple(WINDOW_NAMES)
     windows = {}
     for name in names:
-        inside = all_window == WINDOW_NAMES[name]
         values = released["ret"].to_numpy(dtype=float)[released_window == WINDOW_NAMES[name]]
-        calendar = _calendar(spec, name, params.data_end)
+        length = len(_calendar(spec, name, params.data_end))
+        counts = {"released_months": len(values)}
+        if identity.mode == CHECK:
+            counts = _round_counts(len(values), length, rules.check_month_multiple)
         windows[name] = {
-            "calendar_months": len(calendar),
-            "released_months": len(values),
-            "empty_months": len(calendar) - int(inside.sum()),
-            "thin_few_stocks": int((reasons[inside] == FEW_STOCKS).sum()),
-            "thin_concentrated": int((reasons[inside] == CONCENTRATED).sum()),
-            "thin_overlap": int((reasons[inside] == OVERLAP).sum()),
+            "calendar_months": length,
+            **counts,
             **window_statistics(values, identity.mode, rules, params),
         }
 
     own = released[released_window == IN_SAMPLE]
     own_values = own["ret"].to_numpy(dtype=float)
-    lost = 1.0 - windows["own"]["released_months"] / windows["own"]["calendar_months"]
+    lost = 1.0 - len(own_values) / windows["own"]["calendar_months"]
     report = {
         **base_report(identity, rules, RELEASED),
         "windows": windows,
@@ -224,11 +274,7 @@ def build_release(
         "stocks_short": _average_stocks(own, "short", rules.count_multiple),
     }
     if identity.mode == SEALED:
-        wanted = np.isin(released_window, list(WINDOW_NAMES.values()))
-        report["series"] = [
-            {"month": int(month), "ret": float(ret)}
-            for month, ret in zip(released["yyyymm"][wanted], released["ret"][wanted])
-        ]
+        report["series"] = [{"month": int(month), "ret": float(ret)} for month, ret in zip(released["yyyymm"], released["ret"])]
     validate(report)
     cells = signed_cells(holdings[holdings["yyyymm"].isin(own["yyyymm"])]).reset_index(drop=True)
     return GateResult(report=report, cells=cells, precision=_precision(own_values, rules, params))
@@ -266,6 +312,11 @@ def recheck(report: dict, spec: CaseSpec, rules: ReleaseRules, params: VerdictPa
     months = np.array([row["month"] for row in report["series"]], dtype=np.int64)
     returns = np.array([row["ret"] for row in report["series"]], dtype=float)
     labels = window_labels(months, spec.sample_start_year, spec.sample_end_year, spec.publication_year, params.data_end)
+    calendar = _months(spec, SEALED, params.data_end, params.data_end)
+    if not set(months) <= set(calendar):
+        raise GateError("the series has months outside the paper's calendar")
+    if len(months) and len(calendar[calendar.index(months[0]) : calendar.index(months[-1]) + 1]) - len(months) > rules.max_interior_gap_months:
+        raise GateError("the series has a gap")
     for name, window in report["windows"].items():
         values = returns[labels == WINDOW_NAMES[name]]
         expected = {"released_months": len(values), **window_statistics(values, SEALED, rules, params)}

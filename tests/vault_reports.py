@@ -12,28 +12,20 @@ IDENTITY = {
     "wall_sha256": "b" * 64,
     "rules_version": "draft",
 }
-WINDOW = {
-    "calendar_months": 3,
-    "released_months": 2,
-    "empty_months": 0,
-    "thin_few_stocks": 1,
-    "thin_concentrated": 0,
-    "thin_overlap": 0,
-    "mean": 0.0123,
-    "t_plain": 2.1,
-    "t_robust": 1.9,
-}
-EMPTY_WINDOW = {**{name: 0 for name in WINDOW}, "mean": None, "t_plain": None, "t_robust": None}
+STATISTICS = {"mean": 0.0123, "t_plain": 2.1, "t_robust": 1.9}
+CHECK_WINDOW = {"calendar_months": 132, "released_months": 120, "leading_months": 12, **STATISTICS}
+SEALED_WINDOW = {"calendar_months": 3, "released_months": 2, **STATISTICS}
+EMPTY_WINDOW = {"calendar_months": 0, "released_months": 0, "mean": None, "t_plain": None, "t_robust": None}
 
 
 def check_report():
-    windows = {"own": copy.deepcopy(WINDOW)}
+    windows = {"own": copy.deepcopy(CHECK_WINDOW)}
     return {**IDENTITY, "windows": windows, "reproduces": True, "too_thin": True, "stocks_long": 95, "stocks_short": 100}
 
 
 def sealed_report():
-    windows = {"own": copy.deepcopy(WINDOW), "gap": dict(EMPTY_WINDOW), "post": dict(EMPTY_WINDOW)}
-    series = [{"month": 196501, "ret": 0.0123}, {"month": 196503, "ret": -0.02}]
+    windows = {"own": copy.deepcopy(SEALED_WINDOW), "gap": dict(EMPTY_WINDOW), "post": dict(EMPTY_WINDOW)}
+    series = [{"month": 196501, "ret": 0.0123}, {"month": 196502, "ret": -0.02}]
     return {**check_report(), "mode": "sealed", "windows": windows, "series": series}
 
 

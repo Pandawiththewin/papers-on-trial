@@ -121,7 +121,7 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     from pot.vault.differencing import Release, exposes_a_stock
     from pot.vault.inputs import load_crsp_monthly
     from pot.vault.ledger import Ledger
-    from pot.vault.release import RunIdentity, build_release
+    from pot.vault.release import InteriorGap, RunIdentity, build_release, month_log
     from pot.vault.report import SEALED
     from pot.vault.rules import load_rules
 
@@ -162,8 +162,14 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
 
     progress["stage"] = "gate"
     identity = RunIdentity(config.paper_id, config.run_id, config.commit, config.wall_sha256, config.mode)
-    result = build_release(spec, monthly, holdings, identity, rules, params)
-    if not result.report["windows"]["own"]["released_months"]:
+    last_month = int(panel["yyyymm"].max())
+    log = month_log(spec, holdings, config.mode, rules, params, last_month)
+    (config.work / "months.log").write_text(log, encoding="ascii")
+    try:
+        result = build_release(spec, monthly, holdings, identity, rules, params, last_month)
+    except InteriorGap:
+        raise Refused("interior_gap") from None
+    if result.cells.empty:  # not one of the paper's own months
         raise Refused("no_releasable_months")
     release = Release(result.cells, result.precision)
     if exposes_a_stock(release, [entry.release for entry in checks], rules, monthly=config.mode == SEALED):

@@ -57,7 +57,11 @@ def test_an_extra_or_missing_field_is_refused(make):
         (["windows", "own", "t_plain"], 2.123),
         (["windows", "own", "t_plain"], 93436.0),
         (["windows", "own", "released_months"], -1),
-        (["windows", "own", "released_months"], 3),  # the counts no longer add up
+        (["windows", "own", "released_months"], 121),  # not rounded to a multiple of twelve
+        (["windows", "own", "leading_months"], 11),
+        (["windows", "own", "released_months"], 144),  # more than the calendar has
+        (["windows", "own", "thin_few_stocks"], 0),  # no count per reason, not even a zero
+        (["windows", "own", "empty_months"], 0),
         (["windows", "own", "maximum"], 0.3),
         (["windows", "post"], {}),
     ],
@@ -97,6 +101,14 @@ def test_a_wrong_series_is_refused(series):
 def test_a_wrong_error_block_is_refused(field, value):
     with pytest.raises(ReportError):
         validate(change(error_report(), ["error", field], value))
+
+
+def test_a_sealed_report_has_no_count_of_lost_months():
+    for name in ("leading_months", "empty_months", "thin_few_stocks", "thin_concentrated", "thin_overlap"):
+        with pytest.raises(ReportError):
+            validate(change(sealed_report(), ["windows", "own", name], 0))
+    with pytest.raises(ReportError):
+        validate(change(sealed_report(), ["windows", "own", "released_months"], 1))  # the series has two
 
 
 @pytest.mark.parametrize("stage", ["signal", "lookahead", "portfolio", "gate"])

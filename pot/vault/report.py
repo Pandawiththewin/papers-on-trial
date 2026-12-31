@@ -19,6 +19,7 @@ REFUSALS = (
     "already_sealed",
     "case_code_rejected",
     "differencing",
+    "interior_gap",
     "lookahead_failed",
     "no_releasable_months",
     "too_many_checks",
@@ -115,17 +116,20 @@ def _list_of(check_item, maximum: int):
 
 
 RETURN = _number(4, 10.0)
-WINDOW = _object(
+STATISTICS = {
+    "mean": _or_none(RETURN),
+    "t_plain": _or_none(_number(2, 1000.0)),
+    "t_robust": _or_none(_number(2, 1000.0)),
+}
+# Which months are missing, and why, stays in the vault. Check mode gives two rounded counts; in sealed mode
+# the series shows where it starts.
+CHECK_WINDOW = _object(
     calendar_months=_count(2400),
-    released_months=_count(2400),
-    empty_months=_count(2400),
-    thin_few_stocks=_count(2400),
-    thin_concentrated=_count(2400),
-    thin_overlap=_count(2400),
-    mean=_or_none(RETURN),
-    t_plain=_or_none(_number(2, 1000.0)),
-    t_robust=_or_none(_number(2, 1000.0)),
+    released_months=_count(2400, multiple=12),
+    leading_months=_count(2400, multiple=12),
+    **STATISTICS,
 )
+SEALED_WINDOW = _object(calendar_months=_count(2400), released_months=_count(2400), **STATISTICS)
 IDENTITY = {
     "schema": _word(SCHEMA),
     "status": _word(RELEASED, REFUSED, ERROR),
@@ -143,11 +147,11 @@ RESULT = {
     "stocks_short": _or_none(_count(20_000, multiple=5)),
 }
 BODIES = {
-    (RELEASED, CHECK): _object(**IDENTITY, **RESULT, windows=_object(own=WINDOW)),
+    (RELEASED, CHECK): _object(**IDENTITY, **RESULT, windows=_object(own=CHECK_WINDOW)),
     (RELEASED, SEALED): _object(
         **IDENTITY,
         **RESULT,
-        windows=_object(own=WINDOW, gap=WINDOW, post=WINDOW),
+        windows=_object(own=SEALED_WINDOW, gap=SEALED_WINDOW, post=SEALED_WINDOW),
         series=_list_of(_object(month=_month, ret=RETURN), 2400),
     ),
     REFUSED: _object(**IDENTITY, refusal=_word(*REFUSALS)),
@@ -190,8 +194,9 @@ def validate(report) -> None:
     if status != RELEASED:
         return
     for name, window in report["windows"].items():
-        parts = ("released_months", "empty_months", "thin_few_stocks", "thin_concentrated", "thin_overlap")
-        _need(sum(window[part] for part in parts) == window["calendar_months"], f"windows.{name}")
+        spare = 11 if mode == CHECK else 0  # rounding may add up to this much
+        used = window["released_months"] + window.get("leading_months", 0)
+        _need(used <= window["calendar_months"] + spare, f"windows.{name}")
     if mode == SEALED:
         months = [row["month"] for row in report["series"]]
         _need(all(a < b for a, b in zip(months, months[1:])), "series")

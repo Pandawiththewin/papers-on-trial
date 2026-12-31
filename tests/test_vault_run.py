@@ -64,6 +64,25 @@ def test_a_sealed_run_releases_the_series_once(world):
     assert report_of(world, 4)["refusal"] == "already_sealed"
 
 
+@pytest.mark.parametrize("mode", ["check", "sealed"])
+def test_months_left_out_on_purpose_release_nothing(world, mode):
+    """Before: the counts of empty and thin months, and the list of released months, spelled out returns."""
+    world.set_signal("y = data.wide('shrout').copy()\n    y.iloc[40:43] = float('nan')\n    y.iloc[60:62, 60:] = float('nan')\n    return y")
+    assert world.run(mode) == EXIT_REFUSED
+    assert only_report(world)["refusal"] == "interior_gap"
+    log = (world.work() / "months.log").read_text(encoding="utf-8").splitlines()
+    assert [line.split()[1] for line in log[:-1]] == ["empty"] * 3 + ["few_stocks"] * 2
+
+
+def test_a_late_start_is_allowed_and_rounded(world):
+    world.set_signal("y = data.wide('shrout').copy()\n    y.iloc[:30] = float('nan')\n    return y")
+    assert world.run("check", 1) == EXIT_RELEASED  # the first seven months of the sample have no return
+    own = report_of(world, 1)["windows"]["own"]
+    assert (own["released_months"], own["leading_months"]) == (120, 12)
+    assert world.run("sealed", 2) == EXIT_RELEASED
+    assert report_of(world, 2)["series"][0]["month"] == 196508
+
+
 def test_too_many_checks_are_refused(world):
     world.set_rule("max_check_releases", 1)
     assert world.run("check", 1) == EXIT_RELEASED

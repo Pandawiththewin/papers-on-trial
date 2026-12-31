@@ -19,6 +19,8 @@ class ReleaseRules:
     t_decimals_sealed: int
     count_multiple: int
     min_months_for_statistics: int
+    max_interior_gap_months: int
+    check_month_multiple: int
     max_thin_share: float
     min_recovery_error: float
     max_combined_share: float
