@@ -1,0 +1,14 @@
+# Rules for whole-market strategies and the numbers they use (design spec, sections 4, 8 and 11).
+# Status: draft. This file is frozen at the protocol freeze (design spec, section 13),
+# before any real-data portfolio return is computed. After that, a change here is a
+# recorded deviation, never a silent edit.
+version: draft
+min_position_changes: 20              # a paper needs at least this many after publication
+position_change_tolerance: 1.0e-9     # a smaller move in the weight is rounding, not a trade
+edge_month_max_missing_weekdays: 2    # a daily calendar must start and end with whole months; holidays explain this many
+comparison_tolerance: 1.0e-12         # look-ahead checks: weights further apart than this are different
+n_cuts: 60                            # look-ahead checks: dates at which the data is cut
+null_seeds: 30                        # made-up markets with nothing to find
+null_bound_standard_errors: 3.0       # the average t-statistic must be within this many standard errors of zero
+null_years_before_sample: 5           # the made-up market starts this long before the paper's own years
+null_years_after_publication: 10      # and ends this long after publication
