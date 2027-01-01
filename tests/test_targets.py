@@ -64,7 +64,7 @@ def test_a_true_or_false_is_no_match(tmp_path, word):
         load_targets(path, "demo")
 
 
-@pytest.mark.parametrize("words", ["published", "working paper, May 2006", "working paper, 1999-04-01"])
+@pytest.mark.parametrize("words", ["published", "working paper, May 2006", "working paper, 1999-04-01", "later reprint, January 1902"])
 def test_versions(tmp_path, words):
     assert load(tmp_path, lambda raw: raw.update(version_read=words)).version_read == words
 
@@ -93,6 +93,7 @@ def test_every_field_of_a_claim_is_needed(tmp_path, key):
         ({"paper_id": "other"}, "paper_id.*other.*demo"),
         ({"version_read": "working paper"}, "version_read"),
         ({"version_read": "the published one"}, "version_read"),
+        ({"version_read": "later reprint"}, "version_read"),
         ({"version_read": None}, "version_read"),
         ({"evidence": "portfolios"}, "evidence"),
         ({"evidence": ["portfolio"]}, "evidence"),

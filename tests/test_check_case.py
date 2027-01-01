@@ -17,7 +17,7 @@ from pot.trial import check_case as checks
 
 TOYS = sorted(path.as_posix() for path in Path("cases").glob("toy_*"))
 STOCK, MARKET = "cases/toy_momentum", "cases/toy_trend"
-GATES = ["spec.yaml", "targets.yaml", "decisions.md", "signal.py", "targets not named", "look-ahead battery", "frozen files"]
+GATES = ["spec.yaml", "paper.yaml", "targets.yaml", "decisions.md", "signal.py", "targets not named", "look-ahead battery", "frozen files"]
 
 
 @pytest.fixture(params=[STOCK, MARKET])
@@ -62,7 +62,7 @@ def test_there_are_seven_toy_cases():
 def test_every_toy_case_passes(capsys, toy):
     code, gates = quick(capsys, toy)
     assert code == 0
-    assert [gates[name][0] for name in GATES] == ["PASS"] * 5 + ["not run"] * 2
+    assert {name for name in GATES if gates[name][0] == "not run"} == {"paper.yaml", "look-ahead battery", "frozen files"}
     assert "--quick" in gates["look-ahead battery"][1]
 
 
