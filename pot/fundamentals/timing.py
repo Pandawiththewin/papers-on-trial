@@ -11,6 +11,7 @@ accounts from before a stock was listed are never used.
 
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
 from pot.data.months import month_index
@@ -46,19 +47,20 @@ def _align(table: pd.DataFrame, link: Link, item: str, first: pd.Series, last: p
     # Two rows for one period: the one usable first stands, so a later row never changes an earlier month.
     rows = rows.sort_values("first", kind="stable").drop_duplicates(["gvkey", "period"])
     rows["first"] = rows["first"].clip(lower=month_index(link.months[0]))
-    rows = rows.merge(link.table, on=["gvkey", "yyyymm"]).drop(columns="yyyymm")
+    linked = link.table[["permno", "yyyymm", "gvkey"]]
+    rows = rows.merge(linked, on=["gvkey", "yyyymm"]).drop(columns="yyyymm")
     cells = one_row_per_month(rows, "first", "last")
     cells["yyyymm"] = to_yyyymm(cells["month"])
-    cells = cells.merge(link.table, on=["permno", "yyyymm", "gvkey"])
+    cells = cells.merge(linked, on=["permno", "yyyymm", "gvkey"])
     cells = cells.sort_values("period", kind="stable").drop_duplicates(["permno", "yyyymm"], keep="last")
     cells = cells.dropna(subset="value")
 
-    def wide(column: str) -> pd.DataFrame:
-        return cells.pivot(index="yyyymm", columns="permno", values=column).reindex(
-            index=pd.Index(link.months, name="yyyymm"), columns=pd.Index(link.permnos, name="permno")
-        )
-
-    return Aligned(values=wide("value").astype(float), periods=wide("period").astype(table["datadate"].dtype))
+    months, permnos = pd.Index(link.months, name="yyyymm"), pd.Index(link.permnos, name="permno")
+    places = months.get_indexer(cells["yyyymm"]), permnos.get_indexer(cells["permno"])
+    values = np.full((len(months), len(permnos)), np.nan)
+    periods = np.full(values.shape, "NaT", dtype=table["datadate"].dtype)
+    values[places], periods[places] = cells["value"], cells["period"]
+    return Aligned(pd.DataFrame(values, index=months, columns=permnos), pd.DataFrame(periods, index=months, columns=permnos))
 
 
 def june_rule(annual: pd.DataFrame, link: Link, item: str) -> Aligned:
@@ -78,15 +80,16 @@ def fixed_lag(annual: pd.DataFrame, link: Link, item: str, rules: FundamentalsRu
 
 
 def by_announcement(quarterly: pd.DataFrame, link: Link, item: str, rules: FundamentalsRules) -> Aligned:
-    """Usable from the month after the announcement month, until a newer quarter is, and up to the greatest age.
+    """Usable announcement_lag_months after the month of the announcement, until a newer quarter is, and up to the greatest age.
 
+    At a lag of 0 a quarter counts at the end of the month it was announced in.
     Without an announcement date: quarterly_fallback_lag_months after the
-    quarter end. An announcement dated before the quarter ended is taken to
+    quarter end, which can be too early for a fourth quarter. An announcement dated before the quarter ended is taken to
     be in the month it ended. Of two fiscal labels for one quarter that
     became known together, the later label is used.
     """
     quarterly = quarterly.sort_values(["fyearq", "fqtr"], ascending=False, kind="stable")
     ended = month_numbers(quarterly["datadate"])
-    announced = month_numbers(quarterly["rdq"]).clip(lower=ended) + 1
+    announced = month_numbers(quarterly["rdq"]).clip(lower=ended) + rules.announcement_lag_months
     first = announced.fillna(ended + rules.quarterly_fallback_lag_months)
     return _align(quarterly, link, item, first, ended + rules.quarterly_max_age_months)

@@ -1,15 +1,16 @@
 """Look-ahead and timing bugs in the handling of accounts, kept so the checks can be tried on them.
 
-These functions are wrong on purpose. Each takes the raw annual table, the
-honest link, the security history and the rules, and returns total assets.
+These functions are wrong on purpose. Each takes a raw table, the honest
+link, the security history and the rules, and returns total assets. The
+table is the annual one, or the quarterly one for the announcement rule.
 """
 
 import pandas as pd
 
 from pot.fundamentals.calendar import month_numbers
-from pot.fundamentals.filters import STANDARD_FLAGS, standard_annual
+from pot.fundamentals.filters import STANDARD_FLAGS, standard_annual, standard_quarterly
 from pot.fundamentals.link import build_link, company_periods
-from pot.fundamentals.timing import JUNE, Aligned, _align, fixed_lag
+from pot.fundamentals.timing import JUNE, Aligned, _align, by_announcement, fixed_lag
 
 
 def joins_on_fiscal_year(annual, link, history, rules) -> Aligned:
@@ -52,6 +53,19 @@ def last_row_per_fiscal_year(annual, link, history, rules) -> Aligned:
     return fixed_lag(table.drop_duplicates(["gvkey", "fyear"], keep="last"), link, "at", rules)
 
 
+def ignores_the_announcement(quarterly, link, history, rules) -> Aligned:
+    """Uses a quarter as soon as it ends."""
+    table = standard_quarterly(quarterly)
+    ended = month_numbers(table["datadate"])
+    return _align(table, link, "atq", ended, ended + rules.quarterly_max_age_months)
+
+
+def missing_announcement_as_known(quarterly, link, history, rules) -> Aligned:
+    """Fills a missing announcement date with the quarter end."""
+    table = standard_quarterly(quarterly)
+    return by_announcement(table.assign(rdq=table["rdq"].fillna(table["datadate"])), link, "atq", rules)
+
+
 # Name to the rule the bug pretends to follow, and the function.
 PLANTED = {
     "joins_on_fiscal_year": ("june", joins_on_fiscal_year),
@@ -60,4 +74,6 @@ PLANTED = {
     "no_greatest_age": ("fixed_lag", no_greatest_age),
     "link_outside_dates": ("fixed_lag", link_outside_dates),
     "last_row_per_fiscal_year": ("fixed_lag", last_row_per_fiscal_year),
+    "ignores_the_announcement": ("announcement", ignores_the_announcement),
+    "missing_announcement_as_known": ("announcement", missing_announcement_as_known),
 }

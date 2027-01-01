@@ -57,7 +57,7 @@ def usable_months(table: pd.DataFrame, rule: str, rules: FundamentalsRules) -> p
         last = ended + rules.fixed_lag_max_age_months
     else:
         told = _months(table["rdq"])
-        known = (np.maximum(told, ended) + 1).where(told.notna(), ended + rules.quarterly_fallback_lag_months)
+        known = (np.maximum(told, ended) + rules.announcement_lag_months).where(told.notna(), ended + rules.quarterly_fallback_lag_months)
         last = ended + rules.quarterly_max_age_months
     delay = rules.restated_delay_months * (table["datafmt"] != "STD")
     return pd.DataFrame({"known": known + delay, "last": last}, index=table.index)
@@ -101,8 +101,9 @@ def check_availability(
 def _numeric_tables(result) -> list[pd.DataFrame]:
     if isinstance(result, pd.DataFrame):
         return [result]
-    days = result.periods.apply(lambda column: (column - pd.Timestamp("1900-01-01")).dt.days.astype(float))
-    return [result.values, days]
+    days = result.periods.to_numpy().astype("datetime64[D]")
+    numbers = np.where(np.isnat(days), np.nan, days.astype("int64"))
+    return [result.values, pd.DataFrame(numbers, index=result.periods.index, columns=result.periods.columns)]
 
 
 def _compare(build, table, rule, cut_months, rules, changed_table) -> TruncationReport:

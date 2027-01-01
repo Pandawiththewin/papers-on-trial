@@ -22,6 +22,7 @@ def test_rules_file_loads_with_the_agreed_values():
         accounts_window_months=28,
         fixed_lag_months=6,
         fixed_lag_max_age_months=17,
+        announcement_lag_months=0,
         quarterly_fallback_lag_months=3,
         quarterly_max_age_months=8,
         restated_delay_months=12,
@@ -51,6 +52,9 @@ def test_missing_setting_is_rejected(tmp_path, name):
         ("fixed_lag_months", 0),  # usable in the month the period ends
         ("fixed_lag_months", 6.5),
         ("quarterly_fallback_lag_months", 0),
+        ("announcement_lag_months", -1),
+        ("announcement_lag_months", 0.5),
+        ("announcement_lag_months", 9),  # past the greatest age
         ("fixed_lag_max_age_months", 5),  # too old before it is usable
         ("quarterly_max_age_months", 2),
         ("accounts_window_months", 27),  # the June rule uses a January year end for 28 months

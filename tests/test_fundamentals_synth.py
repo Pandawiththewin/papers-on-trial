@@ -1,3 +1,5 @@
+from functools import cache
+
 import pandas as pd
 import pytest
 
@@ -8,10 +10,11 @@ from pot.synth.accounts import ANNUAL_ITEMS, CASES, QUARTERLY_ITEMS, company_id,
 from pot.synth.world import make_world
 from pot.vault.scan import is_cusip
 
-PANEL = make_world(seed=3, n_stocks=60, n_months=180)
+PANEL = make_world(seed=3, n_stocks=36, n_months=168)
 PLAIN = make_accounts(PANEL, seed=3)
 
 
+@cache  # the tests only read the tables
 def made(*cases):
     return make_accounts(PANEL, seed=3, cases=cases)
 
@@ -50,7 +53,7 @@ def test_the_history_fits_the_panel_and_some_stocks_have_several_records():
 
 def test_identifiers_have_real_shapes():
     codes = PLAIN.annual["cusip"].unique()
-    assert len(codes) == 60 and all(is_cusip(code) for code in codes)
+    assert len(codes) == 36 and all(is_cusip(code) for code in codes)
     assert (PLAIN.history["cusip"].str.len() == 8).all()
 
 

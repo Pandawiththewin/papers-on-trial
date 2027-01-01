@@ -15,6 +15,7 @@ class FundamentalsRules:
     accounts_window_months: int
     fixed_lag_months: int
     fixed_lag_max_age_months: int
+    announcement_lag_months: int
     quarterly_fallback_lag_months: int
     quarterly_max_age_months: int
     restated_delay_months: int
@@ -26,8 +27,9 @@ class FundamentalsRules:
     def __post_init__(self):
         for field in fields(self):
             value = getattr(self, field.name)
-            if field.type is int and (type(value) is not int or value < 1):
-                raise ValueError(f"{field.name} must be a whole number of at least 1")
+            least = 0 if field.name == "announcement_lag_months" else 1
+            if field.type is int and (type(value) is not int or value < least):
+                raise ValueError(f"{field.name} must be a whole number of at least {least}")
         for name in ("validation_min_coverage", "validation_min_agreement"):
             if not 0 < getattr(self, name) <= 1:
                 raise ValueError(f"{name} must be a share above 0 and at most 1")
@@ -37,6 +39,8 @@ class FundamentalsRules:
             raise ValueError("fixed_lag_max_age_months must be at least fixed_lag_months")
         if self.quarterly_max_age_months < self.quarterly_fallback_lag_months:
             raise ValueError("quarterly_max_age_months must be at least quarterly_fallback_lag_months")
+        if self.quarterly_max_age_months < self.announcement_lag_months:
+            raise ValueError("quarterly_max_age_months must be at least announcement_lag_months")
         longest = max(JUNE_RULE_MAX_AGE, self.fixed_lag_max_age_months, self.quarterly_max_age_months)
         if self.accounts_window_months < longest:
             raise ValueError(

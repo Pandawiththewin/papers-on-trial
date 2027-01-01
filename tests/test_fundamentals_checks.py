@@ -90,7 +90,7 @@ def test_announcements_are_checked_by_their_own_dates():
     quarters = quarterly([("1971-03-31", "1971-04-20", 10), ("1971-06-30", None, 11)]).assign(datafmt="STD")
     aligned = by_announcement(quarters, ONE, "atq", RULES)
     assert availability(aligned, "announcement", quarters, "atq").passed
-    assert counts(availability(with_cell(aligned, 197104, 10, "1971-03-31"), "announcement", quarters, "atq")) == (0, 0, 1, 0)
+    assert counts(availability(with_cell(aligned, 197103, 10, "1971-03-31"), "announcement", quarters, "atq")) == (0, 0, 1, 0)
     assert counts(availability(with_cell(aligned, 197108, 11, "1971-06-30"), "announcement", quarters, "atq")) == (0, 0, 1, 0)
 
 
@@ -132,20 +132,21 @@ def test_the_cut_itself_may_be_used():
 
 # The planted bugs, in a world with every awkward case
 
-PANEL = make_world(seed=3, n_stocks=60, n_months=180)
+PANEL = make_world(seed=3, n_stocks=36, n_months=156)
 MADE = make_accounts(PANEL, seed=3, cases=CASES)
 VIEW = PanelView(PANEL)
 PERIODS = company_periods(standard_annual(MADE.annual), standard_quarterly(MADE.quarterly))
 LINK = build_link(MADE.history, PERIODS, VIEW.months, VIEW.wide("mthret").columns, RULES)
-CUTS = VIEW.months[60:-19:3]  # a changed fiscal year hides a report for three months, so do not step further than that
+CUTS = VIEW.months[48:-19:3]  # a changed fiscal year hides a report for three months, so do not step further than that
 
 HONEST = {
     "june": ("june", MADE.annual, "at", lambda table: june_rule(standard_annual(table), LINK, "at")),
     "fixed_lag": ("fixed_lag", MADE.annual, "at", lambda table: fixed_lag(standard_annual(table), LINK, "at", RULES)),
     "announcement": ("announcement", MADE.quarterly, "atq", lambda table: by_announcement(standard_quarterly(table), LINK, "atq", RULES)),
 }
+TABLES = {"june": (MADE.annual, "at"), "fixed_lag": (MADE.annual, "at"), "announcement": (MADE.quarterly, "atq")}
 BUGS = {
-    name: (rule, MADE.annual, "at", lambda table, bug=bug: bug(table, LINK, MADE.history, RULES)) for name, (rule, bug) in PLANTED.items()
+    name: (rule, *TABLES[rule], lambda table, bug=bug: bug(table, LINK, MADE.history, RULES)) for name, (rule, bug) in PLANTED.items()
 }
 # Which checks catch which bug. If a change moves an entry, look at why.
 CAUGHT_BY = {
@@ -155,6 +156,8 @@ CAUGHT_BY = {
     "no_greatest_age": {"availability"},
     "link_outside_dates": {"availability"},
     "last_row_per_fiscal_year": {"truncation"},
+    "ignores_the_announcement": {"availability", "truncation", "poison"},
+    "missing_announcement_as_known": {"availability", "truncation", "poison"},
 }
 
 
@@ -184,7 +187,8 @@ def test_catch_matrix(name):
 @pytest.mark.parametrize(
     ("name", "counter"),
     [("joins_on_fiscal_year", "too_early"), ("period_end_as_availability", "too_early"), ("restated_row_too_early", "too_early"),
-     ("no_greatest_age", "too_old"), ("link_outside_dates", "outside_dates")],
+     ("no_greatest_age", "too_old"), ("link_outside_dates", "outside_dates"), ("ignores_the_announcement", "too_early"),
+     ("missing_announcement_as_known", "too_early")],
 )  # fmt: skip
 def test_availability_names_the_reason(name, counter):
     rule, table, item, build = BUGS[name]

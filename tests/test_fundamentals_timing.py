@@ -100,14 +100,20 @@ def test_the_newest_report_counts_even_when_the_item_is_blank_in_it():
 
 
 def test_quarter_with_an_announcement_date():
-    # The quarter to March 1971, announced on 20 April, is usable from May. The next, announced on 2 August, from September.
+    # The quarter to March 1971, announced on 20 April, is known at the end of April. The next, announced on 2 August, at the end of August.
     table = quarterly([("1971-03-31", "1971-04-20", 10), ("1971-06-30", "1971-08-02", 11)])
-    assert runs(by_announcement(table, ONE, "atq", RULES)) == {10: (197105, 197108), 11: (197109, 197202)}
+    assert runs(by_announcement(table, ONE, "atq", RULES)) == {10: (197104, 197107), 11: (197108, 197202)}
 
 
-def test_quarter_announced_on_the_last_day_of_a_month_waits_for_the_next():
-    table = quarterly([("1971-03-31", "1971-04-30", 10)])
-    assert runs(by_announcement(table, ONE, "atq", RULES)) == {10: (197105, 197111)}
+@pytest.mark.parametrize("day", ["1971-04-01", "1971-04-30"])
+def test_the_day_within_the_announcement_month_does_not_matter(day):
+    assert runs(by_announcement(quarterly([("1971-03-31", day, 10)]), ONE, "atq", RULES)) == {10: (197104, 197111)}
+
+
+def test_the_announcement_lag_comes_from_the_rules():
+    table = quarterly([("1971-03-31", "1971-04-20", 10), ("1971-06-30", None, 11)])
+    found = runs(by_announcement(table, ONE, "atq", replace(RULES, announcement_lag_months=1)))
+    assert found == {10: (197105, 197108), 11: (197109, 197202)}  # the fallback lag is not moved by it
 
 
 def test_quarter_without_an_announcement_date_uses_its_own_lag():
@@ -118,12 +124,12 @@ def test_quarter_without_an_announcement_date_uses_its_own_lag():
 
 def test_a_late_announcement_never_brings_back_an_older_quarter():
     table = quarterly([("1971-03-31", "1971-09-10", 10), ("1971-06-30", "1971-07-20", 11)])
-    assert runs(by_announcement(table, ONE, "atq", RULES)) == {11: (197108, 197202)}
+    assert runs(by_announcement(table, ONE, "atq", RULES)) == {11: (197107, 197202)}
 
 
 def test_an_announcement_dated_before_the_quarter_ended_waits_for_the_quarter_to_end():
     table = quarterly([("1971-03-31", "1971-02-10", 10)])
-    assert runs(by_announcement(table, ONE, "atq", RULES)) == {10: (197104, 197111)}
+    assert runs(by_announcement(table, ONE, "atq", RULES)) == {10: (197103, 197111)}
 
 
 def test_a_quarter_announced_too_late_is_never_used():
@@ -132,13 +138,13 @@ def test_a_quarter_announced_too_late_is_never_used():
 
 def test_one_quarter_with_two_rows_keeps_what_was_known_first():
     table = pd.concat([quarterly([("1971-03-31", "1971-07-10", 11)]), quarterly([("1971-03-31", "1971-04-20", 10)])])
-    assert runs(by_announcement(table, ONE, "atq", RULES)) == {10: (197105, 197111)}
+    assert runs(by_announcement(table, ONE, "atq", RULES)) == {10: (197104, 197111)}
 
 
 def test_one_quarter_with_two_labels_known_together_keeps_the_later_label():
     rows = [quarterly([("1971-03-31", "1971-04-20", value)]).assign(fyearq=year) for value, year in ((10, 1970), (11, 1971))]
     for order in (rows, rows[::-1]):
-        assert runs(by_announcement(pd.concat(order), ONE, "atq", RULES)) == {11: (197105, 197111)}
+        assert runs(by_announcement(pd.concat(order), ONE, "atq", RULES)) == {11: (197104, 197111)}
 
 
 # The link
