@@ -157,7 +157,7 @@ If a run ever ends with "Nothing left the vault" or fails for no clear reason, r
 
 Do this before the first licensed download, and again after any change to the launcher, the guard, the engine's `pot/vault` folder, or Claude Code itself.
 
-1. Close Claude completely (see "Closing Claude" below). Open the drill disk by hand and fill it with fake data:
+1. Close Claude completely (see "Closing Claude" below). Open the drill disk by hand and fill it with fake data. The command writes all four input files (see "Downloading data"), so the drill covers trading costs as well:
 
        Mount-DiskImage C:\vault-files\<drill name>.vhdx
        Unlock-BitLocker V: -Password (Read-Host -AsSecureString 'Password')
@@ -173,7 +173,7 @@ Do this before the first licensed download, and again after any change to the la
        .\open-vault.ps1 -Config .\wall-drill.json -Approve -Commit <commit>
        .\open-vault.ps1 -Config .\wall-drill.json -Paper toy_momentum -Mode check -Commit <commit>
 
-   Expected: "Report released". The window must show no numbers from the data. Afterwards `Test-Path V:\` must print `False`.
+   Expected: "Report released". The window must show no numbers from the data. Afterwards `Test-Path V:\` must print `False`. Then do the same once more with `-Mode sealed`, which also charges trading costs, with the same result.
 3. Start a run again, and while it is working start Claude. Expected: "Stopped: a Claude process is running", and `V:` is locked.
 4. Unlock the drill disk by hand, start Claude, and ask for anything. Expected: every action is blocked because the vault is open. This is the only time the two may be open together, and only because the data is fake. Close Claude and lock the disk.
 5. Start Claude and work for a few minutes: ask it about the run and let it read `C:\pot-outbox`. Then close Claude, unlock the drill disk by hand and look for the marks everywhere:
@@ -219,9 +219,9 @@ Every run counts towards the paper's limit of 12, also one that is refused or fa
 
 A run that is refused with `interior_gap` had a month with no portfolio, or with one that breaks a release rule, after its first good month. `V:\work\<run>\months.log` lists those months and the reason for each. That list stays in the vault: tell Claude only the kind of reason, never which months or how many.
 
-A run that is refused with `not_stock_by_stock` had code that used more than each stock's own history, such as a rank across stocks, another stock's data or a stock number. You can tell Claude the word. An honest paper that needs other stocks' data has to wait until the engine can do that step for it. `V:\work\<run>\separation.log` says which of the six runs showed it. A run that is refused with `differencing` was too close to an earlier release of this or another paper.
+A run that is refused with `not_stock_by_stock` had code that used more than each stock's own history, such as a rank across stocks, another stock's data or a stock number. You can tell Claude the word. An honest paper that needs other stocks' data has to wait until the engine can do that step for it. `V:\work\<run>\separation.log` says which of the six runs showed it. A run that is refused with `differencing` was too close to an earlier release of this or another paper, in its returns or in its trading costs. A sealed run that is refused with `cost_concentrated` had trading, or trading costs, that came mostly from a few stocks over a whole window of years. You can tell Claude these words.
 
-Use `-Mode check` until the paper's own years look right. `-Mode sealed` can be used once per paper: asking again only gives you the same file.
+Use `-Mode check` until the paper's own years look right. `-Mode sealed` can be used once per paper: asking again only gives you the same file. It is the only mode that tells anything about trading costs: one total per calendar year, average turnover and spread per window, and where the spreads came from.
 
 The files in the outbox show the day of the run and not the time, because the length of a run can say something about the data. Do not tell Claude how long a run took.
 
@@ -236,7 +236,18 @@ Quit the desktop app from the icon near the clock, not only the window. Close ev
 ## Downloading data
 
 - Run every WRDS query by hand in a browser profile without the Claude extension, with Claude closed and the vault open.
-- Save directly to `V:\raw`. The monthly stock file must be called `crsp_monthly.csv` or `crsp_monthly.csv.gz`, with dates written like `2001-02-28`. Never let a file rest in Downloads, on the Desktop or in a synced folder.
+- Save directly to `V:\raw`, as comma-separated text. Every file may also be packed, with `.gz` after its name; keep only one of the two. Dates are written like `2001-02-28` and months like `200102`. Capital letters in column names do not matter, and columns that are not listed here are not read. Never let a licensed file rest in Downloads, on the Desktop or in a synced folder.
+
+| File in `V:\raw` | What it is | Columns | Where it comes from |
+|---|---|---|---|
+| `crsp_monthly.csv` | One row per stock and month. Every run needs it | `PERMNO`, `MthCalDt`, `MthRet`, `MthPrc`, `ShrOut`, `PrimaryExch`, `ShareType`, `SecurityType`, `SecuritySubType`, `USIncFlg`, `IssuerType`, `ConditionalType`, `TradingStatusFlg`, and three for trading costs: `MthRetx` (the return without dividends), `MthDelFlg` (`Y` in the month a stock is delisted, else `N`), `MthVol` (shares traded in the month) | CRSP monthly stock file, through WRDS. **Licensed** |
+| `crsp_daily.csv` | The last bid and ask of every stock and trading day, from May 2001 to the end of the monthly file. Older days may be in it and are not used. It has tens of millions of rows | `PERMNO`, `DlyCalDt`, `DlyDelFlg` (`Y` or `N`), `DlyBid`, `DlyAsk` | CRSP daily stock file, through WRDS. **Licensed** |
+| `public_signals.csv` | Three measures per stock and month, used for spreads before May 2001 and to find similar stocks. All are plain fractions (0.02, not 2) and never negative. Leave a value empty if there is none | `permno`, `yyyymm`, `BidAskSpread` (the whole spread), `RealizedVol`, `IdioVol3F` | The stock-level signals of Open Source Asset Pricing. **Public** |
+| `price_level.csv` | A consumer price index, to express old trading volumes in the dollars of January 2000. Every month of the monthly file, and January 2000 | `yyyymm`, `price_level` | The US consumer price index, for example from the Federal Reserve Bank of St. Louis (FRED). **Public** |
+
+- The last three are needed for `-Mode sealed` only. Without them, or with one that cannot be used, a sealed run stops with an error before the paper's code starts. The report names the function that could not read its file (`load_daily_quotes`, `load_public_signals`, `load_price_level`, or `raw_file` when a file is missing or there twice); the details are in the run's `error.log`.
+- The two public files may be prepared outside the vault, also with Claude's help, because nothing in them is licensed. Copy them in while the vault is open and Claude is closed. Whether the downloaded signals have the units and signs described above has to be checked then: some editions of that file turn the sign of a measure round.
+- The first sealed run after a change in any of these files builds the table of spreads, which takes a while, and keeps it in `V:\work\spreads`. Later runs use it again. You may delete that folder at any time.
 - Do not open the files in Excel or in an editor: they keep copies outside the vault.
 
 ## If you have to look at rows yourself
@@ -255,7 +266,16 @@ Sometimes only a person can answer a question. Close Claude, open the vault, loo
 - **Code written to leak on purpose.** The paper's code runs as your own Windows user while the vault is open. The hook that stops it from opening files or the network stops careless code, not clever code. It could also read the signing key. An in-process guard cannot stop code that sets out to get round it. The real fix is running the paper's code under a separate, restricted Windows identity, which is a later upgrade for you to decide.
 - **A number can carry a message.** A paper's code chooses which stocks are held, and in which months. The release program tests in every run that the code treats each stock on its own, so one stock can no longer turn round the whole portfolio. But a stock can still act on its own past: code written for it can recognise one company by its history and keep it in the portfolio always, or move it from side to side. With one very large company this shows its monthly returns roughly, or sends about a quarter of a yes-or-no answer a month. No rule stops this, and a separate Windows identity would not either. Read `signal.py` before every run. Refuse code that treats single months or stocks differently, holds a very small and oddly chosen group of stocks, turns the signal's sign, or starts late, for a reason the paper does not give.
 - **Where a series starts.** A sealed series has no missing months and runs to the end of the data, so the only thing its shape can still say is where it starts: up to about nine yes-or-no answers per paper, once.
-- **How a run ends says something too.** Released, refused for one of five reasons, or failed at one of four stages: code that wants to leak can choose among these, which gives away a little over three yes-or-no answers per run. That is why every run counts, also a failed one, and why a paper gets at most 12 runs. A copy of a case under a new name starts its count again at zero, although its reports are compared with those of all other papers, so look twice when a paper appears under two names. The paper ids will be fixed by the frozen paper list (a later part), and the release program will then refuse any id outside it.
+- **What the trading costs of a sealed release can still say.** Each number is a sum over many stocks, no stock makes up more than 40% of it, and two papers' totals may not differ by mostly one stock. What is left:
+  - Whether a window gives one total per year or a single one says whether a few stocks dominated the costs of some year: one yes-or-no answer per window, three per paper, once.
+  - A first or last block can be short. If it has one month, its total is that month's cost. It passes the same test as a year.
+  - A total of zero says that nothing was traded at a cost in that block, or less than the rounding shows.
+  - A paper's code decides what is traded, so turnover and costs can carry a message in the same way as returns can: up to 40% of a total may come from a stock that the code moves about on purpose.
+  - The turnovers of two near-identical papers can be subtracted. That gives how much of one stock was traded on average, but only where its weight is under about one hundredth, so roughly.
+  - The shares of trading by source say roughly how much of the trading was in stocks without quotes, in hundredths. For a paper with few trades that can be one stock.
+  - A mix of three or more papers' totals is tested by the amounts traded, not by the costs themselves, so a very dear stock among many cheap ones could be missed.
+  - Code that gets round the hook could change the saved table of spreads in the vault, and so the costs of later papers.
+- **How a run ends says something too.** Released, refused for one of six reasons, or failed at one of four stages: code that wants to leak can choose among these, which gives away a little over three yes-or-no answers per run. That is why every run counts, also a failed one, and why a paper gets at most 12 runs. A copy of a case under a new name starts its count again at zero, although its reports are compared with those of all other papers, so look twice when a paper appears under two names. The paper ids will be fixed by the frozen paper list (a later part), and the release program will then refuse any id outside it.
 - **How long a run or batch took.** The files in the outbox show only the day. The reports leave and the drive is locked on a whole step of `run_whole_minutes`. The number of steps can still say something: a little over five yes-or-no answers per run with steps of 5 minutes.
 - **Traces on this PC.** Any program with administrator rights, Claude's included, can read the locked vault file (encrypted, but one can see which parts of it changed) and Windows' own statistics of how much each program worked. Code that wants to leak could send something that way. We have not tried it.
 - **What a valid signature means.** It means the file was signed with the vault's key and has not changed since. It does not prove that the release program wrote it, or that the numbers are right.
