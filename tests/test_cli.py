@@ -1,3 +1,4 @@
+import re
 from functools import partial
 
 import pytest
@@ -27,6 +28,35 @@ def test_judge_synth_prints_the_verdict(capsys, world, expected):
     assert lines[0].startswith(expected)
     assert lines[1].startswith("own years 1965-1975: months=132")
     assert lines[2].startswith("after publication, from 1977: months=432")
+
+
+def test_judge_synth_with_costs(capsys, monkeypatch):
+    monkeypatch.setattr(cli, "make_world", partial(make_world, n_stocks=80))
+    assert main(["judge-synth", "cases/toy_momentum"]) == 0
+    before = capsys.readouterr().out.splitlines()
+    assert main(["judge-synth", "cases/toy_momentum", "--costs"]) == 0
+    after = capsys.readouterr().out.splitlines()
+
+    def mean(line):
+        return float(re.search(r"mean_monthly=(\S+)", line)[1])
+
+    assert len(before) == 3 and len(after) == 8
+    assert before[0] == "verdict: Still works (before costs)"
+    assert after[0].startswith("verdict: ") and "(before costs)" not in after[0]
+    for gross, net in zip(before[1:], after[1:3]):
+        assert gross.split(" mean")[0] == net.split(" mean")[0]  # the same months
+        assert mean(net) < mean(gross)
+    number = r"(\d+\.\d+)%"
+    long, short = re.fullmatch(f"turnover a month, one way: long {number}, short {number}", after[3]).groups()
+    cost = re.fullmatch(f"cost a month: {number}", after[4])[1]
+    spread = re.fullmatch(f"average spread paid: {number}", after[5])[1]
+    # The cost is the one-way turnover of both sides times the full spread.
+    assert float(cost) == pytest.approx((float(long) + float(short)) * float(spread) / 100, abs=0.01)
+    phrases = "from closing quotes, estimated from prices and volume, borrowed from a similar stock, rule of thumb"
+    shares = re.fullmatch("spreads: " + ", ".join(rf"{name} (\d+)%" for name in phrases.split(", ")), after[6]).groups()
+    assert abs(sum(map(int, shares)) - 100) <= 2
+    half, double, changes = re.fullmatch(r"at half cost: (.+); at double cost: (.+); changes: (yes|no)", after[7]).groups()
+    assert changes == ("no" if {half, double} == {after[0].removeprefix("verdict: ")} else "yes")
 
 
 @pytest.fixture
