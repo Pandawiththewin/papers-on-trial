@@ -4,6 +4,7 @@
 # recorded deviation, never a silent edit.
 # The age of a value in a month is the number of months since its fiscal period ended.
 version: draft
+link_tiers: [1, 2]                  # the fixed order: 1 = full identifier, tried alone first; 2 = also the issuer part, tried only if 1 alone misses a validation floor
 accounts_window_months: 28          # a company can be linked in a month if one of its periods ended at most this many months before; the June rule needs 28
 fixed_lag_months: 6                 # annual values are usable from this many months after the fiscal year end
 fixed_lag_max_age_months: 17        # and never at a greater age than this: 12 months of use at a lag of 6, as in the public reference

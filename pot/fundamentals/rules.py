@@ -7,11 +7,13 @@ import yaml
 
 RULES_PATH = Path(__file__).resolve().parents[2] / "protocol" / "fundamentals_rules.yaml"
 JUNE_RULE_MAX_AGE = 28  # a year ending in January of y-1 is used until May of y+1
+TIER_ORDERS = ((1,), (1, 2))
 
 
 @dataclass(frozen=True)
 class FundamentalsRules:
     version: str
+    link_tiers: tuple[int, ...]
     accounts_window_months: int
     fixed_lag_months: int
     fixed_lag_max_age_months: int
@@ -25,6 +27,8 @@ class FundamentalsRules:
     validation_tolerance: float
 
     def __post_init__(self):
+        if self.link_tiers not in TIER_ORDERS:
+            raise ValueError("link_tiers must be [1] or [1, 2]")
         for field in fields(self):
             value = getattr(self, field.name)
             least = 0 if field.name == "announcement_lag_months" else 1
@@ -49,4 +53,7 @@ class FundamentalsRules:
 
 
 def load_fundamentals_rules(path=RULES_PATH) -> FundamentalsRules:
-    return FundamentalsRules(**yaml.safe_load(Path(path).read_text(encoding="utf-8")))
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if isinstance(raw.get("link_tiers"), list):
+        raw["link_tiers"] = tuple(raw["link_tiers"])
+    return FundamentalsRules(**raw)

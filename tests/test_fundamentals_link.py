@@ -180,7 +180,8 @@ def test_diagnostics_are_counts_and_shares_only():
     assert by_year.loc[1976].to_dict() == {
         "stocks_listed": 2, "stocks_linked": 1, "share_of_stocks_linked": 0.5,
         "stock_months_listed": 18, "stock_months_linked": 12, "share_of_stock_months_linked": pytest.approx(12 / 18),
-        "stock_months_ambiguous": 0,
+        "stock_months_ambiguous": 0, "company_months_refused_tier_2": 0,
+        "stocks_linked_tier_1": 1, "stocks_linked_tier_2": 0, "stock_months_linked_tier_1": 12, "stock_months_linked_tier_2": 0,
     }  # fmt: skip
     text = link_diagnostics(found).by_year.to_csv() + repr(link_diagnostics(found))
     assert "9876" not in text and "g1" not in text and "AAAA" not in text

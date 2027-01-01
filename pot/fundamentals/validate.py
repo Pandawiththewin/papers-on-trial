@@ -1,8 +1,9 @@
 """The comparison that decides whether accounting papers are trusted (design spec, section 9).
 
 Our own asset-growth signal, built with the identifier link, against the
-public one, which was built with the commercial link table. The floors are
-in the rules file. Neither the link nor the floors may be tuned on results.
+public one, which was built with the commercial link table. The floors and
+the order in which link tiers are tried are in the rules file. Neither may be
+tuned on results: nothing here takes a return or a portfolio.
 """
 
 from dataclasses import dataclass
@@ -10,7 +11,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from pot.fundamentals.link import Link
+from pot.fundamentals.link import Link, LinkDiagnostics, build_link, company_periods, link_diagnostics
 from pot.fundamentals.rules import FundamentalsRules
 from pot.fundamentals.timing import fixed_lag
 
@@ -58,8 +59,9 @@ def asset_growth(annual: pd.DataFrame, link: Link, rules: FundamentalsRules) -> 
     """
     now = fixed_lag(annual, link, "at", rules).values
     before = now.shift(12)
-    owner = link.table.assign(yyyymm=link.table["yyyymm"] + 100)  # the same month a year later
-    same = link.table.merge(owner, on=["permno", "yyyymm", "gvkey"]).assign(same=1.0)
+    linked = link.table[["permno", "yyyymm", "gvkey"]]
+    owner = linked.assign(yyyymm=linked["yyyymm"] + 100)  # the same month a year later
+    same = linked.merge(owner, on=["permno", "yyyymm", "gvkey"]).assign(same=1.0)
     same = same.pivot(index="yyyymm", columns="permno", values="same").reindex(index=now.index, columns=now.columns)
     return ((now - before) / before).where((before > 0) & same.notna())
 
@@ -98,3 +100,43 @@ def compare_with_reference(own: pd.DataFrame, reference: pd.DataFrame, rules: Fu
     return ValidationReport(
         **totals, min_coverage=rules.validation_min_coverage, min_agreement=rules.validation_min_agreement, by_year=by_year
     )
+
+
+@dataclass(frozen=True)
+class LinkChoice:
+    """tiers and link are None when no setting met both floors: accounting papers are then not rebuilt here."""
+
+    tiers: tuple[int, ...] | None
+    link: Link | None
+    reports: dict[tuple[int, ...], ValidationReport]  # one for each setting tried, in order
+    diagnostics: dict[tuple[int, ...], LinkDiagnostics]
+
+    @property
+    def passed(self) -> bool:
+        return self.tiers is not None
+
+
+def choose_link(
+    history: pd.DataFrame,
+    annual: pd.DataFrame,
+    reference: pd.DataFrame,
+    months,
+    permnos,
+    rules: FundamentalsRules,
+    quarterly: pd.DataFrame | None = None,
+) -> LinkChoice:
+    """Try the tiers in the order of the rules file and stop at the first setting that meets both floors.
+
+    annual and quarterly: tables after the standard filters. Only coverage
+    and agreement with the reference signal decide.
+    """
+    periods = company_periods(annual, quarterly)
+    reports, diagnostics = {}, {}
+    for number in range(1, len(rules.link_tiers) + 1):
+        tiers = rules.link_tiers[:number]
+        link = build_link(history, periods, months, permnos, rules, tiers=tiers)
+        diagnostics[tiers] = link_diagnostics(link)
+        reports[tiers] = compare_with_reference(asset_growth(annual, link, rules), reference, rules)
+        if reports[tiers].passed:
+            return LinkChoice(tiers, link, reports, diagnostics)
+    return LinkChoice(None, None, reports, diagnostics)

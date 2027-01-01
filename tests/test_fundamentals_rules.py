@@ -19,6 +19,7 @@ def load_changed(tmp_path, raw):
 def test_rules_file_loads_with_the_agreed_values():
     assert load_fundamentals_rules() == FundamentalsRules(
         version="draft",
+        link_tiers=(1, 2),
         accounts_window_months=28,
         fixed_lag_months=6,
         fixed_lag_max_age_months=17,
@@ -49,6 +50,10 @@ def test_missing_setting_is_rejected(tmp_path, name):
 @pytest.mark.parametrize(
     ("name", "value"),
     [
+        ("link_tiers", [2, 1]),
+        ("link_tiers", []),
+        ("link_tiers", 1),
+        ("link_tiers", [1, 3]),
         ("fixed_lag_months", 0),  # usable in the month the period ends
         ("fixed_lag_months", 6.5),
         ("quarterly_fallback_lag_months", 0),
