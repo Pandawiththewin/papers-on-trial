@@ -2,7 +2,7 @@
 
 100 published trading-strategy papers, each tested on the years the authors studied and then on the years after publication, with trading costs included.
 
-**Status:** the design is approved (see `docs/superpowers/specs/`). The portfolio engine and the verdict rules are built and tested on made-up data only. No real data has been used and there are no results yet.
+**Status:** the design is approved (see `docs/superpowers/specs/`). The engines for stock strategies, whole-market strategies, trading costs and company accounts, and the verdict rules, are built and tested on made-up data only. No real data has been used and there are no results yet.
 
 ## The plan
 
@@ -26,10 +26,26 @@ Requires Python 3.12 or later.
     .venv/Scripts/python.exe -m pot run-synth cases/toy_momentum
     .venv/Scripts/python.exe -m pot judge-synth cases/toy_momentum --world fading
     .venv/Scripts/python.exe -m pot battery cases/toy_momentum
+    .venv/Scripts/python.exe -m pot judge-synth cases/toy_trend --world fading
     .venv/Scripts/python.exe -m pot verify-released
     .venv/Scripts/python.exe -m pot scan .
 
-`run-synth` runs a toy momentum strategy on a synthetic stock market with a planted effect and prints its average monthly return and t-statistic. `judge-synth` runs the same strategy through the full verdict rules on a 50-year synthetic market: `--world lasting` (the effect never stops) should print "Still works", `--world fading` (it stops when the paper's sample ends) "Faded", and `--world none` "Never worked". `battery` checks that a case does not use information from the future and exits non-zero if any check fails. `verify-released` re-checks the signature and the statistics of every report in `results/released/`. `scan` looks for licensed-looking content in a folder and prints rule names and counts; a file is identified by a short hash, because its name could hold data too. On macOS or Linux use `.venv/bin/python`.
+`run-synth` runs a toy momentum strategy on a synthetic stock market with a planted effect and prints its average monthly return and t-statistic. `judge-synth` runs the same strategy through the full verdict rules on a 50-year synthetic market: `--world lasting` (the effect never stops) should print "Still works", `--world fading` (it stops when the paper's sample ends) "Faded", and `--world none` "Never worked". `battery` checks that a case does not use information from the future and exits non-zero if any check fails.
+
+The same three commands work on whole-market cases, which decide how much of a market to hold instead of which stocks to buy: `cases/toy_turn_of_month`, `toy_trend`, `toy_scaled_factor` and `toy_stock_bond`. They run on a made-up market with an effect that suits the case, and name that effect in the last line of `run-synth` and `judge-synth`. For these cases `judge-synth` also prints how often the position changed, how much was traded, the one-way trading cost that would eat the whole return, and whether there were at least 20 position changes after publication.
+
+`verify-released` re-checks the signature and the statistics of every report in `results/released/`. `scan` looks for licensed-looking content in a folder and prints rule names and counts; a file is identified by a short hash, because its name could hold data too. On macOS or Linux use `.venv/bin/python`.
+
+## What is where
+
+- `cases/`: one folder per strategy, with its rules in `spec.yaml` and its code in `signal.py`. The `kind` in the spec is `stock` or `market`. So far there are only toy cases.
+- `pot/trial/`, `pot/portfolio/`: run and judge a stock case.
+- `pot/market/`: the same for a whole-market case, with its own look-ahead checks.
+- `pot/costs/`: the cost engine, which estimates what each stock trade costs and takes it off the return. The commands above do not use it yet.
+- `pot/fundamentals/`: the accounting engine, which links company accounts to stocks and decides from which month a number could have been known. The commands above do not use it yet.
+- `pot/battery/`, `pot/stats/`, `pot/synth/`, `pot/vault/`: the look-ahead checks, the statistics and verdicts, the made-up data, and the wall around licensed data.
+- `protocol/`: the rules, kept apart from the code: `verdict_rules.yaml`, `cost_rules.yaml` (trading costs), `market_rules.yaml` (whole-market strategies), `fundamentals_rules.yaml` (company accounts) and `release_rules.yaml` (what may leave the vault). They are drafts until the protocol is frozen.
+- `protocol/lists/`: the lists of stock and market papers and the inputs they were made from. They are a draft for review, not the final 100; `docs/paper-lists.md` says how they were made.
 
 Code is licensed GPL-2.0-only (see `LICENSE`); text is CC BY 4.0.
 

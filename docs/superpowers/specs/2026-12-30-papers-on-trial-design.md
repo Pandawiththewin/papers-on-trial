@@ -101,7 +101,7 @@ There is no status column anyone edits. `pot status` derives each paper's state 
 
 - `spec.yaml`: the rules. Universe, signal definition, timing, sort, weighting, holding period, sample years, publication year, the paper's predicted sign. Every rule carries a page reference and is marked "stated by the authors" or "our translation". It ends with a list of ambiguities and the choice made for each.
 - `targets.yaml`: the numbers the paper reports (mean return, t-statistic, table reference). Kept apart so the coder never sees them.
-- `signal.py`: one pure function, `compute_signal(data)` for stock papers or `compute_weights(data)` for market strategies. It may import only `pot.api`, numpy and pandas. Any constant estimated from data is declared in the spec, estimated on the paper's own sample and then frozen.
+- `signal.py`: one pure function, `compute_signal(data)` for stock papers or `compute_weights(data)` for market strategies. It may import only `pot.api`, numpy and pandas; a market case's code may import only `pot.market.api`, numpy and pandas. Any constant estimated from data is declared in the spec, estimated on the paper's own sample and then frozen.
 - `review.md`: the breaker's findings and how each was resolved, including failures.
 - `decisions.md`: every interpretation choice and deviation, with what had been seen when it was made.
 
@@ -144,7 +144,7 @@ Run on every strategy:
 1. Truncation test. Cut the data at every month of a test panel; nothing decided on or before that month may change.
 2. Poison test. Corrupt all data after a date, one input table at a time; earlier signals and weights must not move.
 3. Availability check. Every accounting value enters only on or after its availability date.
-4. Null world. On synthetic data with no real effect, the strategy must not look profitable (pooled over 30 seeds).
+4. Null world. On synthetic data with no real effect, the strategy must not look profitable (pooled over 30 seeds). For market cases the test also runs on a market that earns a premium, so a rule that is simply long most of the time cannot pass when it is judged on raw excess return.
 5. Static lint for known bad patterns, such as negative shifts, full-sample ranks and back-filling.
 6. Planted-bug suite. Ten canonical look-ahead bugs are inserted one at a time and every one must be caught.
 7. Real-data tripwire. The truncation test runs inside the vault and releases only pass or fail and a count.
@@ -239,7 +239,7 @@ Before any net number is released, the cost model must pass a validation run on 
 
 **Windows.** By calendar year: the paper's sample years; a gap up to and including the publication year; post-publication from the next year through December 2025.
 
-**Measure.** The monthly return of long minus short, signed so the paper's predicted direction is positive. Market-timing strategies are measured as return beyond what their market exposure explains (CAPM alpha, with the exposure estimated on the paper's sample and frozen). Tests use the larger of the plain and the autocorrelation-robust standard error.
+**Measure.** The monthly return of long minus short, signed so the paper's predicted direction is positive. Market-timing strategies are measured as return beyond what their market exposure explains (alpha). The benchmark against which alpha is measured is declared in the case's spec, as one series or as fixed weights; the slope on it is estimated on the paper's own years and then frozen. Tests use the larger of the plain and the autocorrelation-robust standard error.
 
 **Outcomes.** The first matching row wins.
 
@@ -354,3 +354,6 @@ The design research used about a third of one week's Fable allowance. Fable is r
 | (not stated) | Each stock on its own, tested on every run | Code could encode one stock's return in the whole series |
 | (not stated) | The signal is recomputed on data cut at three random months inside the vault | A look-ahead bug must not pass just because the data is real |
 | (not stated) | No time of day anywhere; runs end on a whole minute | The length of a run is a number the paper's code controls |
+| Per-paper code may import only `pot.api`, numpy and pandas (section 7) | A market case's code may import only `pot.market.api`, numpy and pandas | Market cases get whole series and calendar helpers, not a table of stocks |
+| The null test runs on data with no real effect (section 8) | For market cases it also runs on a market that earns a premium | A rule that is simply long most of the time must not pass when it is judged on raw excess return |
+| Alpha is measured against the market (section 12) | The benchmark is declared in the case's spec, as one series or fixed weights; the slope comes from the paper's own years and is then frozen | Some papers trade a factor, or stocks and bonds, and the market alone is the wrong yardstick for them |
