@@ -18,6 +18,8 @@ STANDARD = {"consol": "C", "popsrc": "D", "datafmt": "STD", "indfmt": "INDL"}
 SECOND_ROWS = ({"indfmt": "FS"}, {"consol": "P"}, {"popsrc": "I"}, {"datafmt": "SUMM_STD"}, {"currency": "CAD"})
 OTHER_YEAR_ENDS = (3, 6, 9, 1)
 YEARS_BEFORE_LISTING = 2
+# The share of an extra item's values that are missing, zero and negative. Real tables have all three.
+MISSING, ZERO, NEGATIVE = 0.06, 0.05, 0.05
 LONG_LIFE = 120  # months a stock must live to carry a planted case
 
 CASES = (
@@ -206,6 +208,28 @@ def _company_rows(company: _Company, rng: np.random.Generator) -> tuple[list[dic
     return annual, quarterly
 
 
+def _extra_values(count: int, rng: np.random.Generator) -> list[float]:
+    """A series that wanders like a company's sales, with some values missing, zero or negative."""
+    size = 50.0 * np.exp(np.cumsum(rng.normal(0.02, 0.1, count)) + rng.normal(0.0, 1.0))
+    draw = rng.random(count)
+    size[draw < MISSING + ZERO + NEGATIVE] *= -1.0
+    size[draw < MISSING + ZERO] = 0.0
+    size[draw < MISSING] = np.nan
+    return [round(float(value), 3) for value in size]
+
+
+def _add_items(rows: list[dict], items: tuple[str, ...], table: str, key: list[int]) -> None:
+    """Write a series for each item into the company's rows. key: the seed and the numbers of the company.
+
+    Each item has random numbers of its own, drawn from the name of the table
+    and of the item, so no other item and no order of asking can change it.
+    """
+    for item in items:
+        rng = np.random.default_rng([*key, *f"{table}.{item}".encode()])
+        for row, value in zip(rows, _extra_values(len(rows), rng), strict=True):
+            row[item] = value
+
+
 def _more_rows(company: _Company, rows: list[dict], items: tuple[str, ...]) -> list[dict]:
     """The company's rows, each followed by the second rows planted for it."""
     result = []
@@ -232,16 +256,22 @@ def _history_rows(stock: _Stock) -> list[dict]:
     ]  # fmt: skip
 
 
-def make_accounts(panel: pd.DataFrame, seed: int, cases=()) -> Accounts:
+def make_accounts(panel: pd.DataFrame, seed: int, cases=(), annual_items=(), quarterly_items=()) -> Accounts:
     """Annual accounts, quarterly accounts and a security history for the panel's stocks.
 
     By default every stock has one company with December year ends, whose
     accounts start two years before the stock is listed. cases: names from
     CASES, each planted in stocks of its own (listed in Accounts.planted).
+
+    annual_items and quarterly_items: what a case declares. An item that is
+    not in ANNUAL_ITEMS or QUARTERLY_ITEMS gets a made-up series of its own,
+    unrelated to every other item. The built-in items stay as they are.
     """
     cases = tuple(cases)
     if unknown := sorted(set(cases) - set(CASES)):
         raise ValueError(f"unknown cases: {unknown}")
+    more_annual = tuple(item for item in annual_items if item not in ANNUAL_ITEMS)
+    more_quarterly = tuple(item for item in quarterly_items if item not in QUARTERLY_ITEMS)
     lives = panel.groupby("permno")["yyyymm"].agg(["min", "max"])
     stocks = [_plain_stock(int(row.Index), month_index(row.min), month_index(row.max)) for row in lives.itertuples()]
     free = sorted((stock for stock in stocks if stock.last - stock.first >= LONG_LIFE), key=lambda stock: (stock.first, stock.permno))
@@ -261,9 +291,12 @@ def make_accounts(panel: pd.DataFrame, seed: int, cases=()) -> Accounts:
     for stock in stocks:
         history += _history_rows(stock)
         for number, company in enumerate(stock.companies):
-            years, quarters = _company_rows(company, np.random.default_rng([seed, stock.permno, number]))
-            annual += _more_rows(company, years, ANNUAL_ITEMS)
-            quarterly += _more_rows(company, quarters, QUARTERLY_ITEMS)
+            key = [seed, stock.permno, number]
+            years, quarters = _company_rows(company, np.random.default_rng(key))
+            _add_items(years, more_annual, "annual", key)
+            _add_items(quarters, more_quarterly, "quarterly", key)
+            annual += _more_rows(company, years, ANNUAL_ITEMS + more_annual)
+            quarterly += _more_rows(company, quarters, QUARTERLY_ITEMS + more_quarterly)
     return Accounts(
         annual=pd.DataFrame(annual).rename(columns={"currency": "curcd"}),
         quarterly=pd.DataFrame(quarterly).rename(columns={"currency": "curcdq"}),

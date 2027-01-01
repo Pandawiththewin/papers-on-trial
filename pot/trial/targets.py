@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+from pot.trial.paper import copy_version
 from pot.trial.spec import SpecError, entries, exactly, filled_text, is_number, one_of, page_source
 
 FIELDS = ("paper_id", "version_read", "evidence", "primary", "claims")
@@ -17,7 +18,6 @@ EVIDENCE = ("portfolio", "regression", "event_study")
 UNITS = ("monthly_return", "annual_return", "slope")
 MATCHES = ("exact", "close", "different")
 LARGEST_RETURN = {"monthly_return": 0.5, "annual_return": 6.0}  # above this in size, it is a percent by mistake
-VERSION = re.compile(r"published|working paper, .*[0-9]{4}.*")
 MONTH = re.compile(r"[1-9][0-9]{3}(0[1-9]|1[0-2])")
 
 
@@ -93,8 +93,7 @@ def load_targets(path, paper_id: str) -> Targets:
     exactly(raw, FIELDS, "targets")
     if str(raw["paper_id"]) != paper_id:
         raise SpecError(f"paper_id is {raw['paper_id']}, but the spec has {paper_id}")
-    if not isinstance(raw["version_read"], str) or not VERSION.fullmatch(raw["version_read"]):
-        raise SpecError('version_read must be "published" or "working paper, " and its date')
+    version = copy_version(raw["version_read"], "version_read")
     claims = tuple(_claim(row, where) for row, where in entries(raw["claims"], "claims", "claim", "T", CLAIM_FIELDS))
     primary = next((claim for claim in claims if claim.id == raw["primary"]), None)
     if primary is None:
@@ -103,7 +102,7 @@ def load_targets(path, paper_id: str) -> Targets:
         raise SpecError(f"note of claim {primary.id} must explain why the primary claim is {primary.matches_spec}, not exact")
     return Targets(
         paper_id=paper_id,
-        version_read=raw["version_read"],
+        version_read=version,
         evidence=one_of(raw["evidence"], EVIDENCE, "evidence"),
         primary=primary,
         claims=claims,

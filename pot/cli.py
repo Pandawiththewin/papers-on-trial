@@ -20,6 +20,7 @@ from pot.synth.daily import make_daily_quotes
 from pot.synth.public_signals import make_price_level, make_public_signals
 from pot.synth.world import make_world
 from pot.trial.check_case import CaseCheck, FreezeError, check_case, freeze_case
+from pot.trial.compare_readings import run_compare_readings
 from pot.trial.judge import strategy_stats, window_stats
 from pot.trial.kind import MARKET, case_kind
 from pot.trial.runner import charge_costs, net_series, run_case, run_case_detail
@@ -35,7 +36,7 @@ def _stock_world(spec, seed: int, premium_sd: float, premium_until: int | None =
     if spec.accounts is None:
         return make_world(seed=seed, premium_sd=premium_sd, premium_until=premium_until, **size), None
     world = make_world(seed=seed, **size)
-    accounts = null_accounts(world, seed)
+    accounts = null_accounts(world, seed, spec.accounts)
     return accounts_effect.plant_accounts_effect(world, accounts, premium_sd, premium_until), accounts
 
 
@@ -123,9 +124,10 @@ def _print_gates(case_dir, check: CaseCheck) -> None:
 
 
 def _check_case(args) -> int:
-    check = check_case(args.case_dir, None if args.quick else _battery_report)
+    check = check_case(args.case_dir, None if args.quick else _battery_report, args.code_only)
     _print_gates(args.case_dir, check)
-    print(f"check-case: {'pass' if check.passed else 'FAIL'}" + ("" if check.has_code else " (rules only)"))
+    modes = ["code only"] * args.code_only + ["rules only"] * (not check.has_code)
+    print(f"check-case: {'pass' if check.passed else 'FAIL'}" + (f" ({', '.join(modes)})" if modes else ""))
     return 0 if check.passed else 1
 
 
@@ -198,13 +200,17 @@ def main(argv=None) -> int:
 
     check = commands.add_parser("check-case", help="check all files of a case: the rules, the paper's numbers, the decisions, the code")
     check.add_argument("case_dir")
-    check.add_argument("--quick", action="store_true", help="leave out the look-ahead battery, the slow part")
+    check.add_argument("--quick", action="store_true", help="leave out the slow parts: the look-ahead battery and the case's own tests")
+    check.add_argument("--code-only", action="store_true", help="for the coder: fail if a file that holds what the paper found is there")
     check.set_defaults(handler=_check_case)
 
     freeze = commands.add_parser("freeze-case", help="record the hashes of a case that passes check-case, in frozen.yaml")
     freeze.add_argument("case_dir")
     freeze.set_defaults(handler=_freeze_case)
 
+    compare = commands.add_parser("compare-readings", help="compare readings/a and readings/b of a case and write agreement.yaml")
+    compare.add_argument("case_dir")
+    compare.set_defaults(handler=lambda args: run_compare_readings(args.case_dir))
     add_protocol_commands(commands)
 
     get = commands.add_parser("fetch", help="check signed reports in the outbox and copy them to results/released")

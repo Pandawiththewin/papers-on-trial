@@ -28,6 +28,9 @@ Requires Python 3.12 or later.
     .venv/Scripts/python.exe -m pot battery cases/toy_momentum
     .venv/Scripts/python.exe -m pot judge-synth cases/toy_trend --world fading
     .venv/Scripts/python.exe -m pot check-case cases/toy_momentum
+    .venv/Scripts/python.exe -m pytest cases/<paper id>
+    .venv/Scripts/python.exe -m pot check-case cases/<paper id> --code-only
+    .venv/Scripts/python.exe -m pot compare-readings cases/<paper id>
     .venv/Scripts/python.exe -m pot freeze-protocol --check
     .venv/Scripts/python.exe -m pot verify-protocol
     .venv/Scripts/python.exe -m pot verify-released
@@ -39,7 +42,7 @@ The same three commands work on whole-market cases, which decide how much of a m
 
 Cases that declare company accounts (`cases/toy_asset_growth`, `cases/toy_earnings_yield`) work with the same three commands. They run on a made-up world where low asset growth and a high earnings yield are followed by high returns, and `run-synth` and `judge-synth` name that effect in their last line. For any stock case, `judge-synth --costs` judges the returns after trading costs on made-up spreads, and prints turnover, cost, where the spreads came from, and the verdict at half and double cost.
 
-`check-case` checks all files of a case (the rules, the paper's own numbers, the notes on decisions, the code, the look-ahead battery), prints PASS or FAIL with a reason for each, and exits non-zero if any fails; `--quick` leaves out the battery. `freeze-case` runs the same checks in full and, if they pass, records the fingerprints of the rules, the code and the paper's numbers in `frozen.yaml`; after that, `check-case` fails if one of them changes.
+`check-case` checks all files of a case (the rules, the record of the copy that was read, the paper's own numbers, the notes on decisions, the code, the look-ahead battery, the case's own tests), prints PASS or FAIL with a reason for each, and exits non-zero if any fails; `--quick` leaves out the battery and the tests. `--code-only` is for the coder, who must not have the paper's numbers: it does not ask for them, and fails if they are there. `compare-readings` compares two separate readings of one paper and writes where they differ to `agreement.yaml`. `freeze-case` runs the same checks as `check-case` in full and, if they pass, records the fingerprints of the rules, the code, the paper's numbers and the record of the copy in `frozen.yaml`; after that, `check-case` fails if one of them changes.
 
 `freeze-protocol --check` lists what still blocks the freeze of the project's own rules, and exits non-zero while anything does. `freeze-protocol --version v1.0` writes the frozen file once nothing blocks it, and `verify-protocol` checks that the frozen rules have not changed since.
 
