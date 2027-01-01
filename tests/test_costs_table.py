@@ -100,8 +100,8 @@ def test_no_spread_where_none_is_needed():
     panel.loc[(panel["permno"] == 3) & (panel["yyyymm"] >= 200104), "sharetype"] = "AD"
     table = build(panel)
     assert table.half[4].isna().all() and table.source[4].isna().all()
-    # Stock 3 was last eligible in March, so it can be sold in April.
-    assert list(table.half[3].notna()) == [True, True, False, False]
+    # Stock 3 was last eligible in March. A portfolio formed then may hold it for years, so it keeps a spread.
+    assert table.half[3].notna().all() and table.source[3].notna().all()
 
 
 def test_a_panel_that_ends_before_the_quotes_needs_none():

@@ -6,6 +6,7 @@ import pandas as pd
 from pot.costs.checks import check_between, check_same_labels
 from pot.costs.fill import fill_from_nearest, table_spread
 from pot.costs.rules import CostRules
+from pot.trial.spec import MAX_HOLDING_MONTHS
 
 QUOTES, ESTIMATED, FILLED, TABLE = "quotes", "estimated", "filled", "table"
 PHRASES = {  # what a paper's card says about each source
@@ -16,13 +17,15 @@ PHRASES = {  # what a paper's card says about each source
 }
 
 
-def stocks_that_may_trade(eligible: pd.DataFrame) -> pd.DataFrame:
-    """Stocks that need a spread: eligible this month (may be bought) or the month before (may be sold).
+def stocks_that_may_trade(eligible: pd.DataFrame, months: int = MAX_HOLDING_MONTHS) -> pd.DataFrame:
+    """Stocks that need a spread: eligible this month (may be bought) or in one of the `months` before (may be sold).
 
-    A stock held in month m was eligible in m-1 and may no longer be so when
-    it is sold at the end of m. The index must be a complete calendar.
+    A stock picked in month m was eligible then. It is traded at the end of
+    every month until its holding period ends, whether or not it is still
+    eligible, and no spec may hold longer than `months`. The index must be a
+    complete calendar.
     """
-    return eligible | eligible.shift(1, fill_value=False)
+    return eligible.astype(float).rolling(months + 1, min_periods=1).max().astype(bool)
 
 
 def half_spreads(

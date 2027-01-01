@@ -153,7 +153,11 @@ def _holding(portfolio: dict) -> dict:
     holding = portfolio.get("holding_months", 1)
     if not _whole_between(holding, 1, MAX_HOLDING_MONTHS):
         raise SpecError(f"holding_months must be a whole number from 1 to {MAX_HOLDING_MONTHS}")
-    return {"formation_months": tuple(sorted(months)), "holding_months": holding}
+    ordered = sorted(months)
+    apart = max((later - earlier) % 12 or 12 for earlier, later in zip(ordered, ordered[1:] + ordered[:1]))
+    if holding < apart:  # the release gate refuses a record with gaps: say so when the spec is written
+        raise SpecError(f"holding_months {holding} leaves months without a portfolio: formation months are {apart} months apart")
+    return {"formation_months": tuple(ordered), "holding_months": holding}
 
 
 def _cut(portfolio: dict, side: str) -> tuple[str, float]:

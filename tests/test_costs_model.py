@@ -98,6 +98,17 @@ def test_stocks_that_may_trade_includes_those_formed_a_month_ago():
     assert list(out.loc[200105]) == [True, True, False, False]
 
 
+def test_stocks_that_may_trade_covers_the_longest_holding_period():
+    """Picked once and never eligible again: the stock may still be held, and traded, until the longest holding ends."""
+    months = [196001 + 100 * (i // 12) + i % 12 for i in range(64)]
+    eligible = pd.DataFrame({7: [True] + [False] * 63, 8: [False] * 64}, index=months)
+    out = stocks_that_may_trade(eligible)
+    assert out[7].tolist() == [True] * 61 + [False] * 3
+    assert not out[8].any()
+    assert out.dtypes.tolist() == [bool, bool]
+    assert stocks_that_may_trade(eligible, months=1)[7].tolist() == [True] * 2 + [False] * 62
+
+
 def trades(rows):
     return pd.DataFrame(rows, columns=["trade_month", "permno", "trade"])
 

@@ -1,5 +1,7 @@
 """The runner with trading costs: one example by hand, then made-up worlds."""
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -202,3 +204,25 @@ def test_double_cost_never_gives_a_better_label_than_half_cost(premium_sd, premi
         run.spec, run.monthly, lambda scale: net_series(charge_costs(run, world, spreads, RULES, scale)), load_params()
     )
     assert RANK[result.labels[2.0]] <= RANK[result.labels[1.0]] <= RANK[result.labels[0.5]]
+
+
+def test_a_stock_that_leaves_the_universe_while_held_still_has_a_spread(tmp_path):
+    """Formed each June and held a year: a stock that stops being eligible in between is still traded every month."""
+    spec = (Path(TOY) / "spec.yaml").read_text(encoding="utf-8")
+    assert "  rebalance: monthly" in spec
+    (tmp_path / "spec.yaml").write_text(
+        spec.replace("  rebalance: monthly", "  formation_months: [6]\n  holding_months: 12"), encoding="utf-8")
+    (tmp_path / "signal.py").write_text((Path(TOY) / "signal.py").read_text(encoding="utf-8"), encoding="utf-8")
+    panel = WORLD.copy()
+    gone = (panel["permno"] % 5 == 0) & panel["yyyymm"].between(199901, 199912)
+    panel.loc[gone, "primaryexch"] = "X"  # listed somewhere the universe does not take
+    months = sorted(panel["yyyymm"].unique())
+    late = panel[panel["yyyymm"] >= RULES.quote_era_start]
+    inputs = SpreadInputs(make_daily_quotes(late, 21).daily, make_public_signals(panel, 22), make_price_level(months))
+    run = run_case_detail(tmp_path, panel)
+    held = run.holdings[run.holdings["yyyymm"].between(199902, 199906)]
+    assert (held["permno"] % 5 == 0).any()  # some of them were picked in June 1998 and are still held
+    result = charge_costs(run, panel, build_spread_table(panel, inputs, RULES), RULES)
+    sold = result.trades[(result.trades["permno"] % 5 == 0) & result.trades["trade_month"].between(199901, 199912)]
+    assert len(sold) and sold["half_spread"].notna().all()  # traded while not eligible, and each trade has its spread
+    assert result.monthly["ret_net"].notna().all()

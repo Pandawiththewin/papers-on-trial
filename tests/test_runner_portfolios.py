@@ -20,7 +20,7 @@ rules:
   - {id: R1, text: The signal is given., source: synthetic example, basis: stated}
 """
 SCORES = """portfolio: {sort: thresholds, long: {at_least: 5}, short: {at_most: 4}, weighting: equal,
-  formation_months: [1], holding_months: 3}
+  formation_months: [1], holding_months: 12}
 """
 GIVEN = "def compute_signal(data):\n    return data.wide('mthvol')\n"
 MOMENTUM = """from pot.api import cumulative_return
@@ -75,8 +75,8 @@ def small_panel():
 def test_the_universe_is_judged_in_the_formation_month(tmp_path, universe, long):
     run = run_case_detail(write_case(tmp_path, f"universe: {universe}\n", SCORES), small_panel())
     held = run.holdings.groupby(["yyyymm", "side"])["permno"].apply(list).to_dict()
-    # Formed in January, held February to April. What a stock becomes later changes nothing.
-    expected = {(month, side): stocks for month in MONTHS[1:4] for side, stocks in (("long", long), ("short", [3, 4]))}
+    # Formed in January and held for a year, here February to May. What a stock becomes later changes nothing.
+    expected = {(month, side): stocks for month in MONTHS[1:] for side, stocks in (("long", long), ("short", [3, 4]))}
     assert held == expected
 
 
@@ -85,7 +85,7 @@ def test_the_sides_of_a_spec_with_thresholds_by_hand(tmp_path):
     panel["mthret"] = panel["permno"] / 100.0
     monthly = run_case(write_case(tmp_path, "universe: ff_common\n", SCORES), panel)
     # Long: (1 + 2 + 5 + 6 + 7) / 5 = 4.2 percent. Short: 3.5 percent.
-    assert list(monthly["ret_ls"]) == pytest.approx([0.007] * 3)
+    assert list(monthly["ret_ls"]) == pytest.approx([0.007] * 4)
 
 
 def momentum_case(folder, holding):

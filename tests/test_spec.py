@@ -152,6 +152,15 @@ def test_formation_and_holding_months_are_loaded(tmp_path):
     assert (spec.formation_months, spec.holding_months) == (EVERY_MONTH, 60)
 
 
+def test_a_holding_period_that_leaves_months_without_a_portfolio_is_refused(tmp_path):
+    """The release gate refuses a record with gaps, so such a spec must fail when it is written, not at the sealed run."""
+    for months, holding in (([6], 11), ([1, 4], 8), ([3, 6, 9, 12], 2)):
+        with pytest.raises(SpecError, match="months without a portfolio"):
+            with_portfolio(tmp_path, **QUANTILES, formation_months=months, holding_months=holding)
+    for months, holding in (([6], 12), ([1, 4], 9), ([3, 6, 9, 12], 3), ("all", 1)):
+        with_portfolio(tmp_path, **QUANTILES, formation_months=months, holding_months=holding)
+
+
 def test_thresholds_are_loaded(tmp_path):
     spec = with_portfolio(tmp_path, **SCORES)
     assert (spec.sort, spec.long_cut, spec.short_cut) == ("thresholds", ("at_least", 8.0), ("at_most", 1.0))
