@@ -4,7 +4,9 @@ from functools import partial
 import pytest
 
 from pot import cli
-from pot.battery.planted import PLANTED, write_case
+from pot.battery import run as battery
+from pot.battery.null_world import check_null_world
+from pot.battery.planted import PLANTED, PLANTED_ANNUAL, write_case
 from pot.cli import main
 from pot.synth.world import make_world
 
@@ -76,3 +78,59 @@ def test_battery_exits_non_zero_on_failure(capsys, tmp_path, small_world):
     code = main(["battery", str(write_case(PLANTED["next_month_return"], "cases/toy_momentum", tmp_path)), "--skip-null-world"])
     assert code == 1
     assert capsys.readouterr().out.splitlines()[-1] == "battery: FAIL"
+
+
+# Cases that declare accounts
+
+GROWTH, YIELD = "cases/toy_asset_growth", "cases/toy_earnings_yield"
+EFFECT = "planted effect: low asset growth and a high earnings yield"
+
+
+def printed(capsys, *args):
+    code = main([str(arg) for arg in args])
+    return code, capsys.readouterr().out.splitlines()
+
+
+@pytest.mark.parametrize("case", [GROWTH, YIELD])
+def test_run_synth_on_a_case_with_accounts(capsys, case):
+    code, lines = printed(capsys, "run-synth", case)
+    assert code == 0
+    assert float(lines[0].split(" t=")[1]) > 3
+    assert lines[1:] == [EFFECT]
+    _, flat = printed(capsys, "run-synth", case, "--premium-sd", 0)
+    assert abs(float(flat[0].split(" t=")[1])) < 3
+    assert flat[1:] == ["planted effect: none"]
+
+
+@pytest.mark.parametrize("case", [GROWTH, YIELD])
+@pytest.mark.parametrize("world,expected", [("lasting", "Still works"), ("fading", "Faded"), ("none", "Never worked")])
+def test_judge_synth_on_a_case_with_accounts(capsys, case, world, expected):
+    code, lines = printed(capsys, "judge-synth", case, "--world", world)
+    assert code == 0
+    assert lines[0] == f"verdict: {expected} (before costs)"
+    assert lines[1].startswith("own years 1965-1975: months=")
+    assert lines[2].startswith("after publication, from 1977: months=432")
+    assert lines[3:] == [EFFECT if world != "none" else "planted effect: none"]
+
+
+@pytest.mark.parametrize("case", [GROWTH, YIELD])
+def test_battery_on_a_case_with_accounts(capsys, small_world, monkeypatch, case):
+    monkeypatch.setattr(battery, "check_null_world", partial(check_null_world, n_stocks=60, n_months=120))
+    code, lines = printed(capsys, "battery", case)
+    assert code == 0
+    assert [line.split(" (")[0] for line in lines] == [
+        "lint: pass", "truncation: pass", "poison: pass", "each stock on its own: pass", "null world: pass", "battery: pass",
+    ]  # fmt: skip
+
+
+def test_battery_catches_a_mistake_with_accounts(capsys, small_world, tmp_path):
+    case = write_case(PLANTED_ANNUAL["one_month_early_and_filled"], GROWTH, tmp_path)
+    code, lines = printed(capsys, "battery", case, "--skip-null-world")
+    assert code == 1
+    assert [line.split(" (")[0] for line in lines[:3]] == ["lint: FAIL", "truncation: FAIL", "poison: FAIL"]
+
+
+def test_the_help_says_what_is_planted_for_a_case_with_accounts(capsys):
+    with pytest.raises(SystemExit):
+        main(["judge-synth", "--help"])
+    assert "asset growth and a high earnings yield" in " ".join(capsys.readouterr().out.split())

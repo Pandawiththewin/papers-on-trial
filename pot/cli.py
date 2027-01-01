@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from pot.battery.null_world import null_accounts
 from pot.battery.run import run_battery
 from pot.costs.model import card_phrases
 from pot.costs.rules import load_cost_rules
@@ -13,6 +14,7 @@ from pot.stats.params import load_params
 from pot.stats.se import series_stats
 from pot.stats.verdict import judge, label
 from pot.stats.windows import IN_SAMPLE, POST_PUB
+from pot.synth import accounts_effect
 from pot.synth.daily import make_daily_quotes
 from pot.synth.public_signals import make_price_level, make_public_signals
 from pot.synth.world import make_world
@@ -26,12 +28,30 @@ from pot.vault.fetch import fetch, released_problems
 from pot.vault.scan import describe_line, scan_tree
 
 
+def _stock_world(spec, seed: int, premium_sd: float, premium_until: int | None = None, **size):
+    """A made-up panel, and the accounts for a case that declares some. The effect is then in what the accounts say."""
+    if spec.accounts is None:
+        return make_world(seed=seed, premium_sd=premium_sd, premium_until=premium_until, **size), None
+    world = make_world(seed=seed, **size)
+    accounts = null_accounts(world, seed)
+    return accounts_effect.plant_accounts_effect(world, accounts, premium_sd, premium_until), accounts
+
+
+def _effect_lines(spec, premium_sd: float) -> list[str]:
+    if spec.accounts is None:
+        return []
+    return [f"planted effect: {accounts_effect.EFFECT if premium_sd else 'none'}"]
+
+
 def _run_synth(args) -> int:
     if case_kind(args.case_dir) == MARKET:
         return market_commands.run_synth(args.case_dir, args.seed)
-    result = run_case(args.case_dir, make_world(seed=args.seed, premium_sd=args.premium_sd))
+    spec = load_spec(Path(args.case_dir) / "spec.yaml")
+    result = run_case(args.case_dir, *_stock_world(spec, args.seed, args.premium_sd))
     stats = series_stats(result["ret_ls"], lags=load_params().newey_west_lags)
     print(f"months={stats.n} mean_monthly={stats.mean:.4f} t={stats.t_plain:.2f}")
+    for line in _effect_lines(spec, args.premium_sd):
+        print(line)
     return 0
 
 
@@ -64,8 +84,8 @@ def _judge_synth(args) -> int:
     spec = load_spec(Path(args.case_dir) / "spec.yaml")
     premium_sd = 0.0 if args.world == "none" else 0.02
     premium_until = spec.sample_end_year * 100 + 12 if args.world == "fading" else None
-    world = make_world(seed=args.seed, n_months=600, premium_sd=premium_sd, premium_until=premium_until)
-    run = run_case_detail(args.case_dir, world)
+    world, accounts = _stock_world(spec, args.seed, premium_sd, premium_until, n_months=600)
+    run = run_case_detail(args.case_dir, world, accounts)
     net, cost_lines = _synth_costs(run, world, args.seed, params) if args.costs else (None, [])
     (verdict,) = judge([strategy_stats(spec, run.monthly, net, params)], params)
     judged = run.monthly if net is None else net
@@ -74,7 +94,7 @@ def _judge_synth(args) -> int:
     print(f"verdict: {label(verdict)}")
     print(f"own years {spec.sample_start_year}-{spec.sample_end_year}: months={own.n} mean_monthly={own.mean:.4f} t={own.t_robust:.2f}")
     print(f"after publication, from {spec.publication_year + 1}: months={post.n} mean_monthly={post.mean:.4f} t={post.t_robust:.2f}")
-    for line in cost_lines:
+    for line in cost_lines + _effect_lines(spec, premium_sd):
         print(line)
     return 0
 
@@ -82,7 +102,8 @@ def _judge_synth(args) -> int:
 def _battery(args) -> int:
     if case_kind(args.case_dir) == MARKET:
         return market_commands.battery(args.case_dir, null_market=not args.skip_null_world)
-    report = run_battery(args.case_dir, make_world(seed=1, premium_sd=0.01), null_world=not args.skip_null_world)
+    world, accounts = _stock_world(load_spec(Path(args.case_dir) / "spec.yaml"), seed=1, premium_sd=0.01)
+    report = run_battery(args.case_dir, world, null_world=not args.skip_null_world, accounts=accounts)
     print("\n".join(report.lines()))
     print(f"battery: {'pass' if report.passed else 'FAIL'}")
     return 0 if report.passed else 1
@@ -164,6 +185,6 @@ def main(argv=None) -> int:
     canary.add_argument("folder")
     canary.set_defaults(handler=_make_canary_vault)
 
-    run.epilog = verdict.epilog = battery.epilog = market_commands.HELP
+    run.epilog = verdict.epilog = battery.epilog = f"{market_commands.HELP} {accounts_effect.HELP}"
     args = parser.parse_args(argv)
     return args.handler(args)
