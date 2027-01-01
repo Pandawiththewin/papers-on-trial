@@ -1,0 +1,143 @@
+{
+ "schema": "pot.site/1",
+ "fake": true,
+ "provisional": true,
+ "uses_wrds": false,
+ "protocol_version": "draft",
+ "data_through": 202512,
+ "id": "demo_017",
+ "title": "Demo strategy 17: a made-up portfolio momentum rule",
+ "authors": [
+  "D. Madeup",
+  "E. Invented",
+  "F. Nobody"
+ ],
+ "year": 2010,
+ "journal": "Journal of Invented Examples",
+ "kind": "market",
+ "category": "portfolio momentum",
+ "signal": "A made-up portfolio momentum sign for the whole market, drawn from a random number generator.",
+ "rules": [
+  {
+   "id": "R1",
+   "text": "At the end of each month, read a made-up portfolio momentum sign: up or down.",
+   "source": "invented for this demo, no page",
+   "basis": "stated"
+  },
+  {
+   "id": "R2",
+   "text": "Hold the market in the next month if the sign is up, and cash if it is down.",
+   "source": "invented for this demo, no page",
+   "basis": "stated"
+  },
+  {
+   "id": "R3",
+   "text": "Trade at the closing price of the last day of the month.",
+   "source": "invented for this demo, no page",
+   "basis": "translation"
+  }
+ ],
+ "ambiguities": [
+  {
+   "question": "The made-up paper does not say what to do when two scores are equal.",
+   "choice": "Equal scores go to the same group."
+  }
+ ],
+ "links": {
+  "spec": "cases/demo_017/spec.yaml",
+  "code": "cases/demo_017/signal.py",
+  "review": "cases/demo_017/review.md"
+ },
+ "outcome": "too_early",
+ "tags": [
+  "before_costs",
+  "leaning_still_works"
+ ],
+ "reason": "The return after publication is 0.25% a month, before costs, too noisy to tell apart from zero or from the original return.",
+ "negative_since_publication": false,
+ "evidence": "public_series",
+ "evidence_note": null,
+ "replication": "matched",
+ "replication_note": null,
+ "windows": {
+  "own": {
+   "first_year": 1962,
+   "last_year": 1994,
+   "months": 396,
+   "gross": {
+    "mean": 0.0049,
+    "t_stat": 2.45
+   },
+   "net": null
+  },
+  "gap": {
+   "first_year": 1995,
+   "last_year": 2010,
+   "months": 192,
+   "gross": {
+    "mean": 0.0076,
+    "t_stat": 2.63
+   },
+   "net": null
+  },
+  "post": {
+   "first_year": 2011,
+   "last_year": 2025,
+   "months": 180,
+   "gross": {
+    "mean": 0.0025,
+    "t_stat": 0.85
+   },
+   "net": null
+  }
+ },
+ "retained": {
+  "share": 0.51,
+  "low": -0.55,
+  "high": 2.43,
+  "level": 0.9
+ },
+ "sharpe_post": 0.22,
+ "series": null,
+ "series_note": "Demo of a card whose monthly series may not be republished under its source's terms. The statistics are still shown.",
+ "costs": {
+  "kind": "market",
+  "position_changes": 181,
+  "break_even_one_way": 0.0115
+ },
+ "checks": {
+  "lookahead": [
+   {
+    "name": "truncation",
+    "result": "pass"
+   },
+   {
+    "name": "poison",
+    "result": "pass"
+   },
+   {
+    "name": "availability",
+    "result": "not_applicable"
+   },
+   {
+    "name": "null_world",
+    "result": "pass"
+   },
+   {
+    "name": "lint",
+    "result": "pass"
+   },
+   {
+    "name": "planted_bugs",
+    "result": "pass"
+   },
+   {
+    "name": "real_data_truncation",
+    "result": "not_applicable"
+   }
+  ],
+  "thin_months": null,
+  "stocks_long": null,
+  "stocks_short": null
+ }
+}
