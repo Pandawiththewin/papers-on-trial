@@ -143,6 +143,22 @@ def test_estimates_above_the_limit_are_set_to_it():
     assert full.iloc[0, 2] == 0.5
 
 
+def test_no_estimate_from_the_quote_era_on():
+    full, members = proxy((200104, 200105, 200106))
+    assert list(members[1]) == [2, 0, 0]
+    assert full.loc[200104].notna().all() and full.loc[200105:].isna().all(axis=None)
+
+
+@pytest.mark.parametrize("member", ["hl", "vov"])
+def test_each_cap_is_pooled_over_the_months_before_the_quote_era(member):
+    months = [200104, 200105]
+    hl, volume = [0.0032, 0.0040, 0.0050], [2_100_000.0, 1_000_000.0, 500_000.0]
+    later = ([0.4] * 3, volume) if member == "hl" else (hl, [1.0] * 3)
+    full, _ = proxy(months, hl=table([hl, later[0]], months), volume=table([volume, later[1]], months))
+    alone, _ = proxy(months[:1], hl=table([hl], months[:1]), volume=table([volume], months[:1]))
+    pd.testing.assert_frame_equal(full.loc[[200104]], alone, check_exact=True)
+
+
 def test_percent_and_negative_inputs_are_refused():
     with pytest.raises(ValueError, match="hl looks like percent"):
         proxy(hl=table([[1.2, 0.9, 2.0]], [200001]))
