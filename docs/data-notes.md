@@ -114,6 +114,18 @@ Read on WRDS's Terms of Use (last updated 2026-08-25) and its AI policy page.
 - **No sharing or posting of the data itself.**
 - **Required credit line** in anything prepared with WRDS: "Wharton Research Data Services (WRDS) was used in preparing [this project]. This service and the data available thereon constitute valuable intellectual property and trade secrets of WRDS and/or its third-party suppliers."
 
+## What the CRSP monthly file held in the late 1980s
+
+Looked up on 2027-01-01 for the first pilot paper, which says only that its returns come from the CRSP monthly returns file ending in December 1987 and names no exchange. A point like this is a fact about the data, not a reading of the paper, so the project settles it from documentation (`docs/roles/settling.md`).
+
+- **Where each market's data begin.** NYSE from 31 December 1925; AMEX monthly from 31 July 1962; NASDAQ monthly from 29 December 1972. From Harvard Business School's Baker Library page "CRSP Historical Coverage". **Checked** (page read twice, by two separate fetches).
+- **Two files, not one.** A software manual's page on CRSP stock files (SAS Institute, copyright 1999) names two primary stock files, the NYSE/AMEX file and the NASDAQ file, each in a daily and a monthly form. **Checked** (page read twice). That this was already the arrangement at the end of the 1980s is inferred from it, not stated.
+- **When the files were joined.** CRSP's own 1997 guides to the stock and index files are reported to say that the AMEX data were combined with the NYSE monthly file into a NYSE/AMEX monthly file, and that the NASDAQ file was first released in 1987 and later merged in. These were seen only as search excerpts, and one CRSP history page that is no longer online is reported to give 1984 for NASDAQ. **Not checked.**
+- **Kinds of security.** Later CRSP documentation is reported to list more than ordinary common shares in the stock files (certificates, depositary receipts, closed-end funds, real-estate trusts and others). **Not checked**, and nothing was found for the 1987 edition.
+- **Not found:** any CRSP manual from 1986 to 1989, the year AMEX stocks entered the monthly file, and the year the NASDAQ file was merged in.
+
+What this means for a paper of that time that names only "the CRSP monthly returns file": stocks of the New York and American exchanges is the likelier reading, because NASDAQ stocks sat in a separate file. A file with New York stocks alone is not ruled out. Such a paper is therefore run on New York and American exchange stocks, with New York stocks alone declared beforehand as a check to run beside it. Anyone who has a CRSP stock file guide of 1987 or 1988 could settle it.
+
 ## Rules for this repo
 
 - Raw data is downloaded at run time into `data/`, which git ignores.
