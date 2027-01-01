@@ -55,7 +55,7 @@ def default_cuts(panel: pd.DataFrame) -> list[int]:
     return [months[position] for position in positions]
 
 
-def _result(name: str, check, describe) -> CheckResult:
+def check_result(name: str, check, describe) -> CheckResult:
     """Run one check. A crash is a failure; its message is withheld because it could quote data."""
     try:
         report = check()
@@ -67,23 +67,23 @@ def _result(name: str, check, describe) -> CheckResult:
 def run_battery(case_dir, panel: pd.DataFrame, cut_months=None, null_world: bool = True) -> BatteryReport:
     cuts = default_cuts(panel) if cut_months is None else list(cut_months)
     checks = [
-        _result(
+        check_result(
             "lint",
             lambda: lint_case(case_dir),
             lambda r: ", ".join(f"{f.rule} at line {f.line}" for f in r.findings) or "no findings",
         ),
-        _result(
+        check_result(
             "truncation",
             lambda: check_truncation(load_signal_function(case_dir), panel, cuts),
             lambda r: f"{r.cuts_failed} of {r.cuts_checked} cuts failed, {r.cells_changed} cells changed",
         ),
-        _result(
+        check_result(
             "poison",
             lambda: check_poison(case_dir, panel, cuts),
             lambda r: f"{r.failures} of {r.cuts_checked * r.columns_checked} cut and column pairs failed, "
             f"{r.cells_changed} cells changed, {r.rows_compared} rows compared",
         ),
-        _result(
+        check_result(
             "each stock on its own",
             lambda: check_separate(load_signal_function(case_dir), panel),
             lambda r: f"{r.runs_failed} of {r.runs} runs failed, {r.cells_changed} cells changed"
@@ -92,7 +92,7 @@ def run_battery(case_dir, panel: pd.DataFrame, cut_months=None, null_world: bool
     ]
     if null_world:
         checks.append(
-            _result(
+            check_result(
                 "null world",
                 lambda: check_null_world(case_dir),
                 lambda r: f"mean t {r.mean_t:.2f} over {r.seeds} seeds, bound {r.bound:.2f}",

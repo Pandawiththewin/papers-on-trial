@@ -4,12 +4,14 @@ import argparse
 from pathlib import Path
 
 from pot.battery.run import run_battery
+from pot.market import commands as market_commands
 from pot.stats.params import load_params
 from pot.stats.se import series_stats
 from pot.stats.verdict import judge, label
 from pot.stats.windows import IN_SAMPLE, POST_PUB
 from pot.synth.world import make_world
 from pot.trial.judge import strategy_stats, window_stats
+from pot.trial.kind import MARKET, case_kind
 from pot.trial.runner import run_case
 from pot.trial.spec import load_spec
 from pot.synth.canary import marks_from_text, new_marks, write_canary_vault
@@ -18,6 +20,8 @@ from pot.vault.scan import describe_line, scan_tree
 
 
 def _run_synth(args) -> int:
+    if case_kind(args.case_dir) == MARKET:
+        return market_commands.run_synth(args.case_dir, args.seed)
     result = run_case(args.case_dir, make_world(seed=args.seed, premium_sd=args.premium_sd))
     stats = series_stats(result["ret_ls"], lags=load_params().newey_west_lags)
     print(f"months={stats.n} mean_monthly={stats.mean:.4f} t={stats.t_plain:.2f}")
@@ -25,6 +29,8 @@ def _run_synth(args) -> int:
 
 
 def _judge_synth(args) -> int:
+    if case_kind(args.case_dir) == MARKET:
+        return market_commands.judge_synth(args.case_dir, args.world, args.seed)
     params = load_params()
     spec = load_spec(Path(args.case_dir) / "spec.yaml")
     premium_sd = 0.0 if args.world == "none" else 0.02
@@ -41,6 +47,8 @@ def _judge_synth(args) -> int:
 
 
 def _battery(args) -> int:
+    if case_kind(args.case_dir) == MARKET:
+        return market_commands.battery(args.case_dir, null_market=not args.skip_null_world)
     report = run_battery(args.case_dir, make_world(seed=1, premium_sd=0.01), null_world=not args.skip_null_world)
     print("\n".join(report.lines()))
     print(f"battery: {'pass' if report.passed else 'FAIL'}")
@@ -85,7 +93,7 @@ def main(argv=None) -> int:
     run = commands.add_parser("run-synth", help="run a case on a synthetic world and print its average return")
     run.add_argument("case_dir")
     run.add_argument("--seed", type=int, default=1)
-    run.add_argument("--premium-sd", type=float, default=0.01)
+    run.add_argument("--premium-sd", type=float, default=0.01, help="stock cases only")
     run.set_defaults(handler=_run_synth)
 
     verdict = commands.add_parser("judge-synth", help="run a case on a long synthetic world and print its verdict")
@@ -122,5 +130,6 @@ def main(argv=None) -> int:
     canary.add_argument("folder")
     canary.set_defaults(handler=_make_canary_vault)
 
+    run.epilog = verdict.epilog = battery.epilog = market_commands.HELP
     args = parser.parse_args(argv)
     return args.handler(args)
