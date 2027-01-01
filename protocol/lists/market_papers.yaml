@@ -4,18 +4,43 @@
 status: draft
 citations_from: OpenAlex
 pulled_on: '2026-12-31'
+amendment:
+  status: awaiting the owner's confirmation
+  rule: while fewer papers than places are listed, the family cap rises by one for all families and the ranking is applied again
+  cap_in_the_design: 3
+  cap_used: 4
+  list_without_the_amendment:
+  - campbell2008
+  - rapach2010
+  - kamstra2003
+  - neely2014
+  - ariel1987
+  - barroso2015
+  - hong2007
+  - lucca2015
+  - bouman2002
+  - savor2013
+  - asness2012
+  - faber2007
+  - balvers2006
+  reserves_without_the_amendment:
+  - driesprong2008
+  - kelly2013
+  - yuan2006
+  - mcconnell2008
+  - cooper2006
 counts:
   candidates: 49
   after_the_screens: 18
-  listed: 13
-  empty_places: 2
-  reserves: 5
+  listed: 15
+  empty_places: 0
+  reserves: 3
   listed_by_family:
-    calendar: 3
+    calendar: 4
     announcement: 2
     trend: 2
     risk-managed: 2
-    predictor timing: 3
+    predictor timing: 4
     portfolio momentum: 1
   passing_by_family:
     calendar: 6
@@ -35,6 +60,7 @@ papers:
   citations: 3339
   family: predictor timing
   public_series: Goyal predictor file or Shiller's file
+  needs_full_daily_stock_file: 'no'
   rule: one predictor must be named in advance
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
@@ -49,6 +75,7 @@ papers:
   citations: 1815
   family: predictor timing
   public_series: Goyal predictor file
+  needs_full_daily_stock_file: 'no'
   rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
@@ -64,6 +91,7 @@ papers:
   citations: 1245
   family: calendar
   public_series: Ken French country files (Sweden and Australia, monthly)
+  needs_full_daily_stock_file: 'no'
   rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
@@ -78,6 +106,7 @@ papers:
   citations: 1175
   family: trend
   public_series: Ken French monthly market factor and T-bill rate
+  needs_full_daily_stock_file: 'no'
   rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
@@ -92,6 +121,7 @@ papers:
   citations: 1003
   family: calendar
   public_series: Ken French daily market factor and T-bill rate
+  needs_full_daily_stock_file: 'no'
   rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
@@ -107,6 +137,7 @@ papers:
   citations: 952
   family: risk-managed
   public_series: Ken French monthly momentum deciles; daily momentum deciles only as a volatility stand-in
+  needs_full_daily_stock_file: 'no'
   rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
@@ -122,6 +153,7 @@ papers:
   citations: 756
   family: predictor timing
   public_series: Ken French industry portfolios; Goyal predictor file
+  needs_full_daily_stock_file: 'no'
   rule: turning the regression into a trade is partly this project's choice
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
@@ -137,86 +169,12 @@ papers:
   citations: 746
   family: announcement
   public_series: Ken French daily market factor and T-bill rate; Federal Reserve meeting dates
+  needs_full_daily_stock_file: 'no'
   rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
   note: the 2 pm rule needs paid intraday prices; only the close-to-close version, labelled as a stand-in, can be rebuilt
 - rank: 9
-  id: bouman2002
-  authors: Bouman and Jacobsen
-  year: 2002
-  journal: AER
-  doi: 10.1257/000282802762024683
-  openalex_id: W3125649272
-  citations: 590
-  family: calendar
-  public_series: Ken French country files, or Ken French monthly market factor and T-bill rate
-  rule: null
-  flags:
-  - 'at least 20 position changes after publication: to be checked on data'
-  - 'full text listed, not opened: listed on SSRN'
-  note: the paper's index provider has not been checked
-- rank: 10
-  id: savor2013
-  authors: Savor and Wilson
-  year: 2013
-  journal: JFQA
-  doi: 10.1017/s002210901300015x
-  openalex_id: W3125428948
-  citations: 520
-  family: announcement
-  public_series: Ken French daily market factor and T-bill rate; Federal Reserve meeting dates; Bureau of Labor Statistics release dates
-  rule: null
-  flags:
-  - 'at least 20 position changes after publication: to be checked on data'
-  - 'full text listed, not opened: listed as open on SSRN'
-  note: release dates back to 1958 have not been checked
-- rank: 11
-  id: asness2012
-  authors: Asness, Frazzini, and Pedersen
-  year: 2012
-  journal: FAJ
-  doi: 10.2469/faj.v68.n1.1
-  openalex_id: W2142272528
-  citations: 386
-  family: risk-managed
-  public_series: Ken French monthly market factor and T-bill rate; long government bond return in Goyal's file
-  rule: null
-  flags:
-  - 'at least 20 position changes after publication: to be checked on data'
-  note: the bond series has another maturity than the paper's, which changes the weights
-- rank: 12
-  id: faber2007
-  authors: Faber
-  year: 2007
-  journal: JWM
-  doi: 10.3905/jwm.2007.674809
-  openalex_id: W4214932556
-  citations: 242
-  family: trend
-  public_series: Ken French monthly market factor and T-bill rate
-  rule: null
-  flags:
-  - 'at least 20 position changes after publication: to be checked on data'
-  - 'full text listed, not opened: listed on SSRN'
-  note: only the US stock leg can be rebuilt; the five-asset portfolio needs licensed indexes
-- rank: 13
-  id: balvers2006
-  authors: Balvers and Wu
-  year: 2006
-  journal: JEmpFin
-  doi: 10.1016/j.jempfin.2005.05.001
-  openalex_id: W2036764622
-  citations: 205
-  family: portfolio momentum
-  public_series: Ken French country files (from 1975)
-  rule: null
-  flags:
-  - 'at least 20 position changes after publication: to be checked on data'
-  - 'full text listed, not opened: only a possible earlier version was found'
-  note: the paper's sample period is not confirmed; the country files miss its early years
-reserves:
-- rank: 14
   id: driesprong2008
   authors: Driesprong, Jacobsen, and Maat
   year: 2008
@@ -226,26 +184,60 @@ reserves:
   citations: 733
   family: predictor timing
   public_series: oil price series in Goyal's file; Ken French market or country files
+  needs_full_daily_stock_file: 'no'
   rule: the exact forecast rule must be read in the paper
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
   - 'full text listed, not opened: listed as open in a university repository'
   note: null
-- rank: 15
-  id: kelly2013
-  authors: Kelly and Pruitt
-  year: 2013
-  journal: JF
-  doi: 10.1111/jofi.12060
-  openalex_id: W2741371467
-  citations: 613
-  family: predictor timing
-  public_series: Ken French book-to-market portfolios
-  rule: a forecast of the market; the trade is this project's translation
+- rank: 10
+  id: bouman2002
+  authors: Bouman and Jacobsen
+  year: 2002
+  journal: AER
+  doi: 10.1257/000282802762024683
+  openalex_id: W3125649272
+  citations: 590
+  family: calendar
+  public_series: Ken French country files, or Ken French monthly market factor and T-bill rate
+  needs_full_daily_stock_file: 'no'
+  rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
-  note: null
-- rank: 16
+  - 'full text listed, not opened: listed on SSRN'
+  note: the paper's index provider has not been checked
+- rank: 11
+  id: savor2013
+  authors: Savor and Wilson
+  year: 2013
+  journal: JFQA
+  doi: 10.1017/s002210901300015x
+  openalex_id: W3125428948
+  citations: 520
+  family: announcement
+  public_series: Ken French daily market factor and T-bill rate; Federal Reserve meeting dates; Bureau of Labor Statistics release dates
+  needs_full_daily_stock_file: 'no'
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: listed as open on SSRN'
+  note: release dates back to 1958 have not been checked
+- rank: 12
+  id: asness2012
+  authors: Asness, Frazzini, and Pedersen
+  year: 2012
+  journal: FAJ
+  doi: 10.2469/faj.v68.n1.1
+  openalex_id: W2142272528
+  citations: 386
+  family: risk-managed
+  public_series: Ken French monthly market factor and T-bill rate; long government bond return in Goyal's file
+  needs_full_daily_stock_file: 'no'
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: the bond series has another maturity than the paper's, which changes the weights
+- rank: 13
   id: yuan2006
   authors: Yuan, Zheng, and Zhu
   year: 2006
@@ -255,10 +247,59 @@ reserves:
   citations: 366
   family: calendar
   public_series: Ken French Developed daily factors (from July 1990); computed moon phases
+  needs_full_daily_stock_file: 'no'
   rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
   note: the daily global file misses the first 17 years of the paper's sample
+- rank: 14
+  id: faber2007
+  authors: Faber
+  year: 2007
+  journal: JWM
+  doi: 10.3905/jwm.2007.674809
+  openalex_id: W4214932556
+  citations: 242
+  family: trend
+  public_series: Ken French monthly market factor and T-bill rate
+  needs_full_daily_stock_file: 'no'
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: listed on SSRN'
+  note: only the US stock leg can be rebuilt; the five-asset portfolio needs licensed indexes
+- rank: 15
+  id: balvers2006
+  authors: Balvers and Wu
+  year: 2006
+  journal: JEmpFin
+  doi: 10.1016/j.jempfin.2005.05.001
+  openalex_id: W2036764622
+  citations: 205
+  family: portfolio momentum
+  public_series: Ken French country files (from 1975)
+  needs_full_daily_stock_file: 'no'
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: only a possible earlier version was found'
+  note: the paper's sample period is not confirmed; the country files miss its early years
+reserves:
+- rank: 16
+  id: kelly2013
+  authors: Kelly and Pruitt
+  year: 2013
+  journal: JF
+  doi: 10.1111/jofi.12060
+  openalex_id: W2741371467
+  citations: 613
+  family: predictor timing
+  public_series: Ken French book-to-market portfolios
+  needs_full_daily_stock_file: 'no'
+  rule: a forecast of the market; the trade is this project's translation
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: null
 - rank: 17
   id: mcconnell2008
   authors: McConnell and Xu
@@ -269,6 +310,7 @@ reserves:
   citations: 181
   family: calendar
   public_series: Ken French daily market factor and T-bill rate
+  needs_full_daily_stock_file: 'no'
   rule: reports an effect; the T-bill leg is this project's translation
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
@@ -285,6 +327,7 @@ reserves:
   citations: 126
   family: calendar
   public_series: Ken French monthly market factor and T-bill rate
+  needs_full_daily_stock_file: 'no'
   rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'

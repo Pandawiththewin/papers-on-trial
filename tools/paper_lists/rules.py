@@ -34,6 +34,8 @@ def main_signal(signals: dict[str, dict], reading: dict | None) -> dict:
     unknown = [a for step in steps for a in step if a not in signals]
     if unknown:
         raise ValueError(f"the reading names signals the paper does not have: {unknown}")
+    if not steps:  # the abstract names no signal of this paper: all usable ones are tied
+        return {"status": "chosen", "signal": usable[0], "rule": "none named, tie broken alphabetically", "look": True}
     for place, step in enumerate(steps):
         fit = [a for a in step if a in usable]
         if fit:
@@ -77,6 +79,15 @@ def capped_split(ranked: list[dict], places: int = MARKET_PLACES, cap: int = FAM
         else:
             reserves.append(paper)
     return listed, reserves
+
+
+def raised_cap_split(ranked: list[dict], places: int = MARKET_PLACES, cap: int = FAMILY_CAP) -> tuple[list[dict], list[dict], int]:
+    """Amendment awaiting the owner's confirmation: while places stay empty and reserves remain, raise the cap by one for all families and start again."""
+    listed, reserves = capped_split(ranked, places, cap)
+    while len(listed) < places and reserves:
+        cap += 1
+        listed, reserves = capped_split(ranked, places, cap)
+    return listed, reserves, cap
 
 
 def market_screen(paper: dict) -> str:

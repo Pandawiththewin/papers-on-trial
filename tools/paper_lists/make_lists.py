@@ -59,8 +59,12 @@ def write_yaml(path: Path, comment: str, content: dict) -> None:
 # ---------- inputs
 
 
-def stock_candidates(signal_doc: Path, predictor_needs: Path) -> dict[str, dict]:
-    """The papers behind OSAP's predictors, each with its signals, what they need and how OSAP grades them."""
+def stock_candidates(signal_doc: Path, predictor_needs: Path, folder: Path = LISTS) -> dict[str, dict]:
+    """The papers behind OSAP's predictors, each with its signals, what they need and how OSAP grades them.
+
+    Signals in unusable_data.csv need data the project may not use, so they do not count as rebuildable.
+    """
+    unusable = {row["acronym"] for row in read_table(folder / "unusable_data.csv")}
     needs = {row["Acronym"]: row for row in read_columns(predictor_needs, ["Acronym", "needs_daily_crsp", "needs_quarterly_compustat", "needs_annual_compustat", "needs_other_available", "rebuildable"])}
     papers: dict[str, dict] = {}
     for row in read_columns(signal_doc, ["Acronym", "Cat.Signal", "Authors", "Year", "Journal", "Signal Rep Quality"]):
@@ -71,7 +75,7 @@ def stock_candidates(signal_doc: Path, predictor_needs: Path) -> dict[str, dict]
         need = needs[row["Acronym"]]
         kinds = [("annual accounts", "needs_annual_compustat"), ("quarterly accounts", "needs_quarterly_compustat"), ("daily data", "needs_daily_crsp")]
         paper["signals"][row["Acronym"]] = {
-            "rebuildable": need["rebuildable"],
+            "rebuildable": "no" if row["Acronym"] in unusable else need["rebuildable"],
             "grade": row["Signal Rep Quality"],
             "needs": [label for label, column in kinds if need[column] == "yes"],
             "other": need["needs_other_available"],
@@ -136,7 +140,7 @@ def match_all(wanted: list[dict], works: dict[str, list[dict]], chosen: dict[str
 def refresh(signal_doc: Path, predictor_needs: Path, raw: Path, folder: Path = LISTS) -> None:
     raw = outside(raw)
     today = raw.name
-    wanted = [{"list": "stock", "paper": p["paper"], "authors": p["authors"], "year": p["year"], "journal": p["journal"]} for p in stock_candidates(signal_doc, predictor_needs).values()]
+    wanted = [{"list": "stock", "paper": p["paper"], "authors": p["authors"], "year": p["year"], "journal": p["journal"]} for p in stock_candidates(signal_doc, predictor_needs, folder).values()]
     wanted += [{"list": "market", **{k: row[k] for k in ("paper", "authors", "year", "journal", "title")}} for row in market_candidates(folder)]
     years: dict[str, set[int]] = {}
     for paper in wanted:
@@ -167,7 +171,7 @@ def save_abstracts(signal_doc: Path, predictor_needs: Path, raw: Path, folder: P
     """One text file with the abstract of every paper that has two or more usable signals. Crossref is asked where OpenAlex has none."""
     raw = outside(raw)
     pull = {row["paper"]: row for row in read_table(folder / "openalex_pull.csv") if row["list"] == "stock"}
-    papers = [p for p in merge_same_work(stock_candidates(signal_doc, predictor_needs), pull).values() if p["paper"] in pull]
+    papers = [p for p in merge_same_work(stock_candidates(signal_doc, predictor_needs, folder), pull).values() if p["paper"] in pull]
     several = [p for p in papers if rules.main_signal(p["signals"], None)["status"] == "pending"]
     texts = openalex.abstracts([pull[p["paper"]]["openalex_id"] for p in several], raw)
     parts = []
@@ -201,11 +205,22 @@ def merge_same_work(papers: dict[str, dict], pull: dict[str, dict]) -> dict[str,
     return {paper["paper"]: paper for paper in merged.values()}
 
 
-def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[str, dict], notes: dict[str, str], ids: dict[str, str], by_hand: dict[str, dict], places: int = rules.STOCK_PLACES) -> tuple[dict, list[dict]]:
+def data_needs(paper: dict, choice: dict) -> tuple[list[str] | str, str]:
+    """What the main signal needs, and whether that includes the full daily stock file.
+
+    While the signal is pending, an answer is given only if it is the same for every usable signal.
+    """
+    usable = [choice["signal"]] if choice["signal"] else [a for a, s in paper["signals"].items() if s["rebuildable"] == "yes" and s["grade"] in rules.GOOD_GRADES]
+    needs = [paper["signals"][a]["needs"] for a in usable]
+    daily = {"yes" if "daily data" in n else "no" for n in needs}
+    return (needs[0] or ["none of these"]) if all(n == needs[0] for n in needs) else "pending", daily.pop() if len(daily) == 1 else "pending"
+
+
+def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[str, dict], notes: dict[str, dict], ids: dict[str, str], by_hand: dict[str, dict], places: int = rules.STOCK_PLACES) -> tuple[dict, list[dict]]:
     """The stock list, and the table of main-signal decisions."""
     entries = len(papers)
     papers = merge_same_work(papers, pull)
-    decisions, pool, left_out, not_ranked = [], [], [], []
+    decisions, pool, left_out, unmatched = [], [], [], 0
     for paper in papers.values():
         reading = readings.get(paper["paper"])
         choice = rules.main_signal(paper["signals"], reading)
@@ -215,6 +230,7 @@ def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[s
             "usable": " ".join(rules.alphabetical(a for a, s in paper["signals"].items() if s["rebuildable"] == "yes" and s["grade"] in rules.GOOD_GRADES)),
             "chosen": choice["signal"] or choice["status"], "rule": choice["rule"], "abstract_needed": "yes" if read else "no",
             "certainty": "pending" if choice["status"] == "pending" else "needs a human look" if choice["look"] else "clear",
+            "source": reading["source"] if read and reading else "", "read_on": reading["read_on"] if read and reading else "",
             "evidence": reading["evidence"] if read and reading else "",
         })
         if choice["status"] == "none":
@@ -227,7 +243,8 @@ def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[s
         elif choice["look"]:
             flags.append("main signal needs a human look")
         if work is None:
-            not_ranked.append({"paper": paper["paper"], "main_signal": choice["signal"] or "pending", "reason": "no certain match in OpenAlex or Crossref"})
+            unmatched += 1
+            left_out.append({"paper": paper["paper"], "reason": "no certain record in OpenAlex or Crossref, so it cannot be ranked", "main_signal": choice["signal"] or "pending"})
             continue
         if not rules.in_time(paper["year"], int(work["openalex_year"])):
             left_out.append({"paper": paper["paper"], "reason": f"published after {rules.LAST_YEAR} (OSAP {paper['year']}, OpenAlex {work['openalex_year']})"})
@@ -235,15 +252,17 @@ def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[s
         if work["match"] == "by hand":
             flags.append("match made by hand")
         signal = paper["signals"].get(choice["signal"])
+        needs, daily = data_needs(paper, choice)
+        note = notes.get(choice["signal"], {"kind": "", "note": ""})
         pool.append({
             "paper": paper["paper"], "year": paper["year"], "citations": int(work["citations"]), "count_source": work["count_source"],
             "row": {
                 "id": ids[paper["paper"]], "authors": by_hand.get(paper["paper"], {}).get("authors_corrected") or paper["authors"], "year": paper["year"],
                 "journal": paper["journal"], "doi": work["doi"] or None, "openalex_id": work["openalex_id"], "citations": int(work["citations"]),
                 "main_signal": choice["signal"] or "pending",
-                "needs": "pending" if signal is None else signal["needs"] or ["none of these"],
+                "needs": needs, "needs_full_daily_stock_file": daily,
                 "other_inputs": (signal["other"] or None) if signal else None,
-                "flags": flags, "note": notes.get(choice["signal"]),
+                "flags": flags, "data_warning": note["note"] if note["kind"] == "warning" else None, "data_note": note["note"] if note["kind"] == "note" else None,
             },
         })
     ranked = [{"rank": n, **p["row"]} for n, p in enumerate(rules.rank(pool), 1)]
@@ -251,12 +270,14 @@ def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[s
     after_rule = sum(d["chosen"] != "none" for d in decisions)
     counts = {
         "osap_entries": entries, "papers": len(papers), "papers_matched": sum(p in pull for p in papers), "in_pool_after_main_signal_rule": after_rule,
-        "without_a_certain_match": len(not_ranked), "left_after_the_year_rule": len(ranked), "listed": len(listed), "reserves": len(reserves),
+        "without_a_certain_match": unmatched, "left_after_the_year_rule": len(ranked), "listed": len(listed), "reserves": len(reserves),
         "flagged_papers_in_list": sum(bool(p["flags"]) for p in listed), "flagged_papers_in_first_ten_reserves": sum(bool(p["flags"]) for p in reserves[:10]),
+        "needs_in_list": {k: sum(k in p["needs"] for p in listed) for k in ("annual accounts", "quarterly accounts", "daily data", "none of these", "pending")},
+        "full_daily_stock_file_in_list": dict(sorted(Counter(p["needs_full_daily_stock_file"] for p in listed).items())),
         "flags_in_list": dict(sorted(Counter(f for p in listed for f in p["flags"]).items())),
         "flags_in_first_ten_reserves": dict(sorted(Counter(f for p in reserves[:10] for f in p["flags"]).items())),
     }
-    return {"counts": counts, "papers": listed, "reserves": reserves, "not_ranked": not_ranked, "left_out": left_out}, sorted(decisions, key=lambda d: d["paper"])
+    return {"counts": counts, "papers": listed, "reserves": reserves, "left_out": left_out}, sorted(decisions, key=lambda d: d["paper"])
 
 
 def build_market(rows: list[dict], pull: dict[str, dict], stock_work_ids: dict[str, str], ids: dict[str, str], places: int = rules.MARKET_PLACES) -> dict:
@@ -283,22 +304,29 @@ def build_market(rows: list[dict], pull: dict[str, dict], stock_work_ids: dict[s
             "paper": row["paper"], "year": row["year"], "citations": int(work["citations"]), "count_source": work["count_source"], "family": row["family"],
             "row": {
                 "id": ids[row["paper"]], "authors": row["authors"], "year": row["year"], "journal": row["journal"], "doi": work["doi"] or None,
-                "openalex_id": work["openalex_id"], "citations": int(work["citations"]), "family": row["family"], "public_series": row["series"],
+                "openalex_id": work["openalex_id"], "citations": int(work["citations"]), "family": row["family"], "public_series": row["series"], "needs_full_daily_stock_file": "no",
                 "rule": row["rule_note"] or None, "flags": flags, "note": row["notes"] or None,
             },
         })
-    listed, reserves = rules.capped_split(rules.rank(pool), places)
+    ranked = rules.rank(pool)
+    plain, plain_reserves = rules.capped_split(ranked, places)
+    listed, reserves, cap = rules.raised_cap_split(ranked, places)
     counts = {
         "candidates": len(rows), "after_the_screens": len(pool), "listed": len(listed), "empty_places": places - len(listed), "reserves": len(reserves),
         "listed_by_family": {f: sum(p["family"] == f for p in listed) for f in rules.FAMILIES},
         "passing_by_family": {f: sum(p["family"] == f for p in pool) for f in rules.FAMILIES},
     }
     numbered = [[{"rank": n, **p["row"]} for n, p in enumerate(part, start)] for part, start in ((listed, 1), (reserves, len(listed) + 1))]
-    return {"counts": counts, "papers": numbered[0], "reserves": numbered[1], "left_out": left_out}
+    amendment = {
+        "status": "awaiting the owner's confirmation", "rule": "while fewer papers than places are listed, the family cap rises by one for all families and the ranking is applied again",
+        "cap_in_the_design": rules.FAMILY_CAP, "cap_used": cap,
+        "list_without_the_amendment": [p["row"]["id"] for p in plain], "reserves_without_the_amendment": [p["row"]["id"] for p in plain_reserves],
+    }
+    return {"amendment": amendment, "counts": counts, "papers": numbered[0], "reserves": numbered[1], "left_out": left_out}
 
 
 def build(signal_doc: Path, predictor_needs: Path, folder: Path = LISTS) -> tuple[dict, dict]:
-    papers, rows, by_hand = stock_candidates(signal_doc, predictor_needs), market_candidates(folder), hand_matches(folder)
+    papers, rows, by_hand = stock_candidates(signal_doc, predictor_needs, folder), market_candidates(folder), hand_matches(folder)
     saved = read_table(folder / "openalex_pull.csv")
     pulls = {kind: {row["paper"]: row for row in saved if row["list"] == kind} for kind in ("stock", "market")}
     works = {row["openalex_id"]: row for row in reversed(saved)}
@@ -314,7 +342,7 @@ def build(signal_doc: Path, predictor_needs: Path, folder: Path = LISTS) -> tupl
     ids = {k: {p["paper"]: by_work[(pulls[k].get(p["paper"]) or {"openalex_id": p["paper"]})["openalex_id"]] for p in group} for k, group in (("stock", papers.values()), ("market", rows))}
 
     readings = {row["paper"]: row for row in read_table(folder / "abstract_readings.csv")}
-    notes = {row["acronym"]: row["note"] for row in read_table(folder / "signal_notes.csv")}
+    notes = {row["acronym"]: row for row in read_table(folder / "signal_notes.csv")}
     stock, decisions = build_stock(papers, pulls["stock"], readings, notes, ids["stock"], by_hand)
     in_stock = {p["openalex_id"]: p["id"] for p in stock["papers"] + stock["reserves"]}
     market = build_market(rows, pulls["market"], in_stock, ids["market"])
@@ -325,7 +353,7 @@ def build(signal_doc: Path, predictor_needs: Path, folder: Path = LISTS) -> tupl
     comment = "Written by tools/paper_lists/make_lists.py from written rules (design, section 4). Do not edit by hand: change an input and run it again.\nStatus: draft, for review. Nothing here is frozen."
     write_yaml(folder / "stock_papers.yaml", "The stock-picking papers.\n" + comment, stock)
     write_yaml(folder / "market_papers.yaml", "The whole-market papers.\n" + comment, market)
-    write_table(folder / "main_signals.csv", ["paper", "considered", "usable", "chosen", "rule", "abstract_needed", "certainty", "evidence"], decisions)
+    write_table(folder / "main_signals.csv", ["paper", "considered", "usable", "chosen", "rule", "abstract_needed", "certainty", "source", "read_on", "evidence"], decisions)
     return stock, market
 
 

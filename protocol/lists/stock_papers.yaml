@@ -13,11 +13,20 @@ counts:
   left_after_the_year_rule: 102
   listed: 85
   reserves: 17
-  flagged_papers_in_list: 17
+  flagged_papers_in_list: 16
   flagged_papers_in_first_ten_reserves: 2
+  needs_in_list:
+    annual accounts: 46
+    quarterly accounts: 6
+    daily data: 11
+    none of these: 23
+    pending: 1
+  full_daily_stock_file_in_list:
+    'no': 74
+    'yes': 11
   flags_in_list:
     main signal needs a human look: 3
-    'main signal pending: no abstract': 7
+    'main signal pending: no abstract': 6
     match made by hand: 7
   flags_in_first_ten_reserves:
     match made by hand: 2
@@ -33,9 +42,11 @@ papers:
   main_signal: BMdec
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 2
   id: fama1973
   authors: Fama and MacBeth
@@ -47,9 +58,11 @@ papers:
   main_signal: Beta
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: Fama-French monthly factors; CRSP equal-weighted index (recompute from CRSP stock file)
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 3
   id: jegadeesh1993
   authors: Jegadeesh and Titman
@@ -61,10 +74,12 @@ papers:
   main_signal: Mom12m
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - main signal needs a human look
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 4
   id: amihud2002
   authors: Amihud
@@ -76,9 +91,11 @@ papers:
   main_signal: Illiquidity
   needs:
   - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 5
   id: debondt1985
   authors: De Bondt and Thaler
@@ -90,9 +107,11 @@ papers:
   main_signal: LRreversal
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 6
   id: banz1981
   authors: Banz
@@ -104,9 +123,11 @@ papers:
   main_signal: Size
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 7
   id: amihud1986
   authors: Amihud and Mendelson
@@ -118,9 +139,11 @@ papers:
   main_signal: BidAskSpread
   needs:
   - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: null
   flags: []
-  note: OSAP estimates the spread from daily high and low prices; the paper used printed quotes
+  data_warning: OSAP estimates the spread from daily high and low prices; the paper used printed quotes
+  data_note: null
 - rank: 8
   id: lakonishok1994
   authors: Lakonishok, Shleifer, Vishny
@@ -132,10 +155,12 @@ papers:
   main_signal: CF
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - main signal needs a human look
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 9
   id: pastor2003
   authors: Pastor and Stambaugh
@@ -147,9 +172,11 @@ papers:
   main_signal: BetaLiquidityPS
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: Fama-French monthly factors; Pastor-Stambaugh liquidity factor (public txt)
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 10
   id: sloan1996
   authors: Sloan
@@ -161,9 +188,11 @@ papers:
   main_signal: Accruals
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 11
   id: ang2006b
   authors: Ang et al.
@@ -172,12 +201,14 @@ papers:
   doi: 10.1111/j.1540-6261.2006.00836.x
   openalex_id: W2113208252
   citations: 5110
-  main_signal: betaVIX
+  main_signal: IdioVol3F
   needs:
   - daily data
-  other_inputs: FRED VIXCLS+VXOCLS; Fama-French daily factors
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: Fama-French daily factors
   flags: []
-  note: needs the VIX and the old VXO index; the prepared inputs take them from FRED, which the design avoids, and Cboe's own terms are restrictive
+  data_warning: null
+  data_note: null
 - rank: 12
   id: ritter1991
   authors: Ritter
@@ -189,9 +220,11 @@ papers:
   main_signal: IndIPO
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: Ritter IPO dates (public xlsx)
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 13
   id: basu1977
   authors: Basu
@@ -203,9 +236,11 @@ papers:
   main_signal: EP
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 14
   id: hong2009
   authors: Hong and Kacperczyk
@@ -217,9 +252,11 @@ papers:
   main_signal: sinAlgo
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: Compustat segments
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 15
   id: jegadeesh1990
   authors: Jegadeesh
@@ -231,10 +268,12 @@ papers:
   main_signal: STreversal
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 16
   id: harvey2000
   authors: Harvey and Siddique
@@ -246,9 +285,11 @@ papers:
   main_signal: Coskewness
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: Fama-French monthly factors
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 17
   id: novymarx2013
   authors: Novy-Marx
@@ -260,10 +301,12 @@ papers:
   main_signal: GP
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 18
   id: chan1996
   authors: Chan, Jegadeesh and Lakonishok
@@ -276,9 +319,11 @@ papers:
   needs:
   - quarterly accounts
   - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: Fama-French daily factors
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 19
   id: chan2001
   authors: Chan, Lakonishok and Sougiannis
@@ -290,9 +335,11 @@ papers:
   main_signal: RD
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 20
   id: moskowitz1999
   authors: Moskowitz and Grinblatt
@@ -304,10 +351,12 @@ papers:
   main_signal: IndMom
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 21
   id: zhang2006
   authors: Zhang
@@ -319,10 +368,12 @@ papers:
   main_signal: FirmAgeMom
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 22
   id: bhandari1988
   authors: Bhandari
@@ -334,9 +385,11 @@ papers:
   main_signal: Leverage
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 23
   id: bali2011
   authors: Bali, Cakici, and Whitelaw
@@ -348,9 +401,11 @@ papers:
   main_signal: MaxRet
   needs:
   - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 24
   id: titman2004
   authors: Titman, Wei and Xie
@@ -362,9 +417,11 @@ papers:
   main_signal: Investment
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 25
   id: lee2000
   authors: Lee and Swaminathan
@@ -376,9 +433,11 @@ papers:
   main_signal: MomVol
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: OSAP uses monthly volume; the paper used daily volume
+  data_warning: OSAP uses monthly volume; the paper used daily volume
+  data_note: null
 - rank: 26
   id: cooper2008
   authors: Cooper, Gulen and Schill
@@ -390,9 +449,11 @@ papers:
   main_signal: AssetGrowth
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 27
   id: richardson2005
   authors: Richardson et al.
@@ -402,11 +463,14 @@ papers:
   openalex_id: W2084956342
   citations: 1771
   main_signal: pending
-  needs: pending
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - 'main signal pending: no abstract'
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 28
   id: piotroski2000
   authors: Piotroski
@@ -418,9 +482,11 @@ papers:
   main_signal: PS
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 29
   id: litzenberger1979
   authors: Litzenberger and Ramaswamy
@@ -432,9 +498,11 @@ papers:
   main_signal: DivYieldST
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: CRSP distributions
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 30
   id: brennan1998
   authors: Brennan, Chordia, Subra
@@ -446,9 +514,11 @@ papers:
   main_signal: DolVol
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 31
   id: datar1998
   authors: Datar, Naik and Radcliffe
@@ -460,9 +530,11 @@ papers:
   main_signal: ShareVol
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 32
   id: cohen2008
   authors: Cohen and Frazzini
@@ -474,9 +546,11 @@ papers:
   main_signal: CustomerMomentum
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: Compustat customer segments
   flags: []
-  note: 'conditional: the Compustat customer file still has to be confirmed in the subscription'
+  data_warning: 'conditional: the Compustat customer file still has to be confirmed in the subscription'
+  data_note: null
 - rank: 33
   id: ang2006a
   authors: Ang, Chen and Xing
@@ -488,9 +562,11 @@ papers:
   main_signal: CoskewACX
   needs:
   - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: Fama-French daily factors
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 34
   id: haugen1996
   authors: Haugen and Baker
@@ -501,10 +577,12 @@ papers:
   citations: 1348
   main_signal: pending
   needs: pending
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - 'main signal pending: no abstract'
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 35
   id: xie2001
   authors: Xie
@@ -516,9 +594,11 @@ papers:
   main_signal: AbnormalAccruals
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 36
   id: michaely1995
   authors: Michaely, Thaler and Womack
@@ -530,9 +610,11 @@ papers:
   main_signal: DivInit
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: CRSP distributions
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 37
   id: fama2006
   authors: Fama and French
@@ -544,10 +626,12 @@ papers:
   main_signal: OperProf
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 38
   id: hou2005
   authors: Hou and Moskowitz
@@ -559,9 +643,11 @@ papers:
   main_signal: PriceDelayRsq
   needs:
   - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: Fama-French daily factors
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 39
   id: dichev1998
   authors: Dichev
@@ -573,9 +659,11 @@ papers:
   main_signal: OScore
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: FRED GNP deflator
   flags: []
-  note: the GNP deflator has to come from its issuer (BEA); the design avoids FRED
+  data_warning: null
+  data_note: uses the GNP deflator, taken from the agency that publishes it (BEA)
 - rank: 40
   id: daniel2006
   authors: Daniel and Titman
@@ -587,9 +675,11 @@ papers:
   main_signal: IntanBM
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 41
   id: eisfeldt2013
   authors: Eisfeldt and Papanikolaou
@@ -601,9 +691,11 @@ papers:
   main_signal: OrgCap
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: FRED GNP deflator
   flags: []
-  note: the GNP deflator has to come from its issuer (BEA); the design avoids FRED
+  data_warning: null
+  data_note: uses the GNP deflator, taken from the agency that publishes it (BEA)
 - rank: 42
   id: liu2006
   authors: Liu
@@ -613,11 +705,14 @@ papers:
   openalex_id: W2025710885
   citations: 1121
   main_signal: pending
-  needs: pending
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: null
   flags:
   - 'main signal pending: no abstract'
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 43
   id: foster1984
   authors: Foster, Olsen and Shevlin
@@ -629,9 +724,11 @@ papers:
   main_signal: EarningsSurprise
   needs:
   - quarterly accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 44
   id: eberhart2004
   authors: Eberhart, Maxwell and Siddique
@@ -643,9 +740,11 @@ papers:
   main_signal: SurpriseRD
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 45
   id: chordia2001
   authors: Chordia, Subra, Anshuman
@@ -655,11 +754,14 @@ papers:
   openalex_id: W2019810426
   citations: 1050
   main_signal: pending
-  needs: pending
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - 'main signal pending: no abstract'
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 46
   id: hou2006
   authors: Hou and Robinson
@@ -671,9 +773,11 @@ papers:
   main_signal: Herf
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 47
   id: george2004
   authors: George and Hwang
@@ -685,9 +789,11 @@ papers:
   main_signal: High52
   needs:
   - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 48
   id: kelly2014
   authors: Kelly and Jiang
@@ -699,9 +805,11 @@ papers:
   main_signal: BetaTailRisk
   needs:
   - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 49
   id: fairfield2003
   authors: Fairfield, Whisenant and Yohn
@@ -713,9 +821,11 @@ papers:
   main_signal: GrLTNOA
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 50
   id: hirshleifer2004
   authors: Hirshleifer, Hou, Teoh, Zhang
@@ -724,12 +834,14 @@ papers:
   doi: 10.1016/j.jacceco.2004.10.002
   openalex_id: W3123284902
   citations: 880
-  main_signal: pending
-  needs: pending
+  main_signal: NOA
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
-  flags:
-  - 'main signal pending: no abstract'
-  note: null
+  flags: []
+  data_warning: null
+  data_note: null
 - rank: 51
   id: soliman2008
   authors: Soliman
@@ -741,9 +853,11 @@ papers:
   main_signal: ChAssetTurnover
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 52
   id: abarbanell1998
   authors: Abarbanell and Bushee
@@ -755,9 +869,11 @@ papers:
   main_signal: GrSaleToGrInv
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 53
   id: hou2007
   authors: Hou
@@ -769,9 +885,11 @@ papers:
   main_signal: IndRetBig
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 54
   id: pontiff2008
   authors: Pontiff and Woodgate
@@ -783,9 +901,11 @@ papers:
   main_signal: ShareIss1Y
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 55
   id: boudoukh2007
   authors: Boudoukh et al.
@@ -797,9 +917,11 @@ papers:
   main_signal: PayoutYield
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 56
   id: menzly2010
   authors: Menzly and Ozbas
@@ -811,9 +933,11 @@ papers:
   main_signal: iomom_supp
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: BEA input-output tables (public)
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 57
   id: bradshaw2006
   authors: Bradshaw, Richardson, Sloan
@@ -823,11 +947,14 @@ papers:
   openalex_id: W1995172097
   citations: 632
   main_signal: pending
-  needs: pending
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - 'main signal pending: no abstract'
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 58
   id: lev2004
   authors: Lev and Nissim
@@ -839,9 +966,11 @@ papers:
   main_signal: Tax
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 59
   id: novymarx2012
   authors: Novy-Marx
@@ -853,10 +982,12 @@ papers:
   main_signal: IntMom
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 60
   id: li2011
   authors: Li
@@ -868,9 +999,11 @@ papers:
   main_signal: RDcap
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 61
   id: thomas2002
   authors: Thomas and Zhang
@@ -882,9 +1015,11 @@ papers:
   main_signal: ChInv
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 62
   id: ali2003
   authors: Ali, Hwang, and Trombley
@@ -896,9 +1031,11 @@ papers:
   main_signal: IdioVolAHT
   needs:
   - daily data
+  needs_full_daily_stock_file: 'yes'
   other_inputs: Fama-French daily factors
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 63
   id: lou2014
   authors: Lou
@@ -910,9 +1047,11 @@ papers:
   main_signal: GrAdExp
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 64
   id: lyandres2008
   authors: Lyandres, Sun and Zhang
@@ -924,9 +1063,11 @@ papers:
   main_signal: InvestPPEInv
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 65
   id: cohen2012
   authors: Cohen and Lou
@@ -938,9 +1079,11 @@ papers:
   main_signal: retConglomerate
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: Compustat segments
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 66
   id: mohanram2005
   authors: Mohanram
@@ -953,9 +1096,11 @@ papers:
   needs:
   - annual accounts
   - quarterly accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 67
   id: desai2004
   authors: Desai, Rajgopal, Venkatachalam
@@ -967,9 +1112,11 @@ papers:
   main_signal: cfp
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 68
   id: spiess1999
   authors: Spiess and Affleck-Graves
@@ -981,9 +1128,11 @@ papers:
   main_signal: DebtIssuance
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 69
   id: penman2007
   authors: Penman, Richardson and Tuna
@@ -995,10 +1144,12 @@ papers:
   main_signal: EBM
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - main signal needs a human look
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 70
   id: cohen2013
   authors: Cohen, Diether and Malloy
@@ -1010,9 +1161,11 @@ papers:
   main_signal: RDAbility
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 71
   id: belo2014b
   authors: Belo, Lin and Bazdresch
@@ -1024,10 +1177,12 @@ papers:
   main_signal: hire
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 72
   id: novymarx2011
   authors: Novy-Marx
@@ -1039,9 +1194,11 @@ papers:
   main_signal: OPLeverage
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 73
   id: anderson2006
   authors: Anderson and Garcia-Feijoo
@@ -1053,9 +1210,11 @@ papers:
   main_signal: grcapx
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 74
   id: palazzo2012
   authors: Palazzo
@@ -1067,9 +1226,11 @@ papers:
   main_signal: Cash
   needs:
   - quarterly accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 75
   id: jegadeesh2006
   authors: Jegadeesh and Livnat
@@ -1081,9 +1242,11 @@ papers:
   main_signal: RevenueSurprise
   needs:
   - quarterly accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 76
   id: heston2008
   authors: Heston and Sadka
@@ -1093,11 +1256,14 @@ papers:
   openalex_id: W2083015905
   citations: 363
   main_signal: pending
-  needs: pending
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - 'main signal pending: no abstract'
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 77
   id: dechow2004
   authors: Dechow, Sloan and Soliman
@@ -1109,9 +1275,11 @@ papers:
   main_signal: EquityDuration
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 78
   id: barbee1996
   authors: Barbee, Mukherji and Raines
@@ -1123,9 +1291,11 @@ papers:
   main_signal: SP
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 79
   id: blitz2011
   authors: Blitz, Huij and Martens
@@ -1137,9 +1307,11 @@ papers:
   main_signal: ResidualMomentum
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: Fama-French monthly factors
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 80
   id: dharan1995
   authors: Dharan and Ikenberry
@@ -1151,9 +1323,11 @@ papers:
   main_signal: ExchSwitch
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 81
   id: balakrishnan2010
   authors: Balakrishnan, Bartov and Faurel
@@ -1165,9 +1339,11 @@ papers:
   main_signal: roaq
   needs:
   - quarterly accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 82
   id: franzoni2006
   authors: Franzoni and Marin
@@ -1179,9 +1355,11 @@ papers:
   main_signal: FR
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: Compustat pensions
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 83
   id: belo2014a
   authors: Belo, Lin and Vitorino
@@ -1193,9 +1371,11 @@ papers:
   main_signal: BrandInvest
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 84
   id: rajgopal2003
   authors: Rajgopal, Shevlin, Venkatachalam
@@ -1207,9 +1387,11 @@ papers:
   main_signal: OrderBacklog
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 85
   id: loughran2011
   authors: Loughran and Wellman
@@ -1221,9 +1403,11 @@ papers:
   main_signal: EntMult
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 reserves:
 - rank: 86
   id: guo2006
@@ -1236,10 +1420,12 @@ reserves:
   main_signal: RDIPO
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: Ritter IPO dates (public xlsx)
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 87
   id: tuzel2010
   authors: Tuzel
@@ -1251,9 +1437,11 @@ reserves:
   main_signal: realestate
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 88
   id: hahn2009
   authors: Hahn and Lee
@@ -1265,9 +1453,11 @@ reserves:
   main_signal: tang
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 89
   id: hafzalla2011
   authors: Hafzalla, Lundholm, Van Winkle
@@ -1279,9 +1469,11 @@ reserves:
   main_signal: PctAcc
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 90
   id: belo2012
   authors: Belo and Lin
@@ -1293,9 +1485,11 @@ reserves:
   main_signal: InvGrowth
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: FRED GNP deflator
   flags: []
-  note: the GNP deflator has to come from its issuer (BEA); the design avoids FRED
+  data_warning: null
+  data_note: uses the GNP deflator, taken from the agency that publishes it (BEA)
 - rank: 91
   id: blume1973
   authors: Blume and Husic
@@ -1307,9 +1501,11 @@ reserves:
   main_signal: Price
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 92
   id: thomas2011
   authors: Thomas and Zhang
@@ -1322,9 +1518,11 @@ reserves:
   needs:
   - annual accounts
   - quarterly accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 93
   id: hartzmark2013
   authors: Hartzmark and Solomon
@@ -1336,10 +1534,12 @@ reserves:
   main_signal: DivSeason
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: CRSP distributions
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 94
   id: nguyen2009
   authors: Nguyen and Swanson
@@ -1351,9 +1551,11 @@ reserves:
   main_signal: Frontier
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 95
   id: lockwood2010
   authors: Lockwood and Prombutr
@@ -1365,9 +1567,11 @@ reserves:
   main_signal: ChEQ
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 96
   id: bartov2004
   authors: Bartov and Kim
@@ -1379,9 +1583,11 @@ reserves:
   main_signal: AccrualsBM
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 97
   id: chandrashekar2009
   authors: Chandrashekar and Rao
@@ -1393,10 +1599,12 @@ reserves:
   main_signal: CashProd
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 98
   id: landsman2011
   authors: Landsman et al.
@@ -1408,9 +1616,11 @@ reserves:
   main_signal: RDS
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: Compustat pensions
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 99
   id: prakash2013
   authors: Prakash and Sinha
@@ -1422,9 +1632,11 @@ reserves:
   main_signal: DelDRC
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 100
   id: alwathainani2009
   authors: Alwathainani
@@ -1436,9 +1648,11 @@ reserves:
   main_signal: EarningsConsistency
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags: []
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 101
   id: baik2007
   authors: Baik and Ahn
@@ -1450,10 +1664,12 @@ reserves:
   main_signal: OrderBacklogChg
   needs:
   - annual accounts
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
+  data_warning: null
+  data_note: null
 - rank: 102
   id: kot2006
   authors: Kot and Chan
@@ -1465,14 +1681,12 @@ reserves:
   main_signal: MomRev
   needs:
   - none of these
+  needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
   - match made by hand
-  note: null
-not_ranked:
-- paper: Stattman 1980
-  main_signal: BM
-  reason: no certain match in OpenAlex or Crossref
+  data_warning: null
+  data_note: null
 left_out:
 - paper: An, Ang, Bali, Cakici 2014
   reason: no signal is both rebuildable and graded good or fair
@@ -1532,6 +1746,9 @@ left_out:
   reason: no signal is both rebuildable and graded good or fair
 - paper: Scherbina 2008
   reason: no signal is both rebuildable and graded good or fair
+- paper: Stattman 1980
+  reason: no certain record in OpenAlex or Crossref, so it cannot be ranked
+  main_signal: BM
 - paper: Valta 2016
   reason: published after 2015 (OSAP 2016, OpenAlex 2016)
 - paper: Xing, Zhang and Zhao 2010

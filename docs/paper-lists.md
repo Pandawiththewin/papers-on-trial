@@ -16,17 +16,20 @@ The lists come from written rules applied to inputs. No return or t-statistic wa
 | `match_decisions.csv` | Matches a person had to settle, with the reason | by hand |
 | `abstract_readings.csv` | The order in which an abstract names the paper's signals | by hand |
 | `market_candidates.csv` | Facts about the market candidates, from the project's survey and its check | by hand |
-| `signal_notes.csv` | Warnings about the data of single signals | by hand |
+| `signal_notes.csv` | Warnings and notes about the data of single signals | by hand |
+| `unusable_data.csv` | Signals that need data the project may not use, with the reason | by hand |
 
 "By hand" here means read and written down by an AI agent during the draft, not yet checked by the owner.
 
 ## Stock papers
 
 1. **Candidates.** The papers behind OSAP's predictors: 141 entries. Two entries cite the same article in two ways, so there are 140 papers.
-2. **Matching.** All works of each journal in the needed years were taken from OpenAlex. A paper is matched when exactly one work has the same first author, the same year (within one, because OpenAlex often gives the online year) and the same journal, and the other named authors do not disagree. Where several works fit, or OSAP misspells or reorders the names, the choice is in `match_decisions.csv` and the paper carries a flag. Nothing is guessed silently.
-3. **Main signal.** A signal is usable when it can be rebuilt with the project's data and OSAP grades it good or fair. A paper with one usable signal needs no reading. For the others, the order in which the abstract names the signals was written down, and the script applies the rule: the first named usable signal, alphabetical on a tie. Signals count as tied when the same words of the abstract cover them. Where neither OpenAlex nor Crossref returns an abstract, the paper is marked `pending` and no signal is chosen.
+2. **Matching.** All works of each journal in the needed years were taken from OpenAlex. A paper is matched when exactly one work has the same first author, the same year (within one, because OpenAlex often gives the online year) and the same journal, and the other named authors do not disagree. Where several works fit, or OSAP misspells or reorders the names, the choice is in `match_decisions.csv` and the paper carries a flag. Nothing is guessed silently. A paper with no record in OpenAlex or Crossref cannot be ranked and is left out with that reason. This happened to one otherwise eligible paper, Stattman 1980 (book-to-market); the same signal family is represented in the list by Fama and French 1992.
+3. **Main signal.** A signal is usable when it can be rebuilt with the project's data and OSAP grades it good or fair. A paper with one usable signal needs no reading. For the others, the order in which the abstract names the signals was written down, and the script applies the rule: the first named usable signal, alphabetical on a tie. Signals count as tied when the same words of the abstract cover them. If an abstract names none of the paper's signals, all usable ones are tied and the paper is flagged for a human look. A signal that needs data the project may not use does not count as rebuildable; so far this is only the VIX (`unusable_data.csv`), which moves Ang et al. 2006 from aggregate to idiosyncratic volatility. Where neither OpenAlex nor Crossref returns an abstract, the public abstract pages of RePEc, the publisher, SSRN and NBER may be read. If none works, the paper is marked `pending` and no signal is chosen. `abstract_readings.csv` records the source and the date.
 4. **Year.** Published in 2015 or earlier. Where OSAP and OpenAlex disagree, the later year has to pass, because the rule exists to guarantee 120 months after publication.
 5. **Ranking.** By OpenAlex citations. On equal counts the earlier paper comes first, then the alphabet. Pending papers are ranked as if they were eligible.
+
+`needs_full_daily_stock_file` says whether the main signal needs the full daily stock file, a download that the design decides on after the pilot. For a pending paper it gives an answer only when all its usable signals agree. Market papers never need that file.
 
 ## Market papers
 
@@ -40,7 +43,24 @@ Candidates are the papers in the project's survey of whole-market strategies. A 
 
 "Listed, not opened" means a copy is listed somewhere but nobody has opened it yet.
 
-The rest are ranked by OpenAlex citations, with at most three papers per family. The cap is never broken: if too few papers pass, places stay empty. A paper that is also in the stock list or its reserves counts there.
+The rest are ranked by OpenAlex citations, with at most three papers per family. A paper that is also in the stock list or its reserves counts there.
+
+### Amendment, awaiting the owner's confirmation
+
+The design's cap of three per family leaves only 13 papers, and the owner decided on 15. The added rule: when the cap leaves fewer than 15, it rises by one for all families and the ranking is applied again, until 15 are listed or the candidates run out. Here one step, to four, is enough.
+
+| | Cap of three, as in the design | With the amendment (cap of four) |
+|---|---|---|
+| Listed | 13 | 15 |
+| Calendar | Kamstra, Kramer and Levi 2003; Ariel 1987; Bouman and Jacobsen 2002 | the same, plus Yuan, Zheng and Zhu 2006 |
+| Predictor timing | Campbell and Thompson 2008; Rapach, Strauss and Zhou 2010; Hong, Torous and Valkanov 2007 | the same, plus Driesprong, Jacobsen and Maat 2008 |
+| Announcement | Lucca and Moench 2015; Savor and Wilson 2013 | the same |
+| Trend | Neely et al. 2014; Faber 2007 | the same |
+| Risk-managed | Barroso and Santa-Clara 2015; Asness, Frazzini and Pedersen 2012 | the same |
+| Portfolio momentum | Balvers and Wu 2006 | the same |
+| Reserves, in order | Driesprong et al. 2008; Kelly and Pruitt 2013; Yuan et al. 2006; McConnell and Xu 2008; Cooper et al. 2006 | Kelly and Pruitt 2013; McConnell and Xu 2008; Cooper et al. 2006 |
+
+`market_papers.yaml` also holds both versions.
 
 ## Running it again
 

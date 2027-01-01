@@ -72,6 +72,11 @@ def test_a_reading_may_not_name_an_unknown_signal():
         rules.main_signal({"A": signal(), "B": signal()}, reading("C > A"))
 
 
+def test_an_abstract_that_names_no_signal_ties_all_usable_ones():
+    choice = rules.main_signal({"A": signal(rebuildable="no"), "C": signal(), "B": signal()}, reading(""))
+    assert (choice["signal"], choice["rule"], choice["look"]) == ("B", "none named, tie broken alphabetically", True)
+
+
 # ---------- ranking, the year rule, the family cap
 
 
@@ -108,6 +113,32 @@ def test_the_family_cap_and_empty_places():
     assert [p["paper"] for p in reserves] == ["t3", "t4"]
     with pytest.raises(ValueError, match="unknown family"):
         rules.capped_split([paper("x", 1, family="other")])
+
+
+def test_the_cap_rises_for_all_families_until_the_places_are_full():
+    ranked = rules.rank([paper(f"t{n}", 100 - n) for n in range(6)] + [paper(f"c{n}", 50 - n, family="calendar") for n in range(4)])
+    listed, reserves, cap = rules.raised_cap_split(ranked, places=8)
+    assert cap == 4
+    assert [p["paper"] for p in listed] == ["t0", "t1", "t2", "t3", "c0", "c1", "c2", "c3"]
+    assert [p["paper"] for p in reserves] == ["t4", "t5"]
+
+
+def test_the_cap_stays_when_the_places_fill_and_stops_when_candidates_run_out():
+    ranked = rules.rank([paper(f"t{n}", 100 - n) for n in range(5)])
+    assert rules.raised_cap_split(ranked, places=3) == (*rules.capped_split(ranked, places=3), 3)
+    listed, reserves, cap = rules.raised_cap_split(ranked, places=9)
+    assert (len(listed), reserves, cap) == (5, [], 5)
+
+
+def test_data_needs_while_a_signal_is_pending():
+    def needs(*lists):
+        signals = {f"S{n}": {**signal(), "needs": part} for n, part in enumerate(lists)}
+        return make_lists.data_needs({"signals": signals}, {"signal": ""})
+
+    assert needs(["daily data"], ["daily data"]) == (["daily data"], "yes")
+    assert needs([], []) == (["none of these"], "no")
+    assert needs(["annual accounts"], []) == ("pending", "no")
+    assert needs(["daily data"], []) == ("pending", "pending")
 
 
 def test_ids_get_letters_only_when_needed():
@@ -178,8 +209,9 @@ def inputs(tmp_path):
               ("stock", "Dunn 2016", "W3", 2016, 500), ("stock", "Frey 1999", "W4", 1999, 10), ("market", "Frey 1999", "W4", 1999, 10), ("market", "Hale 1999", "W5", 1999, 5)]])
     (lists / "openalex_pull_info.yaml").write_text("pulled_on: '2000-01-01'\n", encoding="utf-8")
     write(lists / "match_decisions.csv", ["paper", "authors_corrected", "openalex_id", "reason"])
-    write(lists / "signal_notes.csv", ["acronym", "note"], ["SigA", "a note"])
-    write(lists / "abstract_readings.csv", ["paper", "source", "order", "clear", "evidence"], ["Able and Baker 2000", "openalex", "SigB = SigA", "yes", "few words"])
+    write(lists / "signal_notes.csv", ["acronym", "kind", "note"], ["SigA", "note", "a note"], ["Ind", "warning", "careful"])
+    write(lists / "unusable_data.csv", ["acronym", "reason"])
+    write(lists / "abstract_readings.csv", ["paper", "source", "read_on", "order", "clear", "evidence"], ["Able and Baker 2000", "openalex", "2000-01-01", "SigB = SigA", "yes", "few words"])
     columns = ["authors", "year", "journal", "title", "family", "gives_rule", "rule_note", "data_ok", "series", "data_note", "full_text", "full_text_note", "changes", "changes_note", "notes"]
     write(lists / "market_candidates.csv", columns, *[[a, 1999, "JF", "T", "trend", "yes", "", "yes", "S", "", "read", "", "check", "", ""] for a in ("Frey", "Hale")])
     return tmp_path
@@ -191,14 +223,21 @@ def test_build_writes_both_lists(inputs):
     assert (stock["status"], market["status"]) == ("draft", "draft")
     assert [(p["rank"], p["id"], p["main_signal"]) for p in stock["papers"]] == [(1, "cole1999", "pending"), (2, "able2000", "SigA"), (3, "frey1999", "Ind")]
     assert stock["papers"][0]["flags"] == ["main signal pending: no abstract"]
-    assert stock["papers"][1]["needs"] == ["annual accounts"] and stock["papers"][1]["note"] == "a note"
-    assert stock["papers"][2]["needs"] == ["none of these"]
+    assert stock["papers"][1]["needs"] == ["annual accounts"] and stock["papers"][1]["data_note"] == "a note" and stock["papers"][1]["data_warning"] is None
+    assert stock["papers"][2]["needs"] == ["none of these"] and stock["papers"][2]["data_warning"] == "careful"
+    assert {p["needs_full_daily_stock_file"] for p in stock["papers"] + market["papers"]} == {"no"}
     assert stock["counts"]["osap_entries"] == 6 and stock["counts"]["papers"] == 5
     assert stock["counts"]["flagged_papers_in_list"] == 1
-    assert [p["paper"] for p in stock["left_out"]] == ["Dunn 2016"] and [p["paper"] for p in stock["not_ranked"]] == ["Eddy 1980"]
+    assert [p["paper"] for p in stock["left_out"]] == ["Dunn 2016", "Eddy 1980"] and "cannot be ranked" in stock["left_out"][1]["reason"]
     assert [p["id"] for p in market["papers"]] == ["hale1999"]
     assert "already in the stock list" in market["left_out"][0]["reason"]
     assert market["counts"]["empty_places"] == 14
+
+
+def test_a_signal_on_unusable_data_gives_way_to_the_next(inputs):
+    write(inputs / "lists" / "unusable_data.csv", ["acronym", "reason"], ["SigA", "terms"])
+    stock, _ = make_lists.build(inputs / "doc.csv", inputs / "needs.csv", inputs / "lists")
+    assert stock["papers"][1]["main_signal"] == "SigB"
 
 
 def test_building_twice_gives_the_same_bytes(inputs):

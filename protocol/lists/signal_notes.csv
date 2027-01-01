@@ -1,8 +1,7 @@
-acronym,note
-CustomerMomentum,conditional: the Compustat customer file still has to be confirmed in the subscription
-betaVIX,"needs the VIX and the old VXO index; the prepared inputs take them from FRED, which the design avoids, and Cboe's own terms are restrictive"
-InvGrowth,the GNP deflator has to come from its issuer (BEA); the design avoids FRED
-OrgCap,the GNP deflator has to come from its issuer (BEA); the design avoids FRED
-OScore,the GNP deflator has to come from its issuer (BEA); the design avoids FRED
-BidAskSpread,OSAP estimates the spread from daily high and low prices; the paper used printed quotes
-MomVol,OSAP uses monthly volume; the paper used daily volume
+acronym,kind,note
+CustomerMomentum,warning,conditional: the Compustat customer file still has to be confirmed in the subscription
+InvGrowth,note,"uses the GNP deflator, taken from the agency that publishes it (BEA)"
+OrgCap,note,"uses the GNP deflator, taken from the agency that publishes it (BEA)"
+OScore,note,"uses the GNP deflator, taken from the agency that publishes it (BEA)"
+BidAskSpread,warning,OSAP estimates the spread from daily high and low prices; the paper used printed quotes
+MomVol,warning,OSAP uses monthly volume; the paper used daily volume
