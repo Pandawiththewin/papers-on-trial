@@ -1,0 +1,28 @@
+paper,source,order,clear,evidence
+Abarbanell and Bushee 1998,openalex,GrSaleToGrInv > GrSaleToGrOverhead > ChInvIA,yes,"list order: inventories, selling expenses, capital expenditures"
+Anderson and Garcia-Feijoo 2006,openalex,grcapx = grcapx3y,yes,growth in capital expenditures; horizon not named
+Ang et al. 2006,openalex,betaVIX > IdioVol3F,yes,"aggregate volatility first, idiosyncratic volatility second"
+"Bali, Engle and Murray 2015",none,,,
+Ball et al. 2016,none,,,
+Boudoukh et al. 2007,openalex,PayoutYield > NetPayoutYield,yes,"payout named before net payout"
+"Bradshaw, Richardson, Sloan 2006",none,,,
+"Chan, Lakonishok and Sougiannis 2001",openalex,RD > AdExp,yes,"R&D first, advertising later"
+"Chordia, Subra, Anshuman 2001",none,,,
+Daniel and Titman 2006,openalex,IntanBM = IntanCFP = IntanEP = IntanSP > CompEquIss,yes,"intangible return first, composite issuance later"
+Fama and French 1992,openalex,BMdec > AM = BookLeverage,yes,"size comes first but is not a signal OSAP gives this paper; then book-to-market, then leverage"
+"Hafzalla, Lundholm, Van Winkle 2011",openalex,PctAcc = PctTotAcc,yes,percent accruals; which accruals is not named
+Haugen and Baker 1996,none,,,
+Heston and Sadka 2008,none,,,
+"Hirshleifer, Hou, Teoh, Zhang 2004",none,,,
+Hou 2007,openalex,IndRetBig > EarnSupBig,yes,"big-to-small lead-lag first, earnings releases later"
+Hou and Robinson 2006,openalex,Herf = HerfAsset = HerfBE,yes,concentrated industries; measure not named
+Jegadeesh and Titman 1993,openalex,Mom12m = Mom6m,no,"only holding periods are named, not the length of the past return"
+"Lakonishok, Shleifer, Vishny 1994",openalex,CF,no,"cash flow is not named, only 'other measures of fundamental value'; sales growth is not named at all"
+Liu 2006,none,,,
+"Lyandres, Sun and Zhang 2008",openalex,InvestPPEInv > CompositeDebtIssuance,yes,"investment factor first, composite issuance later"
+Menzly and Ozbas 2010,openalex,iomom_supp > iomom_cust,yes,"word order: supplier, then customer"
+"Michaely, Thaler and Womack 1995",openalex,DivInit > DivOmit,yes,"word order: initiations, then omissions"
+"Penman, Richardson and Tuna 2007",openalex,EBM > BPEBM = NetDebtPrice,no,"leverage is mentioned before the split, but the first part named is enterprise book-to-price"
+Richardson et al. 2005,none,,,
+Ritter 1991,openalex,IndIPO > AgeIPO,yes,"initial public offerings first, young companies later"
+Soliman 2008,openalex,ChAssetTurnover,yes,"change in asset turnover; the other two are not named"

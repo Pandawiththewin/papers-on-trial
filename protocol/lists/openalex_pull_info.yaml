@@ -1,0 +1,4 @@
+# When openalex_pull.csv was made.
+service: api.openalex.org
+pulled_on: '2026-12-31'
+works: 188

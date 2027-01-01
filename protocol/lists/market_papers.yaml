@@ -1,0 +1,384 @@
+# The whole-market papers.
+# Written by tools/paper_lists/make_lists.py from written rules (design, section 4). Do not edit by hand: change an input and run it again.
+# Status: draft, for review. Nothing here is frozen.
+status: draft
+citations_from: OpenAlex
+pulled_on: '2026-12-31'
+counts:
+  candidates: 49
+  after_the_screens: 18
+  listed: 13
+  empty_places: 2
+  reserves: 5
+  listed_by_family:
+    calendar: 3
+    announcement: 2
+    trend: 2
+    risk-managed: 2
+    predictor timing: 3
+    portfolio momentum: 1
+  passing_by_family:
+    calendar: 6
+    announcement: 2
+    trend: 2
+    risk-managed: 2
+    predictor timing: 5
+    portfolio momentum: 1
+papers:
+- rank: 1
+  id: campbell2008
+  authors: Campbell and Thompson
+  year: 2008
+  journal: RFS
+  doi: 10.1093/rfs/hhm055
+  openalex_id: W1789808336
+  citations: 3339
+  family: predictor timing
+  public_series: Goyal predictor file or Shiller's file
+  rule: one predictor must be named in advance
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: earnings must be lagged, because they are published after the period they cover
+- rank: 2
+  id: rapach2010
+  authors: Rapach, Strauss, and Zhou
+  year: 2010
+  journal: RFS
+  doi: 10.1093/rfs/hhp063
+  openalex_id: W3122070388
+  citations: 1815
+  family: predictor timing
+  public_series: Goyal predictor file
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: listed as open on SSRN'
+  note: null
+- rank: 3
+  id: kamstra2003
+  authors: Kamstra, Kramer, and Levi
+  year: 2003
+  journal: AER
+  doi: 10.1257/000282803321455322
+  openalex_id: W3122998758
+  citations: 1245
+  family: calendar
+  public_series: Ken French country files (Sweden and Australia, monthly)
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: country files give US dollar returns with dividends, the paper used price indexes
+- rank: 4
+  id: neely2014
+  authors: Neely, Rapach, Tu, and Zhou
+  year: 2014
+  journal: MS
+  doi: 10.1287/mnsc.2013.1838
+  openalex_id: W3121251852
+  citations: 1175
+  family: trend
+  public_series: Ken French monthly market factor and T-bill rate
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: only the price rules; no clean free source for the volume rules; could also be filed under predictor timing
+- rank: 5
+  id: ariel1987
+  authors: Ariel
+  year: 1987
+  journal: JFE
+  doi: 10.1016/0304-405x(87)90066-3
+  openalex_id: W1965256629
+  citations: 1003
+  family: calendar
+  public_series: Ken French daily market factor and T-bill rate
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: a university repository record was found, not opened'
+  note: near-duplicate of the turn-of-the-month paper
+- rank: 6
+  id: barroso2015
+  authors: Barroso and Santa-Clara
+  year: 2015
+  journal: JFE
+  doi: 10.1016/j.jfineco.2014.11.010
+  openalex_id: W2119553923
+  citations: 952
+  family: risk-managed
+  public_series: Ken French monthly momentum deciles; daily momentum deciles only as a volatility stand-in
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: listed on SSRN'
+  note: French's daily file re-forms the portfolios every day, so it is not the paper's strategy
+- rank: 7
+  id: hong2007
+  authors: Hong, Torous, and Valkanov
+  year: 2007
+  journal: JFE
+  doi: 10.1016/j.jfineco.2005.09.010
+  openalex_id: W2080450677
+  citations: 756
+  family: predictor timing
+  public_series: Ken French industry portfolios; Goyal predictor file
+  rule: turning the regression into a trade is partly this project's choice
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: listed as open in a university repository'
+  note: null
+- rank: 8
+  id: lucca2015
+  authors: Lucca and Moench
+  year: 2015
+  journal: JF
+  doi: 10.1111/jofi.12196
+  openalex_id: W2324302607
+  citations: 746
+  family: announcement
+  public_series: Ken French daily market factor and T-bill rate; Federal Reserve meeting dates
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: the 2 pm rule needs paid intraday prices; only the close-to-close version, labelled as a stand-in, can be rebuilt
+- rank: 9
+  id: bouman2002
+  authors: Bouman and Jacobsen
+  year: 2002
+  journal: AER
+  doi: 10.1257/000282802762024683
+  openalex_id: W3125649272
+  citations: 590
+  family: calendar
+  public_series: Ken French country files, or Ken French monthly market factor and T-bill rate
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: listed on SSRN'
+  note: the paper's index provider has not been checked
+- rank: 10
+  id: savor2013
+  authors: Savor and Wilson
+  year: 2013
+  journal: JFQA
+  doi: 10.1017/s002210901300015x
+  openalex_id: W3125428948
+  citations: 520
+  family: announcement
+  public_series: Ken French daily market factor and T-bill rate; Federal Reserve meeting dates; Bureau of Labor Statistics release dates
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: listed as open on SSRN'
+  note: release dates back to 1958 have not been checked
+- rank: 11
+  id: asness2012
+  authors: Asness, Frazzini, and Pedersen
+  year: 2012
+  journal: FAJ
+  doi: 10.2469/faj.v68.n1.1
+  openalex_id: W2142272528
+  citations: 386
+  family: risk-managed
+  public_series: Ken French monthly market factor and T-bill rate; long government bond return in Goyal's file
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: the bond series has another maturity than the paper's, which changes the weights
+- rank: 12
+  id: faber2007
+  authors: Faber
+  year: 2007
+  journal: JWM
+  doi: 10.3905/jwm.2007.674809
+  openalex_id: W4214932556
+  citations: 242
+  family: trend
+  public_series: Ken French monthly market factor and T-bill rate
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: listed on SSRN'
+  note: only the US stock leg can be rebuilt; the five-asset portfolio needs licensed indexes
+- rank: 13
+  id: balvers2006
+  authors: Balvers and Wu
+  year: 2006
+  journal: JEmpFin
+  doi: 10.1016/j.jempfin.2005.05.001
+  openalex_id: W2036764622
+  citations: 205
+  family: portfolio momentum
+  public_series: Ken French country files (from 1975)
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: only a possible earlier version was found'
+  note: the paper's sample period is not confirmed; the country files miss its early years
+reserves:
+- rank: 14
+  id: driesprong2008
+  authors: Driesprong, Jacobsen, and Maat
+  year: 2008
+  journal: JFE
+  doi: 10.1016/j.jfineco.2007.07.008
+  openalex_id: W3122053051
+  citations: 733
+  family: predictor timing
+  public_series: oil price series in Goyal's file; Ken French market or country files
+  rule: the exact forecast rule must be read in the paper
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: listed as open in a university repository'
+  note: null
+- rank: 15
+  id: kelly2013
+  authors: Kelly and Pruitt
+  year: 2013
+  journal: JF
+  doi: 10.1111/jofi.12060
+  openalex_id: W2741371467
+  citations: 613
+  family: predictor timing
+  public_series: Ken French book-to-market portfolios
+  rule: a forecast of the market; the trade is this project's translation
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: null
+- rank: 16
+  id: yuan2006
+  authors: Yuan, Zheng, and Zhu
+  year: 2006
+  journal: JEmpFin
+  doi: 10.1016/j.jempfin.2005.06.001
+  openalex_id: W3122035477
+  citations: 366
+  family: calendar
+  public_series: Ken French Developed daily factors (from July 1990); computed moon phases
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: the daily global file misses the first 17 years of the paper's sample
+- rank: 17
+  id: mcconnell2008
+  authors: McConnell and Xu
+  year: 2008
+  journal: FAJ
+  doi: 10.2469/faj.v64.n2.11
+  openalex_id: W1902761261
+  citations: 181
+  family: calendar
+  public_series: Ken French daily market factor and T-bill rate
+  rule: reports an effect; the T-bill leg is this project's translation
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  - 'full text listed, not opened: public copy exists on the authors'' university site; it is a scan without extractable text'
+  - match made by hand
+  note: a 2025 paper reports that the effect disappears after 2001
+- rank: 18
+  id: cooper2006
+  authors: Cooper, McConnell, and Ovtchinnikov
+  year: 2006
+  journal: JFE
+  doi: 10.1016/j.jfineco.2006.03.001
+  openalex_id: W3123285794
+  citations: 126
+  family: calendar
+  public_series: Ken French monthly market factor and T-bill rate
+  rule: null
+  flags:
+  - 'at least 20 position changes after publication: to be checked on data'
+  note: one decision a year, so the 20-change screen is close
+left_out:
+- paper: French 1980
+  reason: 'no readable full text found: no free copy in the market note or in OpenAlex'
+  citations: 2715
+- paper: Ariel 1990
+  reason: 'no readable full text found: no free copy in the market note or in OpenAlex'
+  citations: 623
+- paper: Lakonishok and Smidt 1988
+  reason: 'no readable full text found: no free copy in the market note or in OpenAlex'
+  citations: 1537
+- paper: Cieslak, Morse, and Vissing-Jorgensen 2019
+  reason: fewer than 120 months after publication
+  citations: 381
+- paper: Brock, Lakonishok, and LeBaron 1992
+  reason: 'no readable full text found: the working-paper page found has no file, and OpenAlex lists no free copy'
+  citations: 2985
+- paper: Sullivan, Timmermann, and White 1999
+  reason: 'not a strategy candidate: a method for testing many rules, no strategy of its own'
+  citations: 1304
+- paper: Santa-Clara and Valkanov 2003
+  reason: 'fewer than 20 position changes after publication: the rule switches only when the president''s party changes: 2009, 2017, 2021 and 2025'
+  citations: 690
+- paper: Fama and French 1988
+  reason: 'not a strategy candidate: regressions only; any trading rule would be this project''s invention'
+  citations: 4022
+- paper: Lettau and Ludvigson 2001
+  reason: 'data: the free series of the predictor is estimated on the full sample, which is look-ahead'
+  citations: 2481
+- paper: Welch and Goyal 2008
+  reason: 'not a strategy candidate: an audit of other papers'' predictors; proposes no strategy'
+  citations: 4388
+- paper: Moreira and Muir 2017
+  reason: fewer than 120 months after publication
+  citations: 789
+- paper: Daniel and Moskowitz 2016
+  reason: fewer than 120 months after publication
+  citations: 1298
+- paper: Moskowitz and Grinblatt 1999
+  reason: already in the stock list or its reserves as moskowitz1999
+- paper: Ehsani and Linnainmaa 2022
+  reason: fewer than 120 months after publication
+  citations: 272
+- paper: Arnott, Kalesnik, and Linnainmaa 2023
+  reason: fewer than 120 months after publication
+  citations: 135
+- paper: Gupta and Kelly 2019
+  reason: fewer than 120 months after publication
+  citations: 187
+- paper: Bollerslev, Tauchen, and Zhou 2009
+  reason: 'data: needs five-minute returns and the VIX, neither free to reuse; only the finished signal computed by others is posted'
+  citations: 1939
+- paper: Frazzini and Pedersen 2014
+  reason: 'data: the public series is the authors'' own factor, and its terms bar copying'
+  citations: 2445
+- paper: DeMiguel, Garlappi, and Uppal 2009
+  reason: 'not a strategy candidate: a comparison of weighting methods; 1/N is its benchmark, and it fits none of the design''s families'
+  citations: 4375
+- paper: Rapach, Ringgenberg, and Zhou 2016
+  reason: fewer than 120 months after publication
+  citations: 531
+- paper: Moskowitz, Ooi, and Pedersen 2012
+  reason: 'data: 58 futures and forwards, not free'
+  citations: 1902
+- paper: Hurst, Ooi, and Pedersen 2017
+  reason: fewer than 120 months after publication
+  citations: 325
+- paper: Lustig, Roussanov, and Verdelhan 2011
+  reason: 'data: currency forwards, not free'
+  citations: 1316
+- paper: Menkhoff, Sarno, Schmeling, and Schrimpf 2012 (JF)
+  reason: 'data: currency forwards, not free'
+  citations: 1037
+- paper: Menkhoff, Sarno, Schmeling, and Schrimpf 2012 (JFE)
+  reason: 'data: currency forwards, not free'
+  citations: 678
+- paper: Asness, Moskowitz, and Pedersen 2013
+  reason: 'data: stocks, futures, bonds, currencies and commodities, not free'
+  citations: 3051
+- paper: Blitz and van Vliet 2008
+  reason: 'data: 12 licensed asset-class indexes'
+  citations: 110
+- paper: Fleming, Kirby, and Ostdiek 2001
+  reason: 'data: futures data, not free'
+  citations: 902
+- paper: Han, Yang, and Zhou 2013
+  reason: 'data: needs daily returns of volatility deciles, which are not in the free files'
+  citations: 269
+- paper: Cochrane and Piazzesi 2005
+  reason: 'data: the bond price file is a licensed product'
+  citations: 1736
+- paper: Gao, Han, Li, and Zhou 2018
+  reason: fewer than 120 months after publication
+  citations: 276
