@@ -1,10 +1,14 @@
 """The release program: real-data runs, from the licensed file to signed reports.
 
 The launcher starts it inside the vault, from the exported commit, after checking
-its hashes. Nothing here prints: the exit code is all the launcher learns. It is
-started once per run to "stage" a report, which stays in the vault, and once at the
-end to "send" the reports of all runs together.
+its hashes. Nothing here prints: the exit code is all the launcher learns, and after
+"before" a list of files in the repository. It is started once "before" the first run,
+once per run to "stage" a report, which stays in the vault, and once at the end to
+"send" the reports of all runs together.
 
+before
+  scan the repository. Any finding stops the session before a run is counted. So whatever
+  the scan at the end finds is new, and no list of old findings is kept that could be edited
 stage
 
   prepare    put the run on record, read the ledger, refuse early if nothing may leave, lint the case
@@ -24,6 +28,7 @@ send
 import itertools
 import math
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -37,6 +42,7 @@ EXIT_REFUSED = 10
 EXIT_ERROR_REPORT = 11
 EXIT_SCAN_FINDING = 12
 EXIT_NOTHING_LEFT = 13
+EXIT_NOT_CLEAN = 14
 
 
 @dataclass(frozen=True)
@@ -266,6 +272,30 @@ def sweep_outbox(outbox: Path, quarantine: Path, signers: Path) -> int:
     return len(strangers)
 
 
+def look_before(vault: Path, source: Path, repository: Path, run_id: str) -> int:
+    """Scan the repository before any run. Returns an exit code; never raises and never prints.
+
+    Findings go to before.txt in the run's folder, for the launcher to show: rule, count and a short code
+    for the file. Its name is added only if the commit has a file of that name, because then it is public.
+    """
+    work = vault / "work" / run_id
+    try:
+        from pot.vault.scan import describe_line, scan_tree
+
+        findings = scan_tree(repository, _marks(vault))
+        if not findings:
+            return EXIT_RELEASED
+        lines = []
+        for number, finding in enumerate(findings, start=1):
+            public = re.fullmatch("[A-Za-z0-9_./ -]+", finding.path) is not None and (source / finding.path).is_file()
+            lines.append(describe_line(number, finding.rule, finding.count, finding.path, public))
+        (work / "before.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
+        return EXIT_NOT_CLEAN
+    except Exception as error:
+        _keep_traceback(work, error)
+        return EXIT_NOTHING_LEFT
+
+
 def _stage(config: RunConfig, data: bytes) -> bool:
     """Sign the report and scan it. It stays in the vault. Returns whether the scan was clean."""
     from pot.vault.report import from_bytes
@@ -379,14 +409,15 @@ def _only_the_engine_is_importable(source: Path) -> bool:
 
 
 def main(arguments) -> int:
-    """run.py stage VAULT SOURCE PAPER MODE RUN_ID COMMIT WALL_SHA256
+    """run.py before VAULT SOURCE REPOSITORY RUN_ID
+    run.py stage VAULT SOURCE PAPER MODE RUN_ID COMMIT WALL_SHA256
     run.py send VAULT SOURCE OUTBOX REPOSITORY STARTED STEP RUN_ID...
 
     STARTED is in milliseconds since 1970 (UTC) and STEP in seconds. RUN_IDs are the runs of this session.
     """
     action = arguments[0]
     vault, source = (Path(argument).resolve() for argument in arguments[1:3])
-    work = vault / "work" / (arguments[5] if action == "stage" else arguments[7])
+    work = vault / "work" / arguments[{"before": 4, "stage": 5, "send": 7}[action]]
     work.mkdir(parents=True, exist_ok=True)
     # From here on this process has no console to print to, whatever goes wrong.
     log = os.open(work / f"{action}.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND)
@@ -399,6 +430,8 @@ def main(arguments) -> int:
 
     if Path(pot.__file__).resolve().parent != source / "pot":
         return EXIT_NOTHING_LEFT  # another copy of the engine would run instead of the checked one
+    if action == "before":
+        return look_before(vault, source, Path(arguments[3]).resolve(), arguments[4])
     if action == "stage":
         return run_vault(RunConfig(vault, source, *arguments[3:8]))
     outbox, repository = (Path(argument).resolve() for argument in arguments[3:5])

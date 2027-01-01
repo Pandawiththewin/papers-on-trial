@@ -49,6 +49,10 @@ class World:
             return code
         return self.send([number], started) or code
 
+    def before(self, number=1) -> int:
+        """The look at the repository before the first run of a session."""
+        return self._start("before", self.vault, self.source, self.repository, f"r-20270203-{number:03d}")
+
     def stage(self, mode="check", number=1, paper=PAPER) -> int:
         """One run up to the signed report, which stays in the vault."""
         return self._start("stage", self.vault, self.source, paper, mode, f"r-20270203-{number:03d}", "a" * 40, "b" * 64)

@@ -1,3 +1,4 @@
+import re
 import threading
 import time
 from datetime import datetime, timezone
@@ -12,6 +13,7 @@ from pot.vault.ledger import Ledger
 from pot.vault.report import from_bytes
 from pot.vault.run import (
     EXIT_ERROR_REPORT,
+    EXIT_NOT_CLEAN,
     EXIT_NOTHING_LEFT,
     EXIT_REFUSED,
     EXIT_RELEASED,
@@ -367,6 +369,37 @@ def test_a_signed_report_must_have_its_own_name_and_a_clean_signature(checked):
 def test_a_leak_in_the_repository_raises_the_alarm(world):
     (world.repository / "notes.md").write_text(f"look at {world.marks.tag}", encoding="utf-8")
     assert world.run() == EXIT_SCAN_FINDING
+
+
+PRINTED_SIZE = "[ {} rows x {} columns ]".format(3219187, 12)  # put together here, so that this file is not a finding
+
+
+def test_a_finding_that_was_there_before_stops_the_session_before_a_run_is_spent(world):
+    """Before: a harmless note in the repository was noticed only after the run, and held up every release (red team, F3)."""
+    assert world.before(1) == EXIT_RELEASED
+    assert not (world.work(1) / "before.txt").exists()
+    for root in (world.repository, world.source):  # part of the commit, so its name is public
+        (root / "docs").mkdir()
+        (root / "docs" / "data-notes.md").write_text(f"It printed\n\n{PRINTED_SIZE}\n", encoding="utf-8")
+    stranger = f"stock {world.marks.stock_prefix}017.txt"  # not part of it: its name could be a value
+    (world.repository / stranger).write_text(PRINTED_SIZE, encoding="utf-8")
+    assert world.before(2) == EXIT_NOT_CLEAN
+    lines = (world.work(2) / "before.txt").read_text(encoding="ascii").splitlines()
+    assert len(lines) == 3
+    assert all(re.fullmatch(r"[12]: (canary|printed-table) \(1\) path [0-9a-f]{8}", line) for line in lines[:2])
+    assert re.fullmatch(r"3: printed-table \(1\) path [0-9a-f]{8} docs/data-notes\.md", lines[2])
+    assert not (world.vault / "gate" / "ledger").exists()
+    assert not world.outbox.exists()
+    (world.repository / stranger).unlink()
+
+
+def test_a_file_that_appears_in_the_repository_during_a_run_raises_the_alarm(world):
+    started = time.time()
+    assert world.before() == EXIT_RELEASED
+    assert world.stage() == EXIT_RELEASED
+    (world.repository / "docs").mkdir()
+    (world.repository / "docs" / "new.md").write_text(PRINTED_SIZE, encoding="utf-8")
+    assert world.send([1], started) == EXIT_SCAN_FINDING
 
 
 def test_a_module_that_would_shadow_a_library_stops_the_run(world):

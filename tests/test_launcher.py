@@ -148,6 +148,21 @@ def test_a_whole_run(approved):
     assert report["status"] == "released"
 
 
+def test_a_finding_in_the_repository_stops_it_before_a_run_is_spent(approved):
+    setup = approved
+    (setup.repository / "notes.md").write_text("[ {} rows x {} columns ]\n".format(3219187, 12), encoding="utf-8", newline="\n")
+    setup.commit()
+    (setup.repository / "rows 93436.gz").write_bytes(b"x")  # not in the commit
+    for start in (setup.paper, lambda: setup.batch(f"{PAPER} check", f"{PAPER} sealed")):
+        code, printed = start()
+        assert code == 14
+        assert re.search(r"(?m)^1: printed-table \(1\) path [0-9a-f]{8} notes\.md$", printed)
+        assert re.search(r"(?m)^2: data-file \(1\) path [0-9a-f]{8}$", printed)
+        assert "93436" not in printed and "columns" not in printed and "3219187" not in printed
+    assert not setup.outbox.exists()
+    assert not list(setup.vault.glob("gate/ledger/*"))
+
+
 def test_the_outbox_shows_the_day_and_not_the_time(setup):
     setup.outbox.mkdir()
     setup.approve()
