@@ -56,6 +56,13 @@ def test_an_annual_return_is_compared_a_twelfth_a_month():
     assert compare(0.0067, 4.0, value=0.12, unit="annual_return").verdict == "pass"  # the edge, despite the division
 
 
+@pytest.mark.parametrize("value, mean", [(0.0051, 0.003417), (0.0055, 0.00825)])
+def test_a_rounding_error_does_not_decide_at_the_edge(value, mean):
+    """0.67 and 1.50 times the value, which a computer's division puts just outside the band."""
+    assert not 0.67 <= mean / value <= 1.50
+    assert compare(mean, 4.0, value=value).verdict == "pass"
+
+
 def test_without_a_t_statistic_the_mean_alone_decides_and_the_result_says_so():
     result = compare(0.008, 0.1, t_statistic=None)
     assert (result.verdict, result.t_ratio) == ("pass", None)

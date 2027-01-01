@@ -156,6 +156,11 @@ def test_limits_that_are_still_allowed(tmp_path):
         assert load(tmp_path, lambda raw: raw["claims"][0].update(fields)).primary.value == fields["value"]
 
 
+def test_a_sample_may_be_a_single_month(tmp_path):
+    claim = load(tmp_path, lambda raw: raw["claims"][0].update(sample={"start": 198710, "end": 198710})).primary
+    assert (claim.start, claim.end) == (198710, 198710)
+
+
 def test_an_empty_note_is_an_empty_text(tmp_path):
     assert load(tmp_path, lambda raw: raw["claims"][0].update(note=None)).primary.note == ""
 
