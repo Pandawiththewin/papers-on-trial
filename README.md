@@ -68,7 +68,7 @@ This guards against accidents and careless code, not against code written to lea
 
 ## Ground rules
 
-- The verdict rules are fixed before any results are seen. Nothing is frozen yet. The freeze will store a fingerprint of every rule file, of both paper lists and of the code that gives the verdicts in `protocol/FROZEN-v1.0.yaml`, and it will be published before the first run on real data. After that, only the numbers named in the calibration clause of `protocol/freeze_set.yaml` may change, once, in version 1.1. Any other change needs an entry in `DEVIATIONS.md`, or `verify-protocol` fails; the public tests run it on every change.
+- The verdict rules are fixed before any results are seen. Nothing is frozen yet. The freeze will store a fingerprint of every rule file, of both paper lists and of the code that gives the verdicts in `protocol/FROZEN-v1.0.yaml`, and it will be published before the first run that computes a return from real data. After that, only the numbers named in the calibration clause of `protocol/freeze_set.yaml` may change, once, in version 1.1. Any other change needs an entry in `DEVIATIONS.md`, or `verify-protocol` fails; the public tests run it on every change.
 - Every paper is labelled with its level of evidence. A strategy is never called "rebuilt" if the returns were computed by someone else.
 - Testing 100 strategies at once means some will look good by luck, and the analysis has to account for that.
 - Raw datasets and copies of the papers are not stored here.
