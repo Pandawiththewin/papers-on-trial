@@ -1,0 +1,998 @@
+# The numbers that the paper reports for strategy S1, the sort on last month's return.
+# The coder never sees this file.
+#
+# What is here: the portfolio of spec.yaml (P1 minus P10) and its two sides (P1 and P10), in every sample,
+# calendar split and adjustment in which the paper reports them; what the paper says about its turnover and
+# costs; and the paper's regression slope on last month's return.
+# What is not here: the eight middle portfolios P2 to P9 of Tables II and III, which the strategy does not
+# hold, and the numbers of the paper's other two strategies (S0 and S12), which are in decisions.md.
+#
+# Tables I, II and V are printed sideways and small in the copy that was read. Every difference P1 minus P10
+# was checked against its two sides, and every all-months slope of Table I against its January and
+# February-December slopes (weights 1 and 11). t-statistics in those tables could not be checked in that way,
+# except the ones that the text repeats. The whole copy was read twice, at the start and before finishing,
+# and every number below was the same in both readings.
+#
+# matches_spec is written "no" in quotation marks: a bare no is read by the YAML library as false.
+paper_id: jegadeesh1990
+version_read: published
+evidence: portfolio
+primary: T1
+claims:
+  - id: T1
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on all calendar months of 1934 to 1987.
+    source: "Table II, strategy S1, column Jan-Dec, row P1-P10, p. 891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0199
+    unit: monthly_return
+    t_statistic: 12.55
+    matches_spec: close
+    note: >-
+      An abnormal return, not a plain return. The paper gives no plain return for any portfolio, and the
+      engine measures the plain return of P1 minus P10. The two differ by the beta of P1 minus the beta
+      of P10, times the average return of the index above the bill rate; the paper reports neither beta.
+      The t-statistic uses White (1980) standard errors. The F-statistic for all ten S1 portfolios
+      having no abnormal return is 17.94 (p-value 0.00). The same 1.99 percent is in the text on p. 882,
+      p. 889 and p. 897. Two choices of the spec bear on the comparison: it takes stocks of every
+      exchange on the file, and it ranks every stock that has a return in the month before. The paper
+      says neither (spec, A1 and A3).
+  - id: T2
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on the January months of 1934 to 1987
+      alone.
+    source: "Table II, strategy S1, column Jan, row P1-P10, p. 891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0389
+    unit: monthly_return
+    t_statistic: 5.23
+    matches_spec: close
+    note: >-
+      The same portfolio as T1 in the 54 January months. F-statistic for the ten portfolios: 4.10
+      (p-value 0.00). The paper notes under Table II that the all-months number is not a weighted
+      average of this one and T3, because betas and average index returns differ between the two sets of
+      months.
+  - id: T3
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on the months from February to December
+      of 1934 to 1987 alone.
+    source: "Table II, strategy S1, column Feb-Dec, row P1-P10, p. 891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0175
+    unit: monthly_return
+    t_statistic: 11.60
+    matches_spec: close
+    note: >-
+      The same portfolio as T1 in the 594 other months. F-statistic for the ten portfolios: 16.31
+      (p-value 0.00). The text on p. 882 gives the same number as 1.75 percent per month outside
+      January.
+  - id: T4
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under strategy S1: stocks are sorted on
+      their return in the month before, P1 is the equal-weighted tenth with the lowest return and P10
+      the equal-weighted tenth with the highest. The abnormal return is the intercept of the market
+      model against the CRSP equal-weighted index (spec, R14), fitted on all calendar months of 1934 to
+      1987.
+    source: "Table II, strategy S1, column Jan-Dec, row P1, p. 890"
+    sample: {start: 193401, end: 198712}
+    value: 0.0096
+    unit: monthly_return
+    t_statistic: 10.21
+    matches_spec: "no"
+    note: >-
+      One side only. T4 minus T5 is 0.0198, which the paper prints as 0.0199.
+  - id: T5
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on all calendar months of 1934 to 1987.
+    source: "Table II, strategy S1, column Jan-Dec, row P10, p. 891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0102
+    unit: monthly_return
+    t_statistic: -11.98
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T6
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under strategy S1: stocks are sorted on
+      their return in the month before, P1 is the equal-weighted tenth with the lowest return and P10
+      the equal-weighted tenth with the highest. The abnormal return is the intercept of the market
+      model against the CRSP equal-weighted index (spec, R14), fitted on the January months of 1934 to
+      1987 alone.
+    source: "Table II, strategy S1, column Jan, row P1, p. 890"
+    sample: {start: 193401, end: 198712}
+    value: 0.0181
+    unit: monthly_return
+    t_statistic: 3.86
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T7
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on the January months of 1934 to 1987
+      alone.
+    source: "Table II, strategy S1, column Jan, row P10, p. 891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0208
+    unit: monthly_return
+    t_statistic: -5.98
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T8
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under strategy S1: stocks are sorted on
+      their return in the month before, P1 is the equal-weighted tenth with the lowest return and P10
+      the equal-weighted tenth with the highest. The abnormal return is the intercept of the market
+      model against the CRSP equal-weighted index (spec, R14), fitted on the months from February to
+      December of 1934 to 1987 alone.
+    source: "Table II, strategy S1, column Feb-Dec, row P1, p. 890"
+    sample: {start: 193401, end: 198712}
+    value: 0.0084
+    unit: monthly_return
+    t_statistic: 9.48
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T9
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on the months from February to December
+      of 1934 to 1987 alone.
+    source: "Table II, strategy S1, column Feb-Dec, row P10, p. 891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0091
+    unit: monthly_return
+    t_statistic: -10.64
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T10
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the size-based
+      model, a regression of the portfolio's return on the returns of the small-firm, medium-firm and
+      large-firm size-quintile portfolios (spec, R16), fitted on all calendar months of 1934 to 1987.
+    source: "Table V, strategy S1, column Jan-Dec, row P1-P10, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0191
+    unit: monthly_return
+    t_statistic: 12.76
+    matches_spec: close
+    note: >-
+      The same portfolio as T1 under another adjustment. The text on p. 893 says only that results for
+      S1 are similar to those for S0.
+  - id: T11
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the size-based
+      model, a regression of the portfolio's return on the returns of the small-firm, medium-firm and
+      large-firm size-quintile portfolios (spec, R16), fitted on the January months of 1934 to 1987
+      alone.
+    source: "Table V, strategy S1, column Jan, row P1-P10, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0181
+    unit: monthly_return
+    t_statistic: 2.03
+    matches_spec: close
+    note: >-
+      The same portfolio as T1, January months, under the size-based adjustment.
+  - id: T12
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the size-based
+      model, a regression of the portfolio's return on the returns of the small-firm, medium-firm and
+      large-firm size-quintile portfolios (spec, R16), fitted on the months from February to December of
+      1934 to 1987 alone.
+    source: "Table V, strategy S1, column Feb-Dec, row P1-P10, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0175
+    unit: monthly_return
+    t_statistic: 11.14
+    matches_spec: close
+    note: >-
+      The same portfolio as T1, February to December, under the size-based adjustment.
+  - id: T13
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under strategy S1: stocks are sorted on
+      their return in the month before, P1 is the equal-weighted tenth with the lowest return and P10
+      the equal-weighted tenth with the highest. The abnormal return is the intercept of the size-based
+      model, a regression of the portfolio's return on the returns of the small-firm, medium-firm and
+      large-firm size-quintile portfolios (spec, R16), fitted on all calendar months of 1934 to 1987.
+    source: "Table V, strategy S1, column Jan-Dec, row P1, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0086
+    unit: monthly_return
+    t_statistic: 9.90
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T14
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the size-based
+      model, a regression of the portfolio's return on the returns of the small-firm, medium-firm and
+      large-firm size-quintile portfolios (spec, R16), fitted on all calendar months of 1934 to 1987.
+    source: "Table V, strategy S1, column Jan-Dec, row P10, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: -0.0105
+    unit: monthly_return
+    t_statistic: -12.30
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T15
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under strategy S1: stocks are sorted on
+      their return in the month before, P1 is the equal-weighted tenth with the lowest return and P10
+      the equal-weighted tenth with the highest. The abnormal return is the intercept of the size-based
+      model, a regression of the portfolio's return on the returns of the small-firm, medium-firm and
+      large-firm size-quintile portfolios (spec, R16), fitted on the January months of 1934 to 1987
+      alone.
+    source: "Table V, strategy S1, column Jan, row P1, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0032
+    unit: monthly_return
+    t_statistic: 0.81
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T16
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the size-based
+      model, a regression of the portfolio's return on the returns of the small-firm, medium-firm and
+      large-firm size-quintile portfolios (spec, R16), fitted on the January months of 1934 to 1987
+      alone.
+    source: "Table V, strategy S1, column Jan, row P10, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: -0.0149
+    unit: monthly_return
+    t_statistic: -3.49
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T17
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under strategy S1: stocks are sorted on
+      their return in the month before, P1 is the equal-weighted tenth with the lowest return and P10
+      the equal-weighted tenth with the highest. The abnormal return is the intercept of the size-based
+      model, a regression of the portfolio's return on the returns of the small-firm, medium-firm and
+      large-firm size-quintile portfolios (spec, R16), fitted on the months from February to December of
+      1934 to 1987 alone.
+    source: "Table V, strategy S1, column Feb-Dec, row P1, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0080
+    unit: monthly_return
+    t_statistic: 8.91
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T18
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the size-based
+      model, a regression of the portfolio's return on the returns of the small-firm, medium-firm and
+      large-firm size-quintile portfolios (spec, R16), fitted on the months from February to December of
+      1934 to 1987 alone.
+    source: "Table V, strategy S1, column Feb-Dec, row P10, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: -0.0095
+    unit: monthly_return
+    t_statistic: -10.48
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T19
+    text: >-
+      Average abnormal return of P1 minus average abnormal return of P10 under strategy S1: stocks are
+      sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest return
+      and P10 the equal-weighted tenth with the highest. The market model is fitted separately within
+      each of eighteen three-year periods of 1934 to 1987 and the abnormal returns are averaged (spec,
+      R17).
+    source: "p. 895, Section III.B, first paragraph on the page"
+    sample: {start: 193401, end: 198712}
+    value: 0.0209
+    unit: monthly_return
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      The same portfolio as T1 with betas that may change every three years. The paper gives no
+      t-statistic. It adds that the estimates of the abnormal returns were positive in each of the
+      eighteen periods.
+  - id: T20
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on all calendar months of 1963 to 1987.
+    source: "Table VI, Panel I, strategy S1, column Jan-Dec, row P1-P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0153
+    unit: monthly_return
+    t_statistic: 7.41
+    matches_spec: close
+    note: >-
+      The same portfolio as T1 in the last 25 years of the sample only. The text on p. 896 gives it as
+      1.53 percent.
+  - id: T21
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on the January months of 1963 to 1987
+      alone.
+    source: "Table VI, Panel I, strategy S1, column Jan, row P1-P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0181
+    unit: monthly_return
+    t_statistic: 1.85
+    matches_spec: close
+    note: >-
+      The same portfolio as T1, the 25 January months of 1963 to 1987.
+  - id: T22
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on the months from February to December
+      of 1963 to 1987 alone.
+    source: "Table VI, Panel I, strategy S1, column Feb-Dec, row P1-P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0138
+    unit: monthly_return
+    t_statistic: 6.84
+    matches_spec: close
+    note: >-
+      The same portfolio as T1, February to December of 1963 to 1987.
+  - id: T23
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under strategy S1: stocks are sorted on
+      their return in the month before, P1 is the equal-weighted tenth with the lowest return and P10
+      the equal-weighted tenth with the highest. The abnormal return is the intercept of the market
+      model against the CRSP equal-weighted index (spec, R14), fitted on all calendar months of 1963 to
+      1987.
+    source: "Table VI, Panel I, strategy S1, column Jan-Dec, row P1, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0074
+    unit: monthly_return
+    t_statistic: 6.23
+    matches_spec: "no"
+    note: >-
+      One side only. T23 minus T24 is 0.0154, which the paper prints as 0.0153.
+  - id: T24
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on all calendar months of 1963 to 1987.
+    source: "Table VI, Panel I, strategy S1, column Jan-Dec, row P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0080
+    unit: monthly_return
+    t_statistic: -6.63
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T25
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under strategy S1: stocks are sorted on
+      their return in the month before, P1 is the equal-weighted tenth with the lowest return and P10
+      the equal-weighted tenth with the highest. The abnormal return is the intercept of the market
+      model against the CRSP equal-weighted index (spec, R14), fitted on the January months of 1963 to
+      1987 alone.
+    source: "Table VI, Panel I, strategy S1, column Jan, row P1, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0081
+    unit: monthly_return
+    t_statistic: 1.37
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T26
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on the January months of 1963 to 1987
+      alone.
+    source: "Table VI, Panel I, strategy S1, column Jan, row P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0100
+    unit: monthly_return
+    t_statistic: -2.11
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T27
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under strategy S1: stocks are sorted on
+      their return in the month before, P1 is the equal-weighted tenth with the lowest return and P10
+      the equal-weighted tenth with the highest. The abnormal return is the intercept of the market
+      model against the CRSP equal-weighted index (spec, R14), fitted on the months from February to
+      December of 1963 to 1987 alone.
+    source: "Table VI, Panel I, strategy S1, column Feb-Dec, row P1, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0066
+    unit: monthly_return
+    t_statistic: 5.69
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T28
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under strategy S1: stocks are sorted on their
+      return in the month before, P1 is the equal-weighted tenth with the lowest return and P10 the
+      equal-weighted tenth with the highest. The abnormal return is the intercept of the market model
+      against the CRSP equal-weighted index (spec, R14), fitted on the months from February to December
+      of 1963 to 1987 alone.
+    source: "Table VI, Panel I, strategy S1, column Feb-Dec, row P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0072
+    unit: monthly_return
+    t_statistic: -5.98
+    matches_spec: "no"
+    note: >-
+      One side only.
+  - id: T29
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under the variant of strategy S1 that leaves
+      out the last trading day: stocks are sorted on their return in the month before, measured without
+      that month's last trading day. The abnormal return is the intercept of the market model against
+      the CRSP equal-weighted index, fitted on all calendar months of 1963 to 1987.
+    source: "Table VI, Panel II, strategy S1, column Jan-Dec, row P1-P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0108
+    unit: monthly_return
+    t_statistic: 5.37
+    matches_spec: "no"
+    note: >-
+      Another signal than the spec's: the return of the month before is measured without its last
+      trading day, and stocks that did not trade on that day are left out (spec, R18). The engine has no
+      daily data. The text on p. 896 gives it as 1.08 percent.
+  - id: T30
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under the variant of strategy S1 that leaves
+      out the last trading day: stocks are sorted on their return in the month before, measured without
+      that month's last trading day. The abnormal return is the intercept of the market model against
+      the CRSP equal-weighted index, fitted on the January months of 1963 to 1987 alone.
+    source: "Table VI, Panel II, strategy S1, column Jan, row P1-P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0144
+    unit: monthly_return
+    t_statistic: 1.43
+    matches_spec: "no"
+    note: >-
+      Another signal than the spec's: the return of the month before is measured without its last
+      trading day, and stocks that did not trade on that day are left out (spec, R18). The engine has no
+      daily data.
+  - id: T31
+    text: >-
+      Abnormal return of P1 minus abnormal return of P10 under the variant of strategy S1 that leaves
+      out the last trading day: stocks are sorted on their return in the month before, measured without
+      that month's last trading day. The abnormal return is the intercept of the market model against
+      the CRSP equal-weighted index, fitted on the months from February to December of 1963 to 1987
+      alone.
+    source: "Table VI, Panel II, strategy S1, column Feb-Dec, row P1-P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0092
+    unit: monthly_return
+    t_statistic: 4.72
+    matches_spec: "no"
+    note: >-
+      Another signal than the spec's: the return of the month before is measured without its last
+      trading day, and stocks that did not trade on that day are left out (spec, R18). The engine has no
+      daily data.
+  - id: T32
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under the variant of strategy S1 that leaves
+      out the last trading day: stocks are sorted on their return in the month before, measured without
+      that month's last trading day. The abnormal return is the intercept of the market model against
+      the CRSP equal-weighted index, fitted on all calendar months of 1963 to 1987.
+    source: "Table VI, Panel II, strategy S1, column Jan-Dec, row P1, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0044
+    unit: monthly_return
+    t_statistic: 3.86
+    matches_spec: "no"
+    note: >-
+      Another signal than the spec's: the return of the month before is measured without its last
+      trading day, and stocks that did not trade on that day are left out (spec, R18). The engine has no
+      daily data. One side only.
+  - id: T33
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under the variant of strategy S1 that leaves
+      out the last trading day: stocks are sorted on their return in the month before, measured without
+      that month's last trading day. The abnormal return is the intercept of the market model against
+      the CRSP equal-weighted index, fitted on all calendar months of 1963 to 1987.
+    source: "Table VI, Panel II, strategy S1, column Jan-Dec, row P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0064
+    unit: monthly_return
+    t_statistic: -5.33
+    matches_spec: "no"
+    note: >-
+      Another signal than the spec's: the return of the month before is measured without its last
+      trading day, and stocks that did not trade on that day are left out (spec, R18). The engine has no
+      daily data. One side only.
+  - id: T34
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under the variant of strategy S1 that leaves
+      out the last trading day: stocks are sorted on their return in the month before, measured without
+      that month's last trading day. The abnormal return is the intercept of the market model against
+      the CRSP equal-weighted index, fitted on the January months of 1963 to 1987 alone.
+    source: "Table VI, Panel II, strategy S1, column Jan, row P1, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0072
+    unit: monthly_return
+    t_statistic: 1.21
+    matches_spec: "no"
+    note: >-
+      Another signal than the spec's: the return of the month before is measured without its last
+      trading day, and stocks that did not trade on that day are left out (spec, R18). The engine has no
+      daily data. One side only.
+  - id: T35
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under the variant of strategy S1 that leaves
+      out the last trading day: stocks are sorted on their return in the month before, measured without
+      that month's last trading day. The abnormal return is the intercept of the market model against
+      the CRSP equal-weighted index, fitted on the January months of 1963 to 1987 alone.
+    source: "Table VI, Panel II, strategy S1, column Jan, row P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0072
+    unit: monthly_return
+    t_statistic: -1.35
+    matches_spec: "no"
+    note: >-
+      Another signal than the spec's: the return of the month before is measured without its last
+      trading day, and stocks that did not trade on that day are left out (spec, R18). The engine has no
+      daily data. One side only.
+  - id: T36
+    text: >-
+      Abnormal return of P1 alone, the side that is bought, under the variant of strategy S1 that leaves
+      out the last trading day: stocks are sorted on their return in the month before, measured without
+      that month's last trading day. The abnormal return is the intercept of the market model against
+      the CRSP equal-weighted index, fitted on the months from February to December of 1963 to 1987
+      alone.
+    source: "Table VI, Panel II, strategy S1, column Feb-Dec, row P1, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0036
+    unit: monthly_return
+    t_statistic: 3.22
+    matches_spec: "no"
+    note: >-
+      Another signal than the spec's: the return of the month before is measured without its last
+      trading day, and stocks that did not trade on that day are left out (spec, R18). The engine has no
+      daily data. One side only. T36 minus T37 is 0.0093, which the paper prints as 0.0092.
+  - id: T37
+    text: >-
+      Abnormal return of P10 alone, the side that is sold, under the variant of strategy S1 that leaves
+      out the last trading day: stocks are sorted on their return in the month before, measured without
+      that month's last trading day. The abnormal return is the intercept of the market model against
+      the CRSP equal-weighted index, fitted on the months from February to December of 1963 to 1987
+      alone.
+    source: "Table VI, Panel II, strategy S1, column Feb-Dec, row P10, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0057
+    unit: monthly_return
+    t_statistic: -4.71
+    matches_spec: "no"
+    note: >-
+      Another signal than the spec's: the return of the month before is measured without its last
+      trading day, and stocks that did not trade on that day are left out (spec, R18). The engine has no
+      daily data. One side only.
+  - id: T38
+    text: >-
+      Average abnormal return per year of P1 minus P10 under strategy S1 after trading costs, in terms
+      of the value of the long position. The paper takes 0.9 percent a month off the abnormal return
+      (spec, R19).
+    source: "p. 889, fourth paragraph on the page"
+    sample: {start: 193401, end: 198712}
+    value: 0.139
+    unit: annual_return
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      The same portfolio as T1, after a cost that the paper assumes (0.5 percent for a purchase and a
+      sale together) and not one that it measures. The number fits T1 less 0.9 percent, compounded over
+      twelve months: 1.0109 to the power 12 is 1.139. The engine charges its own costs.
+  - id: T39
+    text: >-
+      Compounded abnormal return per year of P1 minus P10 under the regression strategy S0, less the
+      same under strategy S1: 'about 7.6 percent per year higher'.
+    source: "p. 889, third paragraph on the page"
+    sample: {start: 193401, end: 198712}
+    value: 0.076
+    unit: annual_return
+    t_statistic: null
+    matches_spec: "no"
+    note: >-
+      A difference between two strategies, not a return of the spec's portfolio. The paper calls it
+      statistically significant and gives no t-statistic. It fits T1: the paper compounds S0's 2.49
+      percent a month to 34.33 percent a year (p. 888), and 1.99 percent a month compounds to 26.7
+      percent a year.
+  - id: T40
+    text: >-
+      Share of the securities held in P1 minus P10 that is replaced each month. The paper gives 'about
+      91 percent' and says that the proportion was about the same under all three strategies.
+    source: "p. 889, fourth paragraph on the page"
+    sample: {start: 193401, end: 198712}
+    value: 0.91
+    unit: proportion
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      Not a return. Stated for the three strategies together, not for S1 by itself. The unit
+      'proportion' is not in the list of the reader's instructions; see decisions.md.
+  - id: T41
+    text: >-
+      Share of months in which P1 minus P10 earned a positive abnormal return under strategy S1: stocks
+      are sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest
+      return and P10 the equal-weighted tenth with the highest. Counted over all calendar months of 1934
+      to 1987, with the market model fitted on those months.
+    source: "Table III, strategy S1, column Jan-Dec, row P1-P10, p. 892"
+    sample: {start: 193401, end: 198712}
+    value: 0.716
+    unit: proportion
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      Not a return. 464 of 648 months. The paper does not say how the abnormal return of a single month
+      is computed; presumably it is the month's return less what the fitted market model gives for that
+      month, which is the intercept plus the month's residual.
+  - id: T42
+    text: >-
+      Share of months in which P1 minus P10 earned a positive abnormal return under strategy S1: stocks
+      are sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest
+      return and P10 the equal-weighted tenth with the highest. Counted over the January months of 1934
+      to 1987 alone, with the market model fitted on those months.
+    source: "Table III, strategy S1, column Jan, row P1-P10, p. 892"
+    sample: {start: 193401, end: 198712}
+    value: 0.741
+    unit: proportion
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      Not a return. 40 of 54 January months.
+  - id: T43
+    text: >-
+      Share of months in which P1 minus P10 earned a positive abnormal return under strategy S1: stocks
+      are sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest
+      return and P10 the equal-weighted tenth with the highest. Counted over the months from February to
+      December of 1934 to 1987 alone, with the market model fitted on those months.
+    source: "Table III, strategy S1, column Feb-Dec, row P1-P10, p. 892"
+    sample: {start: 193401, end: 198712}
+    value: 0.712
+    unit: proportion
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      Not a return. 423 of 594 months.
+  - id: T44
+    text: >-
+      Share of months in which P1 alone earned a positive abnormal return under strategy S1: stocks are
+      sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest return
+      and P10 the equal-weighted tenth with the highest. Counted over all calendar months of 1934 to
+      1987, with the market model fitted on those months.
+    source: "Table III, strategy S1, column Jan-Dec, row P1, p. 892"
+    sample: {start: 193401, end: 198712}
+    value: 0.651
+    unit: proportion
+    t_statistic: null
+    matches_spec: "no"
+    note: >-
+      Not a return. One side only.
+  - id: T45
+    text: >-
+      Share of months in which P10 alone earned a positive abnormal return under strategy S1: stocks are
+      sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest return
+      and P10 the equal-weighted tenth with the highest. Counted over all calendar months of 1934 to
+      1987, with the market model fitted on those months.
+    source: "Table III, strategy S1, column Jan-Dec, row P10, p. 892"
+    sample: {start: 193401, end: 198712}
+    value: 0.278
+    unit: proportion
+    t_statistic: null
+    matches_spec: "no"
+    note: >-
+      Not a return. One side only.
+  - id: T46
+    text: >-
+      Share of months in which P1 alone earned a positive abnormal return under strategy S1: stocks are
+      sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest return
+      and P10 the equal-weighted tenth with the highest. Counted over the January months of 1934 to 1987
+      alone, with the market model fitted on those months.
+    source: "Table III, strategy S1, column Jan, row P1, p. 892"
+    sample: {start: 193401, end: 198712}
+    value: 0.611
+    unit: proportion
+    t_statistic: null
+    matches_spec: "no"
+    note: >-
+      Not a return. One side only.
+  - id: T47
+    text: >-
+      Share of months in which P10 alone earned a positive abnormal return under strategy S1: stocks are
+      sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest return
+      and P10 the equal-weighted tenth with the highest. Counted over the January months of 1934 to 1987
+      alone, with the market model fitted on those months.
+    source: "Table III, strategy S1, column Jan, row P10, p. 892"
+    sample: {start: 193401, end: 198712}
+    value: 0.185
+    unit: proportion
+    t_statistic: null
+    matches_spec: "no"
+    note: >-
+      Not a return. One side only.
+  - id: T48
+    text: >-
+      Share of months in which P1 alone earned a positive abnormal return under strategy S1: stocks are
+      sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest return
+      and P10 the equal-weighted tenth with the highest. Counted over the months from February to
+      December of 1934 to 1987 alone, with the market model fitted on those months.
+    source: "Table III, strategy S1, column Feb-Dec, row P1, p. 892"
+    sample: {start: 193401, end: 198712}
+    value: 0.665
+    unit: proportion
+    t_statistic: null
+    matches_spec: "no"
+    note: >-
+      Not a return. One side only.
+  - id: T49
+    text: >-
+      Share of months in which P10 alone earned a positive abnormal return under strategy S1: stocks are
+      sorted on their return in the month before, P1 is the equal-weighted tenth with the lowest return
+      and P10 the equal-weighted tenth with the highest. Counted over the months from February to
+      December of 1934 to 1987 alone, with the market model fitted on those months.
+    source: "Table III, strategy S1, column Feb-Dec, row P10, p. 892"
+    sample: {start: 193401, end: 198712}
+    value: 0.283
+    unit: proportion
+    t_statistic: null
+    matches_spec: "no"
+    note: >-
+      Not a return. One side only.
+  - id: T50
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over all stocks, with all calendar
+      months of 1929 to 1982 as month t.
+    source: "Table I, sample All, period Jan-Dec, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0923
+    unit: slope
+    t_statistic: -18.58
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973). The text on p. 884 gives it as -.092 (-18.58).
+  - id: T51
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over all stocks, with the January
+      months of 1929 to 1982 alone as month t.
+    source: "Table I, sample All, period Jan, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.2261
+    unit: slope
+    t_statistic: -9.42
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973). The text on p. 886 gives it as -0.226.
+  - id: T52
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over all stocks, with the months
+      from February to December of 1929 to 1982 alone as month t.
+    source: "Table I, sample All, period Feb-Dec, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0801
+    unit: slope
+    t_statistic: -17.20
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973). The text on p. 886 prints it as -0.80 (-17.2), a misprint for -0.080.
+  - id: T53
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over the fifth of stocks with the
+      smallest market value of equity (Q1), with all calendar months of 1929 to 1982 as month t.
+    source: "Table I, sample Q1, period Jan-Dec, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.1342
+    unit: slope
+    t_statistic: -19.03
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973).
+  - id: T54
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over the fifth of stocks with the
+      smallest market value of equity (Q1), with the January months of 1929 to 1982 alone as month t.
+    source: "Table I, sample Q1, period Jan, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.3117
+    unit: slope
+    t_statistic: -8.79
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973).
+  - id: T55
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over the fifth of stocks with the
+      smallest market value of equity (Q1), with the months from February to December of 1929 to 1982
+      alone as month t.
+    source: "Table I, sample Q1, period Feb-Dec, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.1181
+    unit: slope
+    t_statistic: -17.86
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973).
+  - id: T56
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over the middle fifth of stocks by
+      market value of equity (Q3), with all calendar months of 1929 to 1982 as month t.
+    source: "Table I, sample Q3, period Jan-Dec, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0881
+    unit: slope
+    t_statistic: -14.82
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973).
+  - id: T57
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over the middle fifth of stocks by
+      market value of equity (Q3), with the January months of 1929 to 1982 alone as month t.
+    source: "Table I, sample Q3, period Jan, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.1662
+    unit: slope
+    t_statistic: -7.11
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973).
+  - id: T58
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over the middle fifth of stocks by
+      market value of equity (Q3), with the months from February to December of 1929 to 1982 alone as
+      month t.
+    source: "Table I, sample Q3, period Feb-Dec, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0810
+    unit: slope
+    t_statistic: -13.38
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973).
+  - id: T59
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over the fifth of stocks with the
+      largest market value of equity (Q5), with all calendar months of 1929 to 1982 as month t.
+    source: "Table I, sample Q5, period Jan-Dec, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0803
+    unit: slope
+    t_statistic: -13.81
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973).
+  - id: T60
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over the fifth of stocks with the
+      largest market value of equity (Q5), with the January months of 1929 to 1982 alone as month t.
+    source: "Table I, sample Q5, period Jan, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.1851
+    unit: slope
+    t_statistic: -8.89
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973).
+  - id: T61
+    text: >-
+      Average slope on the return of month t-1 (the paper's a1) in the monthly regressions across stocks
+      of equation (2): the return of month t, less the stock's mean return over months t+1 to t+60, on
+      the returns of months t-1 to t-12, t-24 and t-36. Regressions over the fifth of stocks with the
+      largest market value of equity (Q5), with the months from February to December of 1929 to 1982
+      alone as month t.
+    source: "Table I, sample Q5, period Feb-Dec, column a1, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0708
+    unit: slope
+    t_statistic: -11.99
+    matches_spec: "no"
+    note: >-
+      A regression slope with thirteen other lagged returns in the regression, not the return of a
+      portfolio. The average and the t-statistic are taken over the monthly regressions, as in Fama and
+      MacBeth (1973).
+  - id: T62
+    text: >-
+      Average slope on the return of month t-1 (a1) in the regressions of equation (2) over all stocks,
+      all calendar months of 1963 to 1982, when the return of month t-1 is measured without its last
+      trading day and stocks that did not trade on that day are left out.
+    source: "p. 896, Section III.C, second paragraph on the page"
+    sample: {start: 196301, end: 198212}
+    value: -0.0612
+    unit: slope
+    t_statistic: -8.74
+    matches_spec: "no"
+    note: >-
+      A regression slope, and for a signal other than the spec's (spec, R18).
+  - id: T63
+    text: >-
+      Average slope on the return of month t-1 (a1) in the regressions of equation (2) over all stocks,
+      all calendar months of 1963 to 1982, with the whole of month t-1: 'the corresponding estimate
+      obtained earlier over this sample period'.
+    source: "p. 896, Section III.C, second paragraph on the page"
+    sample: {start: 196301, end: 198212}
+    value: -0.077
+    unit: slope
+    t_statistic: -10.78
+    matches_spec: "no"
+    note: >-
+      A regression slope, not the return of a portfolio. The paper gives three decimals here.
