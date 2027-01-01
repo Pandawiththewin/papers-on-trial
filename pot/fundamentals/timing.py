@@ -30,7 +30,7 @@ class Aligned:
     periods: pd.DataFrame  # the fiscal period end each value came from
 
 
-def _align(table: pd.DataFrame, link: Link, item: str, first: pd.Series, last: pd.Series) -> Aligned:
+def align_periods(table: pd.DataFrame, link: Link, item: str, first: pd.Series, last: pd.Series) -> Aligned:
     """Each row's value from month number first to last, newest period first."""
     if item not in table.columns:
         raise KeyError(item)
@@ -70,13 +70,13 @@ def june_rule(annual: pd.DataFrame, link: Link, item: str) -> Aligned:
     Of two year ends in one calendar year the later one is used.
     """
     first = (annual["datadate"].dt.year + 1) * 12 + JUNE
-    return _align(annual, link, item, first, first + 11)
+    return align_periods(annual, link, item, first, first + 11)
 
 
 def fixed_lag(annual: pd.DataFrame, link: Link, item: str, rules: FundamentalsRules) -> Aligned:
     """Usable fixed_lag_months after the year end, until a newer year is, and up to the greatest age."""
     ended = month_numbers(annual["datadate"])
-    return _align(annual, link, item, ended + rules.fixed_lag_months, ended + rules.fixed_lag_max_age_months)
+    return align_periods(annual, link, item, ended + rules.fixed_lag_months, ended + rules.fixed_lag_max_age_months)
 
 
 def by_announcement(quarterly: pd.DataFrame, link: Link, item: str, rules: FundamentalsRules) -> Aligned:
@@ -92,4 +92,4 @@ def by_announcement(quarterly: pd.DataFrame, link: Link, item: str, rules: Funda
     ended = month_numbers(quarterly["datadate"])
     announced = month_numbers(quarterly["rdq"]).clip(lower=ended) + rules.announcement_lag_months
     first = announced.fillna(ended + rules.quarterly_fallback_lag_months)
-    return _align(quarterly, link, item, first, ended + rules.quarterly_max_age_months)
+    return align_periods(quarterly, link, item, first, ended + rules.quarterly_max_age_months)

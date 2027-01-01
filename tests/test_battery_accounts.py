@@ -121,7 +121,7 @@ def test_an_engine_that_is_one_month_early_is_caught(monkeypatch):
 
     def early(annual, link, item):
         may = annual["datadate"].dt.year * 12 + 16  # a month number: May of the next year
-        return timing._align(annual, link, item, may, may + 11)
+        return timing.align_periods(annual, link, item, may, may + 11)
 
     signal = load_signal_function(GROWTH)
     assert check_truncation(signal, PANEL, cuts, spec=spec, accounts=SOURCE).passed

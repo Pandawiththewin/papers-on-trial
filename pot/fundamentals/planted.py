@@ -10,20 +10,20 @@ import pandas as pd
 from pot.fundamentals.calendar import month_numbers
 from pot.fundamentals.filters import STANDARD_FLAGS, standard_annual, standard_quarterly
 from pot.fundamentals.link import build_link, company_periods
-from pot.fundamentals.timing import JUNE, Aligned, _align, by_announcement, fixed_lag
+from pot.fundamentals.timing import JUNE, Aligned, align_periods, by_announcement, fixed_lag
 
 
 def joins_on_fiscal_year(annual, link, history, rules) -> Aligned:
     """The June rule by fyear: a year ending in January to May is used a year too early."""
     table = standard_annual(annual)
     first = (table["fyear"] + 1) * 12 + JUNE
-    return _align(table, link, "at", first, first + 11)
+    return align_periods(table, link, "at", first, first + 11)
 
 
 def period_end_as_availability(annual, link, history, rules) -> Aligned:
     table = standard_annual(annual)
     ended = month_numbers(table["datadate"])
-    return _align(table, link, "at", ended, ended + 11)
+    return align_periods(table, link, "at", ended, ended + 11)
 
 
 def restated_row_too_early(annual, link, history, rules) -> Aligned:
@@ -57,7 +57,7 @@ def ignores_the_announcement(quarterly, link, history, rules) -> Aligned:
     """Uses a quarter as soon as it ends."""
     table = standard_quarterly(quarterly)
     ended = month_numbers(table["datadate"])
-    return _align(table, link, "atq", ended, ended + rules.quarterly_max_age_months)
+    return align_periods(table, link, "atq", ended, ended + rules.quarterly_max_age_months)
 
 
 def missing_announcement_as_known(quarterly, link, history, rules) -> Aligned:
