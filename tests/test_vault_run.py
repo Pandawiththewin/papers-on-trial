@@ -1,14 +1,28 @@
+import re
 import threading
 import time
 from datetime import datetime, timezone
 
+import pandas as pd
 import pytest
 
+from pot.battery import separate
 from pot.synth.world import make_world
 from pot.trial.runner import run_case
 from pot.vault.ledger import Ledger
 from pot.vault.report import from_bytes
-from pot.vault.run import EXIT_ERROR_REPORT, EXIT_NOTHING_LEFT, EXIT_REFUSED, EXIT_RELEASED, EXIT_SCAN_FINDING, sweep_outbox, wait_for_step
+from pot.vault.run import (
+    EXIT_ERROR_REPORT,
+    EXIT_NOT_CLEAN,
+    EXIT_NOTHING_LEFT,
+    EXIT_REFUSED,
+    EXIT_RELEASED,
+    EXIT_SCAN_FINDING,
+    RunConfig,
+    run_vault,
+    sweep_outbox,
+    wait_for_step,
+)
 
 
 @pytest.fixture
@@ -278,6 +292,34 @@ def test_a_run_on_half_the_stocks_that_ends_differently_is_refused_with_the_same
     assert (world.work() / "separation.log").read_text(encoding="ascii").startswith("half1: ChildFailed")
 
 
+def test_a_file_that_cannot_be_split_is_an_input_problem(world):
+    """Before: an honest paper was told "failed after paper code", and only after its code had run (red team, F1)."""
+    raw = world.vault / "raw" / "crsp_monthly.csv"
+    table = pd.read_csv(raw, dtype=str)
+    first = table["MthCalDt"] == table["MthCalDt"].min()
+    assert first.sum() > 1
+    table[~first | (table["PERMNO"] == table.loc[first, "PERMNO"].iloc[0])].to_csv(raw, index=False)
+    assert world.run() == EXIT_ERROR_REPORT
+    error = only_report(world)["error"]
+    assert (error["stage"], error["error_class"], error["child_exit"]) == ("load", "CannotBeHalved", "not_run")
+    assert (error["file"], error["function"]) == ("pot/battery/separate.py", "check_can_be_halved")
+    assert not (world.work() / "signal.log").exists()
+    assert world.leaks() == []
+
+
+@pytest.mark.parametrize("error", [ValueError, MemoryError, KeyError])
+def test_trouble_while_drawing_the_halves_is_never_the_papers_fault(world, monkeypatch, error):
+    def half_panels(*_):
+        raise error("93436")
+        yield
+
+    monkeypatch.setattr(separate, "half_panels", half_panels)
+    config = RunConfig(world.vault, world.source, "toy_momentum", "check", "r-20270203-001", "a" * 40, "b" * 64)
+    assert run_vault(config) == EXIT_ERROR_REPORT
+    report = from_bytes((world.work() / "staged" / "r-20270203-001.json").read_bytes())
+    assert report["error"] == {"stage": "lookahead", "error_class": "CannotBeHalved"}
+
+
 def test_an_error_before_the_signal_is_reported_without_its_message(world):
     raw = world.vault / "raw" / "crsp_monthly.csv"
     raw.write_text(raw.read_text(encoding="utf-8").replace("ShrOut", "Shares"), encoding="utf-8")
@@ -327,6 +369,37 @@ def test_a_signed_report_must_have_its_own_name_and_a_clean_signature(checked):
 def test_a_leak_in_the_repository_raises_the_alarm(world):
     (world.repository / "notes.md").write_text(f"look at {world.marks.tag}", encoding="utf-8")
     assert world.run() == EXIT_SCAN_FINDING
+
+
+PRINTED_SIZE = "[ {} rows x {} columns ]".format(3219187, 12)  # put together here, so that this file is not a finding
+
+
+def test_a_finding_that_was_there_before_stops_the_session_before_a_run_is_spent(world):
+    """Before: a harmless note in the repository was noticed only after the run, and held up every release (red team, F3)."""
+    assert world.before(1) == EXIT_RELEASED
+    assert not (world.work(1) / "before.txt").exists()
+    for root in (world.repository, world.source):  # part of the commit, so its name is public
+        (root / "docs").mkdir()
+        (root / "docs" / "data-notes.md").write_text(f"It printed\n\n{PRINTED_SIZE}\n", encoding="utf-8")
+    stranger = f"stock {world.marks.stock_prefix}017.txt"  # not part of it: its name could be a value
+    (world.repository / stranger).write_text(PRINTED_SIZE, encoding="utf-8")
+    assert world.before(2) == EXIT_NOT_CLEAN
+    lines = (world.work(2) / "before.txt").read_text(encoding="ascii").splitlines()
+    assert len(lines) == 3
+    assert all(re.fullmatch(r"[12]: (canary|printed-table) \(1\) path [0-9a-f]{8}", line) for line in lines[:2])
+    assert re.fullmatch(r"3: printed-table \(1\) path [0-9a-f]{8} docs/data-notes\.md", lines[2])
+    assert not (world.vault / "gate" / "ledger").exists()
+    assert not world.outbox.exists()
+    (world.repository / stranger).unlink()
+
+
+def test_a_file_that_appears_in_the_repository_during_a_run_raises_the_alarm(world):
+    started = time.time()
+    assert world.before() == EXIT_RELEASED
+    assert world.stage() == EXIT_RELEASED
+    (world.repository / "docs").mkdir()
+    (world.repository / "docs" / "new.md").write_text(PRINTED_SIZE, encoding="utf-8")
+    assert world.send([1], started) == EXIT_SCAN_FINDING
 
 
 def test_a_module_that_would_shadow_a_library_stops_the_run(world):

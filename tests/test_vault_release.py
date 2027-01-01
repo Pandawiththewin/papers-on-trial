@@ -3,11 +3,13 @@ import dataclasses
 import numpy as np
 import pandas as pd
 import pytest
+from vault_engine import engine_tables, even_costs, one_side
 
 from pot.stats.params import load_params
 from pot.stats.se import series_stats
 from pot.trial.spec import load_spec
-from pot.vault.release import GateError, InteriorGap, RunIdentity, build_release, month_log, month_reasons, recheck
+from pot.vault import release as gate
+from pot.vault.release import GateError, InteriorGap, RunIdentity, month_log, month_reasons, recheck
 from pot.vault.rules import load_rules
 
 SPEC = load_spec("cases/toy_momentum/spec.yaml")  # own years 1965-1975, published 1976
@@ -22,30 +24,10 @@ def identity(mode):
     return RunIdentity("toy_momentum", "r-20270203-210", "a" * 40, "b" * 64, mode)
 
 
-def one_side(month, side, weights, first_permno):
-    weights = np.asarray(weights, dtype=float)
-    permnos = np.arange(first_permno, first_permno + len(weights))
-    return pd.DataFrame({"yyyymm": month, "side": side, "permno": permnos, "weight": weights / weights.sum()})
-
-
-def engine_tables(months, returns=None):
-    """months: {yyyymm: (long weights, short weights)}. The monthly table a real engine run would give."""
-    rng = np.random.default_rng(3)
-    rows, held = [], []
-    for month, (long, short) in months.items():
-        sides = {"long": one_side(month, "long", long, 1), "short": one_side(month, "short", short, 1001)}
-        ret = {side: float(rng.normal(0.01, 0.03)) for side in sides}
-        row = {"yyyymm": month, "ret_long": ret["long"], "ret_short": ret["short"], "ret_ls": ret["long"] - ret["short"]}
-        if returns is not None:
-            row["ret_ls"] = returns[month]
-        for side, table in sides.items():
-            row[f"n_{side}"] = len(table) + 1  # one more stock was formed but had no return
-            row[f"n_{side}_missing"] = 1
-            row[f"n_eff_{side}"] = 1.0 / float((table["weight"] ** 2).sum())
-            row[f"max_weight_{side}"] = float(table["weight"].max())
-            held.append(table)
-        rows.append(row)
-    return pd.DataFrame(rows), pd.concat(held, ignore_index=True)
+def build_release(spec, monthly, holdings, who, rules, params, last_month):
+    """The gate, with plain trading costs in sealed mode (see test_vault_costs.py for the costs themselves)."""
+    charged = even_costs(monthly, holdings) if who.mode == "sealed" else None
+    return gate.build_release(spec, monthly, holdings, who, rules, params, last_month, charged)
 
 
 def equal(n):

@@ -6,11 +6,9 @@ the engine in this worktree (`import pot` pinned to the worktree by
 `redteam/conftest.py`; the only diffs vs `main` are under `docs/` and
 `protocol/lists/`, so the wall code under test is byte-identical to `main`).
 
-Demonstrations live beside this file and all currently PASS (they assert the
-*current* behaviour); each carries a one-line note on what a fix must change.
-Run them with:
-
-    PYTHONPATH=. .venv/Scripts/python.exe -m pytest redteam/ -q
+**All three findings are fixed** (the lines marked "Fixed" below). The demonstrations
+that stood beside this file are gone; regression tests under `tests/` assert the fixed
+behaviour. The text below is otherwise the reviewer's, written before the fixes.
 
 ## Summary judgement
 
@@ -35,6 +33,9 @@ made-up data. None, on its own, leaks a licensed value.
 ## 1. Confirmed findings (most serious first)
 
 ### F1 — Separation test falsely refuses an honest signal when the panel can't be halved
+- **Fixed in 0d0e6a0:** checked when the file is loaded, before any paper code runs, and reported as the input problem
+  `CannotBeHalved`; trouble while drawing halves later keeps that word. Tests: `test_a_file_that_cannot_be_split_is_an_input_problem`,
+  `test_trouble_while_drawing_the_halves_is_never_the_papers_fault` (`tests/test_vault_run.py`).
 - **Goal:** 2 (and a false refusal). Not a leak.
 - **What happens:** `pot.battery.separate._draw` requires *both* random halves to
   reach the panel's first and last month. If an endpoint month holds a single
@@ -64,6 +65,8 @@ made-up data. None, on its own, leaks a licensed value.
   `failed_after_paper_code`.
 
 ### F2 — Closed schema accepts negative zero (`-0.0`)
+- **Fixed in a225fee:** the schema refuses it for every number. Test:
+  `test_a_negative_zero_is_refused_wherever_a_number_is_allowed` (`tests/test_vault_report.py`).
 - **Goal:** 1 (defense-in-depth). **Not currently reachable** — reported as hardening.
 - **What happens:** `pot.vault.report._number` accepts `-0.0` (`round(-0.0,4)==-0.0`,
   `abs(-0.0)<=limit`), so `to_bytes` emits the distinct token `-0.0` and `from_bytes`
@@ -82,6 +85,10 @@ made-up data. None, on its own, leaks a licensed value.
   (`math.copysign(1.0, value) > 0 or value != 0.0`), matching the gate's normalisation.
 
 ### F3 — Release-time repo scan couples every release to the whole repository
+- **Fixed in d01648e:** the repository is also scanned before the first run, and a finding stops the session there (exit code 14)
+  before a run is counted. The scan at the end still covers everything; what it finds is new. Tests:
+  `test_a_finding_that_was_there_before_stops_the_session_before_a_run_is_spent` (`tests/test_vault_run.py`),
+  `test_a_finding_in_the_repository_stops_it_before_a_run_is_spent` (`tests/test_launcher.py`).
 - **Goal:** 4-adjacent (robustness / availability). Not a leak.
 - **What happens:** `pot.vault.run._send` ends with `scan_tree(repository, marks)`.
   On a real (non-drill) vault `_marks(vault)` is `None`, so the generic content

@@ -108,6 +108,29 @@ def test_a_wrong_error_block_is_refused(field, value):
         validate(change(error_report(), ["error", field], value))
 
 
+def numbers_in(value, path=()):
+    """The path to every decimal number in a report."""
+    if isinstance(value, float):
+        yield list(path)
+    elif isinstance(value, (dict, list)):
+        for key, item in value.items() if isinstance(value, dict) else enumerate(value):
+            yield from numbers_in(item, (*path, key))
+
+
+@pytest.mark.parametrize("make", [check_report, sealed_report])
+def test_a_negative_zero_is_refused_wherever_a_number_is_allowed(make):
+    """Before: the sign of a zero was one more yes-or-no answer, which the schema let through (red team, F2)."""
+    paths = list(numbers_in(make()))
+    assert len(paths) >= 3
+    for path in paths:
+        with pytest.raises(ReportError):
+            to_bytes(change(make(), path, -0.0))
+    counts = to_bytes(make()).replace(b'"calendar_months": ', b'"calendar_months": -')
+    for altered in (to_bytes(make()).replace(b"0.0123", b"-0.0"), counts):
+        with pytest.raises(ReportError):
+            from_bytes(altered)
+
+
 def test_a_sealed_report_has_no_count_of_lost_months():
     for name in ("leading_months", "empty_months", "thin_few_stocks", "thin_concentrated", "thin_overlap"):
         with pytest.raises(ReportError):
@@ -126,6 +149,16 @@ def test_a_failure_after_the_papers_code_ran_says_only_the_stage(stage):
         if name != "stage":
             with pytest.raises(ReportError):
                 validate(change(change(late_error_report(), ["error", "stage"], stage), ["error", name], value))
+
+
+def test_halves_that_could_not_be_drawn_have_their_own_word():
+    for stage in ("signal", "lookahead", "portfolio", "gate"):
+        report = change(change(late_error_report(), ["error", "error_class"], "CannotBeHalved"), ["error", "stage"], stage)
+        if stage == "lookahead":
+            validate(report)
+            continue
+        with pytest.raises(ReportError):
+            validate(report)
 
 
 def test_the_short_form_is_only_for_failures_after_the_papers_code_ran():

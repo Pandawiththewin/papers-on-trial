@@ -17,6 +17,8 @@ class ReleaseRules:
     return_decimals: int
     t_decimals_check: int
     t_decimals_sealed: int
+    cost_decimals: int
+    source_share_decimals: int
     min_months_for_statistics: int
     max_interior_gap_months: int
     check_month_multiple: int

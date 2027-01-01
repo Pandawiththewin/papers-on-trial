@@ -34,7 +34,8 @@ class Setup:
 
     def build(self):
         shutil.copytree(REPO / "pot", self.repository / "pot", ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copy(self.world.source / "protocol" / "release_rules.yaml", self.repository / "protocol")
+        for name in ("release_rules.yaml", "cost_rules.yaml"):
+            shutil.copy(self.world.source / "protocol" / name, self.repository / "protocol")
         (self.repository / "tools").mkdir()
         shutil.copy(REPO / "tools" / "open-vault.ps1", self.repository / "tools")
         (self.repository / ".gitattributes").write_text("* text=auto eol=lf\n", encoding="utf-8")
@@ -146,6 +147,21 @@ def test_a_whole_run(approved):
     report = from_bytes(path.read_bytes())
     assert report["commit"] == setup.git("rev-parse", "HEAD")
     assert report["status"] == "released"
+
+
+def test_a_finding_in_the_repository_stops_it_before_a_run_is_spent(approved):
+    setup = approved
+    (setup.repository / "notes.md").write_text("[ {} rows x {} columns ]\n".format(3219187, 12), encoding="utf-8", newline="\n")
+    setup.commit()
+    (setup.repository / "rows 93436.gz").write_bytes(b"x")  # not in the commit
+    for start in (setup.paper, lambda: setup.batch(f"{PAPER} check", f"{PAPER} sealed")):
+        code, printed = start()
+        assert code == 14
+        assert re.search(r"(?m)^1: printed-table \(1\) path [0-9a-f]{8} notes\.md$", printed)
+        assert re.search(r"(?m)^2: data-file \(1\) path [0-9a-f]{8}$", printed)
+        assert "93436" not in printed and "columns" not in printed and "3219187" not in printed
+    assert not setup.outbox.exists()
+    assert not list(setup.vault.glob("gate/ledger/*"))
 
 
 def test_the_outbox_shows_the_day_and_not_the_time(setup):

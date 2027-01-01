@@ -27,6 +27,10 @@ DEFAULT_HALVES = 3
 DRAWS = 1000
 
 
+class CannotBeHalved(ValueError):
+    """Random halves of this panel cannot both cover its calendar. That says nothing about any paper."""
+
+
 @dataclass(frozen=True)
 class Half:
     panel: pd.DataFrame
@@ -48,22 +52,38 @@ class SeparateReport:
         return self.runs_failed == 0 and self.values_compared > 0
 
 
+def _spans(panel: pd.DataFrame) -> pd.DataFrame:
+    """The first and last month of each stock."""
+    return panel.groupby("permno")["yyyymm"].agg(["min", "max"])
+
+
+def check_can_be_halved(panel: pd.DataFrame) -> None:
+    """Raise CannotBeHalved unless the stocks can be split into two halves that both reach the first and last month.
+
+    That takes two stocks in the first month, two in the last, and two for each half.
+    """
+    spans = _spans(panel)
+    first, last = (spans["min"] == spans["min"].min()).sum(), (spans["max"] == spans["max"].max()).sum()
+    if len(spans) < 4 or first < 2 or last < 2:
+        raise CannotBeHalved("the panel cannot be halved: too few stocks, or too few in its first or last month")
+
+
 def _draw(spans: pd.DataFrame, rng) -> tuple[list, list]:
     """Two random halves that both reach from the panel's first month to its last, so the calendar stays the same."""
     stocks = [int(permno) for permno in spans.index]
     first, last = spans["min"].min(), spans["max"].max()
-    if len(stocks) >= 4:  # a history can only move if its half has two stocks
-        for _ in range(DRAWS):
-            rng.shuffle(stocks)
-            halves = stocks[: len(stocks) // 2], stocks[len(stocks) // 2 :]
-            if all(spans["min"].loc[half].min() == first and spans["max"].loc[half].max() == last for half in halves):
-                return halves
-    raise ValueError("the panel cannot be halved: too few stocks, or too few in its first or last month")
+    for _ in range(DRAWS):
+        rng.shuffle(stocks)
+        halves = stocks[: len(stocks) // 2], stocks[len(stocks) // 2 :]
+        if all(spans["min"].loc[half].min() == first and spans["max"].loc[half].max() == last for half in halves):
+            return halves
+    raise CannotBeHalved("the panel cannot be halved: no draw gave two halves that cover its months")
 
 
 def half_panels(panel: pd.DataFrame, halves: int, rng):
     """For each random split, the panel of one half and then of the other. rng needs a shuffle method."""
-    spans = panel.groupby("permno")["yyyymm"].agg(["min", "max"])
+    check_can_be_halved(panel)
+    spans = _spans(panel)
     for _ in range(halves):
         for stocks in _draw(spans, rng):
             # The stocks are in random order, so moving each history one place on is a random exchange.

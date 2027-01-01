@@ -3,12 +3,15 @@ import pandas as pd
 import pytest
 from vault_reports import check_report, sealed_report
 
-from pot.vault.differencing import Release, exposes_a_stock
+from pot.vault.differencing import CostRelease, Release, costs_expose_a_stock, exposes_a_stock
 from pot.vault.ledger import Ledger
 from pot.vault.rules import load_rules
 
 RULES = load_rules()
 MONTHS = range(1, 61)
+COSTS = CostRelease(  # for the small sealed report: one total for its two months
+    pd.DataFrame({"yyyymm": [196501, 196502], "permno": [1, 2], "amount": [0.5, 0.25], "cost": [0.01, 0.0015]}), ((196501, 196502),), 1e-4
+)
 
 
 def release(long, short=None, months=MONTHS, precision=1e-4, monthly=False):
@@ -127,9 +130,69 @@ def test_the_ledger_remembers_releases(tmp_path):
     assert entry.release.precision == first.precision
     pd.testing.assert_frame_equal(entry.release.cells, first.cells)
     assert ledger.sealed("toy_momentum") is None
-    ledger.add({**sealed_report(), "run_id": "r-20270204-000"}, first)
+    ledger.add({**sealed_report(), "run_id": "r-20270204-000"}, first, COSTS)
     assert ledger.sealed("toy_momentum").run_id == "r-20270204-000"
     assert ledger.entries("other_paper") == []
+
+
+def test_the_ledger_remembers_the_costs_of_a_sealed_release(tmp_path):
+    ledger = Ledger(tmp_path / "ledger")
+    with pytest.raises(ValueError):
+        ledger.add(sealed_report(), release(range(1, 31)))
+    with pytest.raises(ValueError):
+        ledger.add(check_report(), release(range(1, 31)), COSTS)
+    assert ledger.all_entries() == []
+    ledger.add(sealed_report(), release(range(1, 31)), COSTS)
+    saved = ledger.sealed("toy_momentum").costs
+    pd.testing.assert_frame_equal(saved.cells, COSTS.cells)
+    assert (saved.blocks, saved.precision) == (COSTS.blocks, COSTS.precision)
+
+
+def traded(stocks, years=(2001, 2002, 2003), amount=0.05, half_spread=0.01, whole=False, thin=None):
+    """Every stock traded in every month. thin: (stock, amount, half-spread) of one more. whole: one total for all years."""
+    rows = [(stock, amount, half_spread) for stock in stocks] + ([thin] if thin else [])
+    months = [year * 100 + month for year in years for month in range(1, 13)]
+    cells = [(month, stock, size, size * half) for month in months for stock, size, half in rows]
+    blocks = (tuple(months),) if whole else tuple(tuple(months[start : start + 12]) for start in range(0, len(months), 12))
+    return CostRelease(pd.DataFrame(cells, columns=["yyyymm", "permno", "amount", "cost"]), blocks, 1e-4)
+
+
+THIN = (999, 0.009, 0.04)  # less than a hundredth of the portfolio, so its return stays hidden, but dear to trade
+
+
+@pytest.mark.parametrize("whole", [(False, False), (True, True), (True, False), (False, True)], ids=str)
+def test_two_papers_whose_costs_differ_by_one_stock(whole):
+    """The attack: the difference of two yearly totals, divided by what was traded of the stock, is its half-spread."""
+    old, new = traded(range(300), whole=whole[0]), traded(range(300), whole=whole[1], thin=THIN)
+    told = [round(release.cells["cost"].sum(), 4) for release in (old, new)]
+    assert (told[1] - told[0]) / (36 * 0.009) == pytest.approx(0.04, abs=0.0005)
+    assert costs_expose_a_stock(new, [old], RULES)
+    assert costs_expose_a_stock(old, [new], RULES)
+
+
+def test_one_year_in_common_is_enough():
+    old, new = traded(range(300), years=(2003, 2004)), traded(range(300), thin=THIN)
+    assert costs_expose_a_stock(new, [old], RULES)
+    # With one total for all years the common year cannot be taken out of it.
+    assert not costs_expose_a_stock(traded(range(300), thin=THIN, whole=True), [old], RULES)
+
+
+def test_costs_that_do_not_expose_a_stock():
+    old = traded(range(300))
+    assert not costs_expose_a_stock(old, [], RULES)
+    assert not costs_expose_a_stock(old, [old, old], RULES)  # the same numbers again
+    assert not costs_expose_a_stock(traded(range(200, 500)), [old], RULES)  # really different
+    assert not costs_expose_a_stock(traded(range(300), years=(2011, 2012), thin=THIN), [old], RULES)  # no common month
+    hidden = (999, 0.0002, 0.04)  # 0.0024 traded in a year: a unit of rounding is four points of half-spread
+    assert not costs_expose_a_stock(traded(range(300), years=(2001,), thin=hidden), [traded(range(300), years=(2001,))], RULES)
+
+
+def test_a_mix_of_three_totals_that_leaves_one_stock():
+    """A = X + Y, B = X, C = Y + the thin stock: neither pair is close, but C - A + B is the stock alone."""
+    both, first, second = traded(range(400)), traded(range(200)), traded(range(200, 400), thin=THIN)
+    for new, earlier in ((second, [both, first]), (both, [first, second])):
+        assert not any(costs_expose_a_stock(new, [old], RULES) for old in earlier)
+        assert costs_expose_a_stock(new, earlier, RULES)
 
 
 def test_the_ledger_lists_the_releases_of_every_paper(tmp_path):
@@ -137,7 +200,7 @@ def test_the_ledger_lists_the_releases_of_every_paper(tmp_path):
     assert ledger.all_entries() == []
     ledger.start("a_paper_that_never_released", "r-20270203-001")
     ledger.add(check_report(), release(range(1, 31)))
-    ledger.add({**sealed_report(), "paper_id": "other_paper", "run_id": "r-20270204-000"}, release(range(1, 31)))
+    ledger.add({**sealed_report(), "paper_id": "other_paper", "run_id": "r-20270204-000"}, release(range(1, 31)), COSTS)
     found = {(entry.mode, entry.release.monthly) for entry in ledger.all_entries()}
     assert found == {("check", False), ("sealed", True)}
 

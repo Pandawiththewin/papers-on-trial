@@ -15,8 +15,9 @@ With -DryRun the vault is an ordinary folder and nothing on the PC is mounted or
 The report leaves the vault, and the drive is locked, a multiple of run_whole_minutes after the run
 started. So the times of both say little about how long the paper's code took.
 
-This script prints fixed sentences, names of files in the repository and the commit. It
-never prints anything it read from the vault.
+This script prints fixed sentences, names of files in the commit, the commit, and what the scan
+of the repository found before the first run (rule, count, file). It never prints anything else that
+it read from the vault.
 #>
 param(
     [string]$Paper = '',
@@ -37,6 +38,7 @@ $Results = @{
     11 = 'The run stopped with an error. The report without values is in the outbox.'
     12 = 'STOP: the scanner found something in the outbox or the repository. Do not start Claude. See docs/owner-setup.md, "If something goes wrong".'
     13 = 'Nothing left the vault. The reason is in the run''s log, inside the vault. Do not paste it anywhere.'
+    14 = 'Stopped before any run: the scanner found something in the repository. No run was counted. See docs/owner-setup.md, "If something goes wrong". A file with a code but no name is not part of the commit.'
     20 = 'Stopped: a Claude process is running. Close Claude completely and try again.'
     21 = 'Stopped: the engine does not match the approved lock file.'
     22 = 'Stopped: the commit cannot be used.'
@@ -248,6 +250,19 @@ function Invoke-ReleaseProgram([string]$Source, [string[]]$Arguments, [string]$T
     return $process.ExitCode
 }
 
+# Scan the repository before the first run. A finding stops the session here, so no run is spent on it and
+# whatever the scan at the end finds is new. Nothing licensed has been read yet.
+function Assert-CleanRepository([string]$Source, [string]$RunId) {
+    $folder = Join-Path $script:Vault "work\$RunId"
+    $code = Invoke-ReleaseProgram $Source @('before', $script:Vault, $Source, $script:Repository, $RunId) (Join-Path $folder 'before')
+    if ($code -eq 0) { return }
+    if ($code -ne 14) { Stop-Run 13 }
+    Get-Content -LiteralPath (Join-Path $folder 'before.txt') -TotalCount 20 |
+        Where-Object { $_ -cmatch '^[0-9]+: [a-z-]+ \([0-9]+\) path [0-9a-f]{8}( [A-Za-z0-9_./ -]+)?\z' } |
+        ForEach-Object { Write-Host $_ }
+    Stop-Run 14
+}
+
 # One paper up to the signed report, which stays in the vault.
 function Invoke-Run([string]$Source, [string]$Paper, [string]$Mode, [string]$RunId, [string]$Sha) {
     $arguments = @('stage', $script:Vault, $Source, $Paper, $Mode, $RunId, $Sha, (Get-Sha256 $script:LockFile))
@@ -347,6 +362,8 @@ try {
             Write-Host "Paper $($run.Paper), mode $($run.Mode). The code that will run is cases/$($run.Paper)/signal.py at this commit."
         }
         Assert-NetworkBlocked (Join-Path $script:Vault "work\$runId\temp")
+        $script:Step = 'scanning the repository'
+        Assert-CleanRepository $source $runId
         if ($Batch) { Confirm-Typed "Type `"run $($runs.Count)`" to start these $($runs.Count) runs" "run $($runs.Count)" }
         else { Confirm-Typed 'Type the paper id to start' $Paper }
 

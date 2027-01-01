@@ -16,7 +16,9 @@ from pathlib import Path
 CANARY_WORD = "".join(["ZZ", "CANARY"])  # joined at run time, so this file does not trip the scanner
 LETTERS = "BCDFGHJKLMNPQRSTVWXZ"
 RAW_FILE = "crsp_monthly.csv"
+DAILY_FILE, SIGNALS_FILE, PRICES_FILE = "crsp_daily.csv", "public_signals.csv", "price_level.csv"  # for trading costs
 TAG_FILE = "drill_tag.txt"
+DRILL_MONTHS = 480  # 1963 to 2002, so that a drill also uses closing quotes
 # CRSP's own spelling of the columns, as they appear in a monthly stock file (CIZ format).
 CRSP_NAMES = {
     "permno": "PERMNO", "mthret": "MthRet", "mthprc": "MthPrc", "shrout": "ShrOut", "primaryexch": "PrimaryExch",
@@ -82,8 +84,50 @@ def canary_table(marks: Marks, seed: int = 1, n_stocks: int = 300, n_months: int
     return table
 
 
-def write_canary_vault(vault, marks: Marks, **options) -> Path:
-    """Fill a folder like a vault: raw/ with the fake licensed file and gate/ with the drill's tag."""
+def canary_cost_tables(marks: Marks, seed: int = 1, n_stocks: int = 300, n_months: int = 240, premium_sd: float = 0.02,
+                       quotes_from: int | None = None) -> dict:  # fmt: skip
+    """The three files that trading costs need, by file name, for the same panel as canary_table. Every value is marked.
+
+    The daily quotes start in the month quotes_from, or where the cost rules start to use them.
+    """
+    import pandas as pd
+
+    from pot.costs.rules import load_cost_rules
+    from pot.synth.daily import make_daily_quotes
+    from pot.synth.public_signals import MEASURES, make_price_level, make_public_signals
+    from pot.synth.world import make_world
+
+    panel = make_world(seed=seed, n_stocks=n_stocks, n_months=n_months, premium_sd=premium_sd)
+
+    def numbers(permno):
+        return int(marks.stock_prefix) * 1000 + permno - 10000
+
+    late = panel[panel["yyyymm"] >= (quotes_from or load_cost_rules().quote_era_start)]
+    daily = pd.DataFrame(columns=["PERMNO", "DlyCalDt", "DlyDelFlg", "DlyPrc", "DlyBid", "DlyAsk", "Ticker"])
+    if len(late):
+        quotes = make_daily_quotes(late, seed + 1, delisting_rows=True).daily
+        daily = pd.DataFrame({
+            "PERMNO": numbers(quotes["permno"]),
+            "DlyCalDt": quotes["dlycaldt"].dt.strftime("%Y-%m-%d"),
+            "DlyDelFlg": quotes["dlydelflg"],
+            "DlyPrc": _marked(quotes["dlyprc"], marks.digits),
+            "DlyBid": _marked(quotes["dlybid"], marks.digits),
+            "DlyAsk": _marked(quotes["dlyask"], marks.digits),
+            "Ticker": marks.tag + (quotes["permno"] - 10000).astype(str),
+        })  # fmt: skip
+    signals = make_public_signals(panel, seed)
+    signals["permno"] = numbers(signals["permno"])
+    for name in MEASURES:
+        known = signals[name].notna()
+        signals[name] = pd.Series(_marked(signals[name], marks.digits), index=signals.index).where(known, "")
+    level = make_price_level(panel["yyyymm"].unique())
+    prices = pd.DataFrame({"yyyymm": level.index, "price_level": _marked(level, marks.digits)})
+    return {DAILY_FILE: daily, SIGNALS_FILE: signals, PRICES_FILE: prices}
+
+
+def write_canary_vault(vault, marks: Marks, quotes_from: int | None = None, **options) -> Path:
+    """Fill a folder like a vault: raw/ with the fake input files and gate/ with the drill's tag."""
+    options.setdefault("n_months", DRILL_MONTHS)
     vault = Path(vault)
     (vault / "raw").mkdir(parents=True, exist_ok=True)
     (vault / "gate").mkdir(exist_ok=True)
@@ -91,5 +135,7 @@ def write_canary_vault(vault, marks: Marks, **options) -> Path:
     if path.exists():
         raise FileExistsError("the vault already holds a monthly file")
     canary_table(marks, **options).to_csv(path, index=False)
+    for name, table in canary_cost_tables(marks, quotes_from=quotes_from, **options).items():
+        table.to_csv(path.with_name(name), index=False)
     (vault / "gate" / TAG_FILE).write_text(marks_to_text(marks), encoding="ascii")
     return path

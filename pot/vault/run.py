@@ -1,17 +1,23 @@
 """The release program: real-data runs, from the licensed file to signed reports.
 
 The launcher starts it inside the vault, from the exported commit, after checking
-its hashes. Nothing here prints: the exit code is all the launcher learns. It is
-started once per run to "stage" a report, which stays in the vault, and once at the
-end to "send" the reports of all runs together.
+its hashes. Nothing here prints: the exit code is all the launcher learns, and after
+"before" a list of files in the repository. It is started once "before" the first run,
+once per run to "stage" a report, which stays in the vault, and once at the end to
+"send" the reports of all runs together.
 
+before
+  scan the repository. Any finding stops the session before a run is counted. So whatever
+  the scan at the end finds is new, and no list of old findings is kept that could be edited
 stage
 
   prepare    put the run on record, read the ledger, refuse early if nothing may leave, lint the case
-  load       read the licensed file; in check mode cut it at the paper's last sample year
+  load       read the licensed file; in check mode cut it at the paper's last sample year;
+             in sealed mode also read the files for trading costs, or the spreads saved from them
   signal     run the paper's code in its own process
   lookahead  run it again on data cut at random months; the past must not change
-  portfolio  form portfolios with the shared engine (no per-paper code from here on)
+  portfolio  form portfolios with the shared engine (no per-paper code from here on);
+             in sealed mode charge them trading costs
   gate       apply the release rules, compare with earlier releases, write the ledger
              (from "signal" on, a failure leaves as the stage and one fixed word)
   then sign the report and scan it
@@ -21,8 +27,10 @@ send
   then copy to the outbox, and scan the outbox and the repository
 """
 
+import itertools
 import math
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -36,6 +44,7 @@ EXIT_REFUSED = 10
 EXIT_ERROR_REPORT = 11
 EXIT_SCAN_FINDING = 12
 EXIT_NOTHING_LEFT = 13
+EXIT_NOT_CLEAN = 14
 
 
 @dataclass(frozen=True)
@@ -126,11 +135,17 @@ def _check_separate(config: RunConfig, panel, signal, rules) -> None:
     Every value must follow its history exactly. A run that fails in any way gives the same refusal,
     so the paper's code cannot say more by choosing how it fails.
     """
-    from pot.battery.separate import count_moved, half_panels
+    from pot.battery.separate import CannotBeHalved, count_moved, half_panels
 
     # Drawn after the full signal exists, so the paper's code cannot know the halves.
     halves = half_panels(panel, rules.separation_halves, secrets.SystemRandom())
-    for number, half in enumerate(halves, start=1):
+    for number in itertools.count(1):
+        try:
+            half = next(halves, None)
+        except Exception as error:  # not the paper's doing, so the report must not say that it is
+            raise CannotBeHalved("the halves could not be drawn") from error
+        if half is None:
+            return
         name = f"half{number}"
         try:
             part = _run_signal(config, name, half.panel, rules.child_timeout_minutes)
@@ -148,15 +163,19 @@ def _check_separate(config: RunConfig, panel, signal, rules) -> None:
 def _produce(config: RunConfig, progress: dict) -> bytes:
     """Everything up to the report's bytes. progress["stage"] says where an error happened."""
     from pot.battery.lint import lint_case
+    from pot.battery.separate import check_can_be_halved
+    from pot.costs.rules import load_cost_rules
     from pot.stats.params import load_params
-    from pot.trial.runner import case_portfolio
+    from pot.trial.runner import CaseRun, case_portfolio, charge_costs
     from pot.trial.spec import load_spec
-    from pot.vault.differencing import Release, exposes_a_stock
+    from pot.vault.costs import Charged, CostConcentrated
+    from pot.vault.differencing import Release, costs_expose_a_stock, exposes_a_stock
     from pot.vault.inputs import load_crsp_monthly
     from pot.vault.ledger import Ledger
     from pot.vault.release import InteriorGap, RunIdentity, build_release, month_log
     from pot.vault.report import SEALED
     from pot.vault.rules import load_rules
+    from pot.vault.spreads import spread_table
 
     rules = load_rules(config.source / "protocol" / "release_rules.yaml")
     params = load_params(config.source / "protocol" / "verdict_rules.yaml")
@@ -182,6 +201,10 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     panel = load_crsp_monthly(config.vault)
     last = params.data_end if config.mode == SEALED else spec.sample_end_year * 100 + 12
     panel = panel[panel["yyyymm"] <= last].reset_index(drop=True)
+    check_can_be_halved(panel)  # a fact about the file, so it is reported as one, before the paper's code runs
+    if config.mode == SEALED:
+        cost_rules = load_cost_rules(config.source / "protocol" / "cost_rules.yaml")
+        spreads = spread_table(config.vault, config.source, panel, cost_rules)
 
     progress["stage"] = "signal"
     signal = _run_signal(config, "signal", panel, rules.child_timeout_minutes)
@@ -193,6 +216,12 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     monthly, holdings = case_portfolio(spec, panel, signal)
     if monthly.empty:
         raise Refused("no_releasable_months")
+    charged = None
+    if config.mode == SEALED:  # the whole record, before the gate leaves out any month
+        charged = Charged(charge_costs(CaseRun(spec, monthly, holdings), panel, spreads, cost_rules), spreads.source)
+        dropped = ", ".join(f"{name} {count}" for name, count in spreads.dropped_rows.items()) or "see the run that built the table"
+        note = f"input rows of other stocks or months: {dropped}\nheld without a return: {charged.result.n_missing_price_ret}\n"
+        (config.work / "costs.log").write_text(note, encoding="ascii")
 
     progress["stage"] = "gate"
     identity = RunIdentity(config.paper_id, config.run_id, config.commit, config.wall_sha256, config.mode)
@@ -200,16 +229,21 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     log = month_log(spec, holdings, config.mode, rules, params, last_month)
     (config.work / "months.log").write_text(log, encoding="ascii")
     try:
-        result = build_release(spec, monthly, holdings, identity, rules, params, last_month)
+        result = build_release(spec, monthly, holdings, identity, rules, params, last_month, charged)
     except InteriorGap:
         raise Refused("interior_gap") from None
+    except CostConcentrated:
+        raise Refused("cost_concentrated") from None
     if not result.own_months:  # not one of the paper's own months
         raise Refused("no_releasable_months")
     release = Release(result.cells, result.precision, monthly=config.mode == SEALED)
     # Of every paper, not only this one: a reader can subtract any two reports.
-    if exposes_a_stock(release, [entry.release for entry in ledger.all_entries()], rules):
+    earlier = ledger.all_entries()
+    if exposes_a_stock(release, [entry.release for entry in earlier], rules):
         raise Refused("differencing")
-    return ledger.add(result.report, release)
+    if result.costs and costs_expose_a_stock(result.costs, [entry.costs for entry in earlier if entry.costs], rules):
+        raise Refused("differencing")
+    return ledger.add(result.report, release, result.costs)
 
 
 def _other_report(config: RunConfig, status: str, body: dict) -> bytes:
@@ -255,6 +289,30 @@ def sweep_outbox(outbox: Path, quarantine: Path, signers: Path) -> int:
     for path in strangers:
         shutil.move(str(path), str(quarantine / path.name))
     return len(strangers)
+
+
+def look_before(vault: Path, source: Path, repository: Path, run_id: str) -> int:
+    """Scan the repository before any run. Returns an exit code; never raises and never prints.
+
+    Findings go to before.txt in the run's folder, for the launcher to show: rule, count and a short code
+    for the file. Its name is added only if the commit has a file of that name, because then it is public.
+    """
+    work = vault / "work" / run_id
+    try:
+        from pot.vault.scan import describe_line, scan_tree
+
+        findings = scan_tree(repository, _marks(vault))
+        if not findings:
+            return EXIT_RELEASED
+        lines = []
+        for number, finding in enumerate(findings, start=1):
+            public = re.fullmatch("[A-Za-z0-9_./ -]+", finding.path) is not None and (source / finding.path).is_file()
+            lines.append(describe_line(number, finding.rule, finding.count, finding.path, public))
+        (work / "before.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
+        return EXIT_NOT_CLEAN
+    except Exception as error:
+        _keep_traceback(work, error)
+        return EXIT_NOTHING_LEFT
 
 
 def _stage(config: RunConfig, data: bytes) -> bool:
@@ -322,7 +380,8 @@ def run_vault(config: RunConfig) -> int:
         from pot.vault import crash
 
         crash.no_crash_reports()
-        from pot.vault.errors import AFTER_PAPER_CODE, describe, sanitise, source_map
+        from pot.battery.separate import CannotBeHalved
+        from pot.vault.errors import AFTER_PAPER_CODE, NO_HALVES, describe, sanitise, source_map
         from pot.vault.report import EARLY_STAGES, ERROR, REFUSED
 
         config.work.mkdir(parents=True, exist_ok=True)
@@ -337,7 +396,8 @@ def run_vault(config: RunConfig) -> int:
             if stage in EARLY_STAGES:
                 body = {"stage": stage, "child_exit": "not_run", **sanitise(describe(error), config.source, known)}
             else:  # the paper's code may have chosen this error
-                body = {"stage": stage, "error_class": AFTER_PAPER_CODE}
+                word = NO_HALVES if isinstance(error, CannotBeHalved) else AFTER_PAPER_CODE
+                body = {"stage": stage, "error_class": word}
             data, code = _other_report(config, ERROR, {"error": body}), EXIT_ERROR_REPORT
             _keep_traceback(config.work, error)
         return code if _stage(config, data) else EXIT_SCAN_FINDING
@@ -368,14 +428,15 @@ def _only_the_engine_is_importable(source: Path) -> bool:
 
 
 def main(arguments) -> int:
-    """run.py stage VAULT SOURCE PAPER MODE RUN_ID COMMIT WALL_SHA256
+    """run.py before VAULT SOURCE REPOSITORY RUN_ID
+    run.py stage VAULT SOURCE PAPER MODE RUN_ID COMMIT WALL_SHA256
     run.py send VAULT SOURCE OUTBOX REPOSITORY STARTED STEP RUN_ID...
 
     STARTED is in milliseconds since 1970 (UTC) and STEP in seconds. RUN_IDs are the runs of this session.
     """
     action = arguments[0]
     vault, source = (Path(argument).resolve() for argument in arguments[1:3])
-    work = vault / "work" / (arguments[5] if action == "stage" else arguments[7])
+    work = vault / "work" / arguments[{"before": 4, "stage": 5, "send": 7}[action]]
     work.mkdir(parents=True, exist_ok=True)
     # From here on this process has no console to print to, whatever goes wrong.
     log = os.open(work / f"{action}.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND)
@@ -388,6 +449,8 @@ def main(arguments) -> int:
 
     if Path(pot.__file__).resolve().parent != source / "pot":
         return EXIT_NOTHING_LEFT  # another copy of the engine would run instead of the checked one
+    if action == "before":
+        return look_before(vault, source, Path(arguments[3]).resolve(), arguments[4])
     if action == "stage":
         return run_vault(RunConfig(vault, source, *arguments[3:8]))
     outbox, repository = (Path(argument).resolve() for argument in arguments[3:5])
