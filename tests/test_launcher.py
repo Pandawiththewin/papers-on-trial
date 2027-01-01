@@ -248,8 +248,8 @@ def test_a_run_ends_on_a_whole_number_of_steps(timed, name):
     assert code == {"released": 0, "failed": 11}[name]
     (temp,) = setup.vault.glob("work/*/temp")  # made just before the release program starts
     lasted = setup.vault.stat().st_mtime - temp.stat().st_birthtime  # the folder changed last when the vault was closed
-    assert lasted > 9.9
-    assert lasted % 10 < 2
+    assert lasted > 9.5  # the clock starts a moment before that folder is made
+    assert (lasted + 0.5) % 10 < 2.5
     assert len(setup.world.leaks()) == 0
 
 
@@ -462,52 +462,60 @@ def test_an_unknown_paper_in_a_batch_stops_it_before_any_run(approved):
     assert not list(approved.vault.glob("gate/ledger/*"))
 
 
-def when_the_second_run_works(setup, action):
-    """Call action once, while the paper's code of the second run is being started."""
-
-    def watch():
-        while len(list(setup.vault.glob("work/*/signal"))) < 2:
-            time.sleep(0.05)
-        action()
-
-    threading.Thread(target=watch, daemon=True).start()
-
-
-def two_papers(setup):
+def another_paper(setup):
     setup.write_case("another_paper", "return data.wide('shrout')")
     setup.commit()
-    return f"{PAPER} check", "another_paper check"
 
 
-def test_a_batch_stops_when_claude_starts(approved):
-    lines = two_papers(approved)
-    when_the_second_run_works(approved, approved.flag.touch)
-    assert approved.batch(*lines)[0] == 20
-    assert not approved.outbox.exists()
+def change_its_code(setup):
+    (case,) = setup.vault.glob("work/*/source/cases/another_paper/signal.py")
+    case.write_text("def compute_signal(data):\n    return data.wide('mthprc')\n", encoding="utf-8")
 
 
-def test_a_run_that_leaves_nothing_does_not_hold_back_the_others(approved):
-    lines = two_papers(approved)
-    when_the_second_run_works(approved, (approved.vault / "gate" / "signing_key").unlink)
-    code, printed = approved.batch(*lines)
+# What happens, and during which of the two runs of a batch.
+DISTURBANCES = {
+    "claude starts": (2, lambda setup: setup.flag.touch()),
+    "the key is gone": (2, lambda setup: (setup.vault / "gate" / "signing_key").unlink()),
+    "the code changes": (1, change_its_code),
+}
+
+
+@pytest.fixture(scope="module")
+def disturbed(at_once, built, tmp_path_factory):
+    setups = {name: copy_of(built["after"], tmp_path_factory.mktemp("disturbed")) for name in DISTURBANCES}
+
+    def work(name):
+        setup, (run, action) = setups[name], DISTURBANCES[name]
+        another_paper(setup)
+
+        def watch():
+            while len(list(setup.vault.glob("work/*/signal"))) < run:
+                time.sleep(0.05)
+            action(setup)
+
+        threading.Thread(target=watch, daemon=True).start()
+        code, printed = setup.batch(f"{PAPER} check", "another_paper check")
+        assert len(setup.world.leaks()) == 0
+        return setup, code, printed
+
+    return at_once(work, setups)
+
+
+def test_a_batch_stops_when_claude_starts(disturbed):
+    setup, code, _ = disturbed["claude starts"]
+    assert code == 20
+    assert not setup.outbox.exists()
+
+
+def test_a_run_that_leaves_nothing_does_not_hold_back_the_others(disturbed):
+    setup, code, printed = disturbed["the key is gone"]
     assert code == 13
-    assert reports(approved) == [(PAPER, "check", "released")]
+    assert reports(setup) == [(PAPER, "check", "released")]
     assert "another_paper check: Nothing left the vault." in printed
 
 
-def test_code_that_changes_during_a_batch_is_not_run(approved):
-    lines = two_papers(approved)
-
-    def change():
-        (case,) = approved.vault.glob("work/*/source/cases/another_paper/signal.py")
-        case.write_text("def compute_signal(data):\n    return data.wide('mthprc')\n", encoding="utf-8")
-
-    def watch():
-        while not list(approved.vault.glob("work/*/signal")):
-            time.sleep(0.05)
-        change()
-
-    threading.Thread(target=watch, daemon=True).start()
-    assert approved.batch(*lines)[0] == 21
-    assert not approved.outbox.exists()
-    assert len(list(approved.vault.glob("gate/ledger/*/runs/*"))) == 1
+def test_code_that_changes_during_a_batch_is_not_run(disturbed):
+    setup, code, _ = disturbed["the code changes"]
+    assert code == 21
+    assert not setup.outbox.exists()
+    assert len(list(setup.vault.glob("gate/ledger/*/runs/*"))) == 1

@@ -1,6 +1,8 @@
 """Every planted look-ahead bug and every signal that looks beyond the stock must be caught; the honest signals must not be."""
 
+from concurrent.futures import ProcessPoolExecutor
 from functools import cache
+from multiprocessing import get_context
 from pathlib import Path
 
 import pytest
@@ -12,7 +14,6 @@ from pot.battery.poison import check_poison
 from pot.battery.separate import check_separate
 from pot.battery.truncation import check_truncation
 from pot.synth.world import make_world
-from pot.trial import runner
 from pot.trial.runner import load_signal_function, run_case
 
 TEMPLATE = "cases/toy_momentum"
@@ -47,25 +48,31 @@ CROSS_CAUGHT_BY = {
 ALL_PLANTED = {**PLANTED, **PLANTED_CROSS}
 
 
+SOURCES = {"toy_momentum": Path(TEMPLATE, "signal.py").read_text(encoding="utf-8"), "honest": HONEST, **ALL_PLANTED}
+small_world = cache(make_world)  # the same 30 worlds serve every signal
+
+
+def failed_checks(name: str, folder) -> set[str]:
+    """Run every check on one signal. Runs in a process of its own, several at a time."""
+    case = write_case(SOURCES[name], TEMPLATE, folder)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(null_world, "make_world", small_world)
+        reports = {
+            "truncation": check_truncation(load_signal_function(case), PANEL, CUTS),
+            "poison": check_poison(case, PANEL, CUTS),
+            "separate": check_separate(load_signal_function(case), PANEL),
+            "null_world": null_world.check_null_world(case, **SIZE),
+            "lint": lint_case(case),
+        }
+    return {check for check in CHECKS if not reports[check].passed}
+
+
 @pytest.fixture(scope="module")
 def caught(tmp_path_factory):
     """For each signal, the set of checks that fail it."""
-    sources = {"toy_momentum": Path(TEMPLATE, "signal.py").read_text(encoding="utf-8"), "honest": HONEST, **ALL_PLANTED}
-    matrix = {}
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(null_world, "make_world", cache(make_world))  # the same 30 worlds serve every signal
-        patch.setattr(runner, "load_spec", lambda path, spec=runner.load_spec(Path(TEMPLATE, "spec.yaml")): spec)  # and one spec
-        for name, source in sources.items():
-            case = write_case(source, TEMPLATE, tmp_path_factory.mktemp(name))
-            reports = {
-                "truncation": check_truncation(load_signal_function(case), PANEL, CUTS),
-                "poison": check_poison(case, PANEL, CUTS),
-                "separate": check_separate(load_signal_function(case), PANEL),
-                "null_world": null_world.check_null_world(case, **SIZE),
-                "lint": lint_case(case),
-            }
-            matrix[name] = {check for check in CHECKS if not reports[check].passed}
-    return matrix
+    folders = [tmp_path_factory.mktemp(name) for name in SOURCES]
+    with ProcessPoolExecutor(4, mp_context=get_context("spawn")) as pool:
+        return dict(zip(SOURCES, pool.map(failed_checks, SOURCES, folders)))
 
 
 def test_there_are_ten_bugs_and_seven_that_look_beyond_the_stock():
