@@ -24,7 +24,7 @@ The rule behind everything: **the vault is open only while Claude is closed.**
 You will do this step twice: once for a small **drill disk** with fake data (20 GB is enough), and later for the **real disk** (100 GB, or what your data needs). Do the drill disk first.
 
 1. Make a folder `C:\vault-files`.
-2. Open **Disk Management** (right-click the Start button). Choose **Action**, then **Create VHD**. Location: `C:\vault-files\<name>.vhdx`. Format **VHDX**, type **Dynamically expanding**.
+2. Open **Disk Management** (right-click the Start button). Choose **Action**, then **Create VHD**. Location: `C:\vault-files\<name>.vhdx`. Format **VHDX**, type **Fixed size**. An expanding file would show from outside how much was written in the vault; for the drill disk that does not matter, so there you may choose **Dynamically expanding** to save space.
 3. At the bottom a new disk appears as "Not initialized". Right-click its name, choose **Initialize Disk**, then **GPT**. Check the size first: it must be the new disk and not one of your own.
 4. Right-click its empty space, choose **New Simple Volume**, format it as **NTFS** and give it the letter **V**.
 5. In File Explorer right-click `V:` and choose **Turn on BitLocker**. Choose **Use a password**. Do not choose a smart card, and never tick "automatically unlock on this PC".
@@ -85,12 +85,12 @@ Never copy `signing_key` itself. From time to time run `ssh-keygen -l -f <reposi
          "drive": "V:",
          "repository": "<repository>",
          "outbox": "C:\\pot-outbox",
-         "run_whole_minutes": 1
+         "run_whole_minutes": 5
        }
 
    Create `wall.json` the same way, with the name of the real file.
 
-   `run_whole_minutes` says on which steps a run may end: with 1, the drive is locked a whole number of minutes after the run started, so the time it was locked says little about the data. A larger number hides more and makes you wait longer.
+   `run_whole_minutes` says on which steps a run may end: with 5, its report leaves and the drive is locked 5, 10, 15 or more minutes after the start, so those times say little about the data. With 1 you wait less and the length of a run says more (under eight yes-or-no answers); with 30 you may wait half an hour for a short run and it says less (under three).
 5. Lock the vault and detach it:
 
        Lock-BitLocker V: -ForceDismount
@@ -200,7 +200,18 @@ Do this before the first licensed download, and again after any change to the la
        cd C:\pot-wall
        .\open-vault.ps1 -Paper <paper-id> -Mode check -Commit <commit>
 
-   A real run computes the signal about ten times: once in full, three times on shortened data and six times on random halves of the stocks. Each may take up to 20 minutes, but most papers need far less. When the work is done, the window waits for the next whole minute before it says so. That is normal.
+   A real run computes the signal about ten times: once in full, three times on shortened data and six times on random halves of the stocks. Each may take up to 20 minutes, but most papers need far less. When the work is done, the window waits for the next step of `run_whole_minutes` before the report leaves and the vault is locked. That is normal.
+
+   **Several papers in one session.** Write a small text file with Notepad, for example `C:\pot-wall\batch.txt`, with one run per line: the paper id, one space, and `check` or `sealed`. No empty lines, no comments, no line twice, at most 50 lines:
+
+       <paper-id> check
+       <another-paper-id> check
+
+   Then start it, and type `run 2` (the number of lines) when it asks:
+
+       .\open-vault.ps1 -Batch .\batch.txt -Commit <commit>
+
+   You type the password once. Every line counts as a run of its paper, just like a single run. A run that fails or is refused does not stop the others. Read the `signal.py` of every paper in the list first. All reports leave together when the last run has finished. If you start Claude before that, or close the window, no report leaves, and the runs already started still count; a sealed report can be asked for again, a check report cannot.
 
 5. When it says the vault is done, check that `Test-Path V:\` prints `False`. Only then start Claude and ask it to run `python -m pot fetch C:\pot-outbox`.
 
@@ -213,6 +224,8 @@ A run that is refused with `not_stock_by_stock` had code that used more than eac
 Use `-Mode check` until the paper's own years look right. `-Mode sealed` can be used once per paper: asking again only gives you the same file.
 
 The files in the outbox show the day of the run and not the time, because the length of a run can say something about the data. Do not tell Claude how long a run took.
+
+What can still be seen from outside after a batch: which papers ran and in which order, how each run ended (released, refused and for which reason, or failed and at which stage), and the length of the whole batch in steps of `run_whole_minutes`. Not how long any single run took.
 
 Never close the window during a run. If you did, or the power failed, `V:` may still be open: restart the PC. A restart always locks it.
 
@@ -242,7 +255,8 @@ Sometimes only a person can answer a question. Close Claude, open the vault, loo
 - **A number can carry a message.** A paper's code chooses which stocks are held, and in which months. The release program tests in every run that the code treats each stock on its own, so one stock can no longer turn round the whole portfolio. But a stock can still act on its own past: code written for it can recognise one company by its history and keep it in the portfolio always, or move it from side to side. With one very large company this shows its monthly returns roughly, or sends about a quarter of a yes-or-no answer a month. No rule stops this, and a separate Windows identity would not either. Read `signal.py` before every run. Refuse code that treats single months or stocks differently, holds a very small and oddly chosen group of stocks, turns the signal's sign, or starts late, for a reason the paper does not give.
 - **Where a series starts.** A sealed series has no missing months and runs to the end of the data, so the only thing its shape can still say is where it starts: up to about nine yes-or-no answers per paper, once.
 - **How a run ends says something too.** Released, refused for one of five reasons, or failed at one of four stages: code that wants to leak can choose among these, which gives away a little over three yes-or-no answers per run. That is why every run counts, also a failed one, and why a paper gets at most 12 runs. A copy of a case under a new name starts its count again at zero, although its reports are compared with those of all other papers, so look twice when a paper appears under two names. The paper ids will be fixed by the frozen paper list (a later part), and the release program will then refuse any id outside it.
-- **How long a run took.** The files in the outbox show only the day, and the drive is locked on a whole minute. The number of minutes can still say something: up to seven or eight yes-or-no answers per run, and under three if you set `run_whole_minutes` to 30. Windows also keeps the real time at which the report was copied to the outbox, in a journal of file changes that a program with administrator rights can read.
+- **How long a run or batch took.** The files in the outbox show only the day. The reports leave and the drive is locked on a whole step of `run_whole_minutes`. The number of steps can still say something: a little over five yes-or-no answers per run with steps of 5 minutes.
+- **Traces on this PC.** Any program with administrator rights, Claude's included, can read the locked vault file (encrypted, but one can see which parts of it changed) and Windows' own statistics of how much each program worked. Code that wants to leak could send something that way. We have not tried it.
 - **What a valid signature means.** It means the file was signed with the vault's key and has not changed since. It does not prove that the release program wrote it, or that the numbers are right.
 - **You.** A pasted log, a photo of the screen, or the wrong window. The guard catches typical pastes only, and a blocked message can still be stored on this PC.
 - **Traces in memory.** Windows can write parts of memory to its swap or hibernation file on `C:`. Turn on BitLocker for `C:` as well if you can.
