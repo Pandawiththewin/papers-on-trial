@@ -1,10 +1,14 @@
 """Run one case end to end on a monthly panel."""
 
 import importlib.util
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
 
+from pot.costs.rules import CostRules
+from pot.costs.table import SpreadTable
+from pot.costs.turnover import CostResult, net_returns
 from pot.trial.spec import CaseSpec, load_spec
 from pot.data.contract import validate_monthly
 from pot.data.universe import universe_ff
@@ -55,3 +59,45 @@ def run_case(case_dir, panel: pd.DataFrame) -> pd.DataFrame:
     validate_monthly(panel)
     spec = load_spec(Path(case_dir) / "spec.yaml")
     return case_portfolio(spec, panel, case_signal(case_dir, panel))[0]
+
+
+@dataclass(frozen=True)
+class CaseRun:
+    spec: CaseSpec
+    monthly: pd.DataFrame  # before costs, see long_short_detail
+    holdings: pd.DataFrame  # stock-level data: on licensed data it never leaves the vault
+
+
+def run_case_detail(case_dir, panel: pd.DataFrame) -> CaseRun:
+    """Like run_case, but keeps the spec and the holdings, which the trading costs need."""
+    validate_monthly(panel)
+    spec = load_spec(Path(case_dir) / "spec.yaml")
+    return CaseRun(spec, *case_portfolio(spec, panel, case_signal(case_dir, panel)))
+
+
+def charge_costs(
+    run: CaseRun, panel: pd.DataFrame, spreads: SpreadTable, rules: CostRules, scale: float = 1.0
+) -> CostResult:
+    """Turnover, costs and net returns over the whole record of a run.
+
+    spreads is the table built once from the same panel. Cut the result into
+    windows afterwards: only the first month of the record is free of costs.
+    """
+    unknown = int((~panel["mthdelflg"].isin(["N", "Y"])).sum())
+    if unknown:
+        raise ValueError(f"mthdelflg is neither N nor Y in {unknown} rows")
+    view = PanelView(panel)
+    return net_returns(
+        monthly=run.monthly,
+        holdings=run.holdings,
+        price_ret=view.wide("mthretx"),
+        half_spread=spreads.half,
+        rules=rules,
+        ends_as_cash=view.wide_flag(panel["mthdelflg"] == "Y"),
+        scale=scale,
+    )
+
+
+def net_series(result: CostResult) -> pd.DataFrame:
+    """The return after costs under the name that strategy_stats expects: yyyymm and ret_ls."""
+    return result.monthly[["yyyymm", "ret_net"]].rename(columns={"ret_net": "ret_ls"})

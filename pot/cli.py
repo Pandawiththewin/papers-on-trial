@@ -4,15 +4,22 @@ import argparse
 from pathlib import Path
 
 from pot.battery.run import run_battery
+from pot.costs.model import card_phrases
+from pot.costs.rules import load_cost_rules
+from pot.costs.table import SpreadInputs, build_spread_table
+from pot.costs.turnover import cost_summary
 from pot.market import commands as market_commands
 from pot.stats.params import load_params
 from pot.stats.se import series_stats
 from pot.stats.verdict import judge, label
 from pot.stats.windows import IN_SAMPLE, POST_PUB
+from pot.synth.daily import make_daily_quotes
+from pot.synth.public_signals import make_price_level, make_public_signals
 from pot.synth.world import make_world
 from pot.trial.judge import strategy_stats, window_stats
 from pot.trial.kind import MARKET, case_kind
-from pot.trial.runner import run_case
+from pot.trial.runner import charge_costs, net_series, run_case, run_case_detail
+from pot.trial.sensitivity import cost_sensitivity
 from pot.trial.spec import load_spec
 from pot.synth.canary import marks_from_text, new_marks, write_canary_vault
 from pot.vault.fetch import fetch, released_problems
@@ -28,6 +35,28 @@ def _run_synth(args) -> int:
     return 0
 
 
+def _synth_costs(run, world, seed: int, params):
+    """The net series of a run on a made-up world, and the lines that describe its costs."""
+    rules = load_cost_rules()
+    late = world[world["yyyymm"] >= rules.quote_era_start]
+    daily = make_daily_quotes(late, seed + 1, delisting_rows=True).daily if len(late) else None
+    inputs = SpreadInputs(daily, make_public_signals(world, seed), make_price_level(world["yyyymm"].unique()))
+    spreads = build_spread_table(world, inputs, rules)
+    result = charge_costs(run, world, spreads, rules)
+    summary = cost_summary(result.monthly)
+    shares = card_phrases(result.trades, spreads.source)
+    other = cost_sensitivity(
+        run.spec, run.monthly, lambda scale: net_series(charge_costs(run, world, spreads, rules, scale)), params
+    )
+    return net_series(result), [
+        f"turnover a month, one way: long {summary['avg_turnover_long']:.1%}, short {summary['avg_turnover_short']:.1%}",
+        f"cost a month: {summary['avg_monthly_cost']:.2%}",
+        f"average spread paid: {summary['avg_spread_paid']:.2%}",
+        "spreads: " + ", ".join(f"{phrase} {share:.0%}" for phrase, share in shares.items()),
+        f"at half cost: {other.labels[0.5]}; at double cost: {other.labels[2.0]}; changes: {'yes' if other.changes else 'no'}",
+    ]
+
+
 def _judge_synth(args) -> int:
     if case_kind(args.case_dir) == MARKET:
         return market_commands.judge_synth(args.case_dir, args.world, args.seed)
@@ -36,13 +65,17 @@ def _judge_synth(args) -> int:
     premium_sd = 0.0 if args.world == "none" else 0.02
     premium_until = spec.sample_end_year * 100 + 12 if args.world == "fading" else None
     world = make_world(seed=args.seed, n_months=600, premium_sd=premium_sd, premium_until=premium_until)
-    returns = run_case(args.case_dir, world)
-    (verdict,) = judge([strategy_stats(spec, returns, None, params)], params)
-    own = window_stats(spec, returns, IN_SAMPLE, params)
-    post = window_stats(spec, returns, POST_PUB, params)
+    run = run_case_detail(args.case_dir, world)
+    net, cost_lines = _synth_costs(run, world, args.seed, params) if args.costs else (None, [])
+    (verdict,) = judge([strategy_stats(spec, run.monthly, net, params)], params)
+    judged = run.monthly if net is None else net
+    own = window_stats(spec, judged, IN_SAMPLE, params)
+    post = window_stats(spec, judged, POST_PUB, params)
     print(f"verdict: {label(verdict)}")
     print(f"own years {spec.sample_start_year}-{spec.sample_end_year}: months={own.n} mean_monthly={own.mean:.4f} t={own.t_robust:.2f}")
     print(f"after publication, from {spec.publication_year + 1}: months={post.n} mean_monthly={post.mean:.4f} t={post.t_robust:.2f}")
+    for line in cost_lines:
+        print(line)
     return 0
 
 
@@ -101,6 +134,7 @@ def main(argv=None) -> int:
     verdict.add_argument("--world", choices=("lasting", "fading", "none"), default="lasting",
                          help="lasting: the effect never stops. fading: it stops when the paper's sample ends. none: no effect")
     verdict.add_argument("--seed", type=int, default=1)
+    verdict.add_argument("--costs", action="store_true", help="judge after trading costs, on made-up spreads")
     verdict.set_defaults(handler=_judge_synth)
 
     battery = commands.add_parser("battery", help="run the look-ahead checks on a case, using synthetic data")

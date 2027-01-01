@@ -22,7 +22,7 @@ CRSP_NAMES = {
     "permno": "PERMNO", "mthret": "MthRet", "mthprc": "MthPrc", "shrout": "ShrOut", "primaryexch": "PrimaryExch",
     "sharetype": "ShareType", "securitytype": "SecurityType", "securitysubtype": "SecuritySubType",
     "usincflg": "USIncFlg", "issuertype": "IssuerType", "conditionaltype": "ConditionalType",
-    "tradingstatusflg": "TradingStatusFlg",
+    "tradingstatusflg": "TradingStatusFlg", "mthretx": "MthRetx", "mthdelflg": "MthDelFlg", "mthvol": "MthVol",
 }  # fmt: skip
 
 
@@ -71,8 +71,8 @@ def canary_table(marks: Marks, seed: int = 1, n_stocks: int = 300, n_months: int
     number = panel["permno"] - 10000
     table = panel[list(CRSP_NAMES)].rename(columns=CRSP_NAMES)
     table["PERMNO"] = int(marks.stock_prefix) * 1000 + number
-    table["MthRet"] = _marked(panel["mthret"], marks.digits)
-    table["MthPrc"] = _marked(panel["mthprc"], marks.digits)
+    for name in ("mthret", "mthretx", "mthprc", "mthvol"):
+        table[CRSP_NAMES[name]] = _marked(panel[name], marks.digits)
     first_days = pd.to_datetime(panel["yyyymm"].astype(str) + "01", format="%Y%m%d")
     table.insert(1, "MthCalDt", (first_days + pd.offsets.MonthEnd(0)).dt.strftime("%Y-%m-%d"))
     table["Ticker"] = [f"{marks.tag}{n}" for n in number]

@@ -8,9 +8,12 @@ from pot.costs.fill import fill_from_nearest, table_spread
 from pot.costs.rules import CostRules
 
 QUOTES, ESTIMATED, FILLED, TABLE = "quotes", "estimated", "filled", "table"
-FROM_QUOTES = "from closing quotes"
-FROM_ESTIMATES = "estimated from prices and volume"
-FROM_TABLE = "rule of thumb"
+PHRASES = {  # what a paper's card says about each source
+    QUOTES: "from closing quotes",
+    ESTIMATED: "estimated from prices and volume",
+    FILLED: "borrowed from a similar stock",
+    TABLE: "rule of thumb",
+}
 
 
 def stocks_that_may_trade(eligible: pd.DataFrame) -> pd.DataFrame:
@@ -65,27 +68,23 @@ def half_spreads(
     return half, pd.DataFrame(source, index=needed.index, columns=needed.columns)
 
 
-def card_phrases(trades: pd.DataFrame, source: pd.DataFrame, rules: CostRules) -> dict[str, float]:
-    """The share of trading, by size of trade, behind each phrase on a paper's card.
+def card_phrases(trades: pd.DataFrame, source: pd.DataFrame) -> dict[str, float]:
+    """The share of trading, by size of trade, behind each of the four phrases on a paper's card.
 
-    trades is the table from net_returns. A spread filled from a similar
-    stock counts as what that stock's spread was: closing quotes from
-    rules.quote_era_start, an estimate before it.
+    trades is the table from net_returns and source the one from
+    half_spreads. The shares add up to one, or are all missing without trades.
     """
     row = source.index.get_indexer(trades["trade_month"])
     column = source.columns.get_indexer(trades["permno"])
     found = (row >= 0) & (column >= 0)
     labels = np.full(len(trades), None, dtype=object)
     labels[found] = source.to_numpy()[row[found], column[found]]
-    unknown = int(pd.isna(labels).sum())
+    unknown = int((~np.isin(labels.astype(str), list(PHRASES))).sum())
     if unknown:
         raise ValueError(f"{unknown} trades have no spread source")
-    quote_era = trades["trade_month"].to_numpy() >= rules.quote_era_start
-    by_era = np.where(quote_era, FROM_QUOTES, FROM_ESTIMATES)
-    phrase = np.where(labels == TABLE, FROM_TABLE, by_era)
     size = trades["trade"].abs().to_numpy(dtype=float)
     total = size.sum()
     return {
-        name: float(size[phrase == name].sum() / total) if total > 0 else float("nan")
-        for name in (FROM_QUOTES, FROM_ESTIMATES, FROM_TABLE)
+        phrase: float(size[labels == label].sum() / total) if total > 0 else float("nan")
+        for label, phrase in PHRASES.items()
     }
