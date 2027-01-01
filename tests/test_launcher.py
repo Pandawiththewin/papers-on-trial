@@ -223,28 +223,75 @@ class Watcher:
 STEP_SIGNALS = {"released": "return data.wide('shrout')", "failed": "raise ValueError"}
 
 
-@pytest.fixture(scope="module")
-def timed(at_once, built, tmp_path_factory):
-    setups = {name: copy_of(built["before"], tmp_path_factory.mktemp("timed")) for name in STEP_SIGNALS}
+def another_paper(setup):
+    setup.write_case("another_paper", "return data.wide('shrout')")
+    setup.commit()
 
-    def work(name):
-        setup = setups[name]
-        case = setup.repository / "cases" / PAPER / "signal.py"
-        case.write_text(f"def compute_signal(data):\n    {STEP_SIGNALS[name]}\n", encoding="utf-8", newline="\n")
-        setup.commit()
-        setup.approve()
+
+def change_its_code(setup):
+    (case,) = setup.vault.glob("work/*/source/cases/another_paper/signal.py")
+    case.write_text("def compute_signal(data):\n    return data.wide('mthprc')\n", encoding="utf-8")
+
+
+# What happens, and during which of the two runs of a batch.
+DISTURBANCES = {
+    "claude starts": (2, lambda setup: setup.flag.touch()),
+    "the key is gone": (2, lambda setup: (setup.vault / "gate" / "signing_key").unlink()),
+    "the code changes": (1, change_its_code),
+    "the lock file is gone": (1, lambda setup: (setup.vault / "gate" / "wall.lock.json").unlink()),
+}
+
+
+def timed_run(name, setup):
+    setup.write_case(PAPER, STEP_SIGNALS[name])
+    setup.commit()
+    setup.change_settings(run_whole_minutes=2, seconds_per_minute=5)
+    watcher = Watcher(setup)
+    code = setup.paper()[0]
+    return setup, code, watcher.first_seen()
+
+
+def whole_batch(_, setup):
+    """Four runs in one session: released, failed, refused and released."""
+    setup.write_case("a_failing_paper", "raise ValueError")
+    setup.write_case("a_refused_paper", "return data.wide('mthret') - data.wide('mthret').mean()")
+    setup.write_case("another_paper", "return data.wide('shrout')")
+    setup.commit()
+    setup.change_settings(run_whole_minutes=2, seconds_per_minute=5)
+    watcher = Watcher(setup, lambda: len(list(setup.vault.glob("work/*/staged/*.sig"))))
+    code, printed = setup.batch(f"{PAPER} check", "a_failing_paper check", "a_refused_paper sealed", "another_paper sealed")
+    return setup, code, printed, watcher.first_seen(), watcher.noted
+
+
+def disturbed_batch(name, setup):
+    run, action = DISTURBANCES[name]
+    another_paper(setup)
+    if run == 1:
         setup.change_settings(run_whole_minutes=2, seconds_per_minute=5)
-        watcher = Watcher(setup)
-        code = setup.paper()[0]
-        return setup, code, watcher.first_seen()
 
-    return at_once(work, setups)
+    def watch():
+        while len(list(setup.vault.glob("work/*/signal"))) < run:
+            time.sleep(0.05)
+        action(setup)
+
+    threading.Thread(target=watch, daemon=True).start()
+    code, printed = setup.batch(f"{PAPER} check", "another_paper check")
+    assert len(setup.world.leaks()) == 0
+    return setup, code, printed
+
+
+@pytest.fixture(scope="module")
+def slow_runs(at_once, built, tmp_path_factory):
+    """Runs that wait for a whole step spend most of their time waiting, so they all wait together."""
+    works = {"batch": whole_batch} | dict.fromkeys(STEP_SIGNALS, timed_run) | dict.fromkeys(DISTURBANCES, disturbed_batch)
+    setups = {name: copy_of(built["after"], tmp_path_factory.mktemp("slow")) for name in works}
+    return at_once(lambda name: works[name](name, setups[name]), works)
 
 
 @pytest.mark.parametrize("name", STEP_SIGNALS)
-def test_a_run_ends_on_a_whole_number_of_steps(timed, name):
+def test_a_run_ends_on_a_whole_number_of_steps(slow_runs, name):
     """Before: the time the drive was locked said to the second how long the paper's code took."""
-    setup, code, _ = timed[name]
+    setup, code, _ = slow_runs[name]
     assert code == {"released": 0, "failed": 11}[name]
     (temp,) = setup.vault.glob("work/*/temp")  # made just before the release program starts
     lasted = setup.vault.stat().st_mtime - temp.stat().st_birthtime  # the folder changed last when the vault was closed
@@ -254,9 +301,9 @@ def test_a_run_ends_on_a_whole_number_of_steps(timed, name):
 
 
 @pytest.mark.parametrize("name", STEP_SIGNALS)
-def test_the_report_leaves_the_vault_on_a_whole_step(timed, name):
+def test_the_report_leaves_the_vault_on_a_whole_step(slow_runs, name):
     """Before: the journal of the outbox's disk recorded the moment the paper's code was done."""
-    setup, _, appeared = timed[name]
+    setup, _, appeared = slow_runs[name]
     (temp,) = setup.vault.glob("work/*/temp")
     waited = appeared - temp.stat().st_birthtime
     assert waited > 9.5
@@ -374,22 +421,8 @@ def reports(setup):
     return [(report["paper_id"], report["mode"], report["status"]) for report in found]
 
 
-@pytest.fixture(scope="module")
-def batch(built, tmp_path_factory):
-    """Four runs in one session: released, failed, refused and released."""
-    setup = copy_of(built["after"], tmp_path_factory.mktemp("batch"))
-    setup.write_case("a_failing_paper", "raise ValueError")
-    setup.write_case("a_refused_paper", "return data.wide('mthret') - data.wide('mthret').mean()")
-    setup.write_case("another_paper", "return data.wide('shrout')")
-    setup.commit()
-    setup.change_settings(run_whole_minutes=2, seconds_per_minute=5)
-    watcher = Watcher(setup, lambda: len(list(setup.vault.glob("work/*/staged/*.sig"))))
-    code, printed = setup.batch(f"{PAPER} check", "a_failing_paper check", "a_refused_paper sealed", "another_paper sealed")
-    return setup, code, printed, watcher.first_seen(), watcher.noted
-
-
-def test_a_batch_runs_every_line(batch):
-    setup, code, printed, _, _ = batch
+def test_a_batch_runs_every_line(slow_runs):
+    setup, code, printed, _, _ = slow_runs["batch"]
     assert code == 0, printed
     assert reports(setup) == [
         (PAPER, "check", "released"), ("a_failing_paper", "check", "error"),
@@ -400,8 +433,8 @@ def test_a_batch_runs_every_line(batch):
     assert len(setup.world.leaks()) == 0
 
 
-def test_every_run_of_a_batch_is_recorded_like_a_single_one(batch):
-    setup = batch[0]
+def test_every_run_of_a_batch_is_recorded_like_a_single_one(slow_runs):
+    setup = slow_runs["batch"][0]
     runs = {path.parent.parent.name: path.name for path in setup.vault.glob("gate/ledger/*/runs/*")}
     assert set(runs) == {PAPER, "a_failing_paper", "a_refused_paper", "another_paper"}
     ids = [path.stem for path in sorted(setup.outbox.glob("*.json"))]
@@ -411,8 +444,8 @@ def test_every_run_of_a_batch_is_recorded_like_a_single_one(batch):
     assert released == {PAPER, "another_paper"}
 
 
-def test_the_reports_of_a_batch_leave_together_on_a_whole_step(batch):
-    setup, _, _, appeared, ready = batch
+def test_the_reports_of_a_batch_leave_together_on_a_whole_step(slow_runs):
+    setup, _, _, appeared, ready = slow_runs["batch"]
     assert ready == 4  # all reports were signed before the outbox came into being
     first = setup.vault / "work" / sorted(path.stem for path in setup.outbox.glob("*.json"))[0]
     started = (first / "temp").stat().st_birthtime
@@ -462,65 +495,23 @@ def test_an_unknown_paper_in_a_batch_stops_it_before_any_run(approved):
     assert not list(approved.vault.glob("gate/ledger/*"))
 
 
-def another_paper(setup):
-    setup.write_case("another_paper", "return data.wide('shrout')")
-    setup.commit()
-
-
-def change_its_code(setup):
-    (case,) = setup.vault.glob("work/*/source/cases/another_paper/signal.py")
-    case.write_text("def compute_signal(data):\n    return data.wide('mthprc')\n", encoding="utf-8")
-
-
-# What happens, and during which of the two runs of a batch.
-DISTURBANCES = {
-    "claude starts": (2, lambda setup: setup.flag.touch()),
-    "the key is gone": (2, lambda setup: (setup.vault / "gate" / "signing_key").unlink()),
-    "the code changes": (1, change_its_code),
-    "the lock file is gone": (1, lambda setup: (setup.vault / "gate" / "wall.lock.json").unlink()),
-}
-
-
-@pytest.fixture(scope="module")
-def disturbed(at_once, built, tmp_path_factory):
-    setups = {name: copy_of(built["after"], tmp_path_factory.mktemp("disturbed")) for name in DISTURBANCES}
-
-    def work(name):
-        setup, (run, action) = setups[name], DISTURBANCES[name]
-        another_paper(setup)
-        if run == 1:
-            setup.change_settings(run_whole_minutes=2, seconds_per_minute=5)
-
-        def watch():
-            while len(list(setup.vault.glob("work/*/signal"))) < run:
-                time.sleep(0.05)
-            action(setup)
-
-        threading.Thread(target=watch, daemon=True).start()
-        code, printed = setup.batch(f"{PAPER} check", "another_paper check")
-        assert len(setup.world.leaks()) == 0
-        return setup, code, printed
-
-    return at_once(work, setups)
-
-
-def test_a_batch_stops_when_claude_starts(disturbed):
-    setup, code, _ = disturbed["claude starts"]
+def test_a_batch_stops_when_claude_starts(slow_runs):
+    setup, code, _ = slow_runs["claude starts"]
     assert code == 20
     assert not setup.outbox.exists()
 
 
-def test_a_run_that_leaves_nothing_does_not_hold_back_the_others(disturbed):
-    setup, code, printed = disturbed["the key is gone"]
+def test_a_run_that_leaves_nothing_does_not_hold_back_the_others(slow_runs):
+    setup, code, printed = slow_runs["the key is gone"]
     assert code == 13
     assert reports(setup) == [(PAPER, "check", "released")]
     assert "another_paper check: Nothing left the vault." in printed
 
 
 @pytest.mark.parametrize("name,expected", [("the code changes", 21), ("the lock file is gone", 1)])
-def test_a_batch_that_cannot_go_on_stops_on_a_whole_step(disturbed, name, expected):
+def test_a_batch_that_cannot_go_on_stops_on_a_whole_step(slow_runs, name, expected):
     """Otherwise a paper's code could choose the moment at which the vault is locked."""
-    setup, code, _ = disturbed[name]
+    setup, code, _ = slow_runs[name]
     assert code == expected
     first = min(setup.vault.glob("work/*/temp"), key=lambda path: path.stat().st_birthtime)
     lasted = setup.vault.stat().st_mtime - first.stat().st_birthtime
