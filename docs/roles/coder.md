@@ -46,11 +46,11 @@ Write each test before the code it tests, and watch it fail first.
 Then run the project's own checks and fix what they find:
 
 ```
-python -m pot check-case cases/<paper id>
+python -m pot check-case cases/<paper id> --code-only
 python -m pot run-synth cases/<paper id>
 ```
 
-`check-case` runs the look-ahead checks on made-up data. They must pass without any change to the checks themselves.
+`--code-only` is the mode for your checkout. It does not miss the files that are kept from you, and it fails if one of them is there: then stop and say so. `check-case` also runs your tests, and the look-ahead checks on made-up data. They must pass without any change to the checks themselves.
 
 ## Before you finish
 

@@ -9,10 +9,15 @@ Each case is a folder, `cases/<paper id>/`:
 | File | What it holds | Who writes it |
 |---|---|---|
 | `spec.yaml` | the rules of the strategy | the reader, from the paper |
+| `paper.yaml` | which copy of the paper was read | the librarian |
 | `targets.yaml` | the numbers the paper reports | the reader; the coder never sees it |
 | `decisions.md` | every choice made, and the headings "Engine gaps" and "Data needed" | the reader |
 | `signal.py` | the code | the coder, from `spec.yaml` alone |
+| `test_signal.py` | tests that the code does what the rules say | the coder |
+| `test_breaker.py` | tests that try to show it does not | the breaker, before seeing the code |
 | `review.md` | what the breaker found, and what was done about it | the breaker |
+| `readings/a/`, `readings/b/` | in the pilot, the two separate readings of the paper: `spec.yaml`, `targets.yaml` and `decisions.md` of each | the two readers |
+| `agreement.yaml` | where the two readings agree and where they differ | the command `compare-readings` |
 | `frozen.yaml` | a fingerprint of the finished files | the command `freeze-case` |
 
 The reader writes down the rules, the coder turns them into code, and the breaker tries to find mistakes in it.
@@ -113,6 +118,40 @@ A column that says which company, date or industry a row belongs to, such as `gv
 | `ambiguities[].source` | text that names a page | refused | as for a stock case |
 
 Any other name is refused.
+
+## `paper.yaml`
+
+The record of the copy that was read. Every case from a real paper needs one. A made-up case has none.
+
+| Field | Allowed values | If left out | Meaning |
+|---|---|---|---|
+| `paper_id` | text | refused | the name of the folder |
+| `citation` | text | refused | authors, year, title, journal and pages |
+| `copy` | the lines below | refused | the file that was read |
+| `copy.version` | `published`, `working paper, <date>` or `later reprint, <date>` | refused | which version of the paper it is. The date holds a year of four digits |
+| `copy.source` | `publisher`, `author's page`, `institution`, `NBER`, `SSRN` or `working-paper series` | refused | what kind of place it came from |
+| `copy.url` | a web address | refused | where exactly |
+| `copy.fetched` | a date such as 2027-01-31 | refused | when |
+| `copy.supplied_by` | `librarian` or `owner` | refused | who fetched it |
+| `copy.pages` | a whole number from 1 | refused | the number of pages in the file |
+| `copy.sha256` | 64 digits out of 0 to 9 and a to f | refused | the SHA-256 of the file, a long number worked out from its content |
+| `copy.note` | text | empty | anything else a reader of the record must know |
+
+`version_read` in `targets.yaml` must say the same as `copy.version`. The file itself is `papers/<paper id>/paper.pdf` in the main folder. It is never committed. Where it is present, its SHA-256 must be the recorded one.
+
+## `agreement.yaml`
+
+In the pilot two readers read each paper. `python -m pot compare-readings cases/<id>` loads both readings and writes what it finds to this file. It says where they differ and never who is right (`docs/roles/settling.md` says what happens next). If a file of a reading does not load, the command names it, writes nothing and ends with exit code 1.
+
+- `fields_agree`: on how many of the fields that the engine acts on the two agree, such as "20 of 22".
+- `fields`: each of these fields by its name in `spec.yaml`, with both values where they differ. What counts is what the engine would do: a default that is left out equals the same value written out, and the order of a list of names does not matter.
+- `rules` and `open_points`: how many entries each reading has under `rules` and `ambiguities`. Their texts are not compared.
+- `numbers`: the claims of the two `targets.yaml`.
+  - `claims`: how many each reading has.
+  - `same_in_both`: how many are in both, with the same value, t-statistic, unit and sample.
+  - `in_conflict` and `conflicts`: claims from the same page, for the same unit and sample, with another value or t-statistic. Each entry gives the ids in both readings and the sources. When one table holds several such numbers they stand together in one entry, because the command cannot know which belong together.
+  - `only_in_one` and `ids_only_in_one`: the claims with no partner in the other reading.
+  - `same_primary_number`: whether both readings chose the same number as the primary claim.
 
 ## What `signal.py` must be
 
@@ -241,6 +280,53 @@ The lint reads `signal.py` without running it and looks for known bad patterns. 
 
 `check-case` has one more check of this kind, called "targets not named". The code may hold no text that names a file kept from the coder (`targets.yaml`, `decisions.md`, `agreement.yaml` or the folder `readings`), nor the name `load_targets`. Comments do not count, and neither do ordinary words such as "the paper targets a volatility".
 
+## Tests in the case's folder
+
+The coder's tests are in `cases/<paper id>/test_signal.py` and the breaker's in `test_breaker.py`. Run them from the main folder:
+
+```
+python -m pytest cases/<paper id>
+```
+
+`check-case` runs them too. `python -m pytest cases` runs the tests of every case.
+
+A test never writes `import signal`: Python has a module of its own with that name and would load it instead. Two functions of `pot.trial.runner` load the code from the case's folder:
+
+- `case_signal(case_dir, panel)` runs `compute_signal` alone and returns its table.
+- `run_case_detail(case_dir, panel)` runs the whole case with the fields of its `spec.yaml`. In the result, `monthly` holds the returns of each month and `holdings` the stocks and weights of each side.
+
+`panel` is the monthly table with all its columns. `small_panel` in `pot.synth.small_panel` builds one from a few rows of stock, month and return:
+
+```python
+from pathlib import Path
+
+import pytest
+
+from pot.synth.small_panel import small_panel
+from pot.trial.runner import case_signal, run_case_detail
+
+CASE = Path(__file__).parent
+
+
+def test_R1_the_signal_leaves_out_the_newest_month():
+    # Eleven months of 2 percent count. The 50 percent of the twelfth month, December 1970, does not.
+    rows = [(10001, 197001 + month, 0.02) for month in range(11)] + [(10001, 197012, 0.50)]
+    assert case_signal(CASE, small_panel(rows)).loc[197012, 10001] == pytest.approx(1.02**11 - 1)
+
+
+def test_R2_the_highest_third_is_bought_in_equal_weights():
+    # Six stocks earn 1 to 6 percent a month, so the highest third is stocks 5 and 6. Stock 6 is a hundred times larger.
+    months = [*range(197001, 197013), 197101]
+    rows = [(stock, month, stock / 100) for stock in range(1, 7) for month in months]
+    held = run_case_detail(CASE, small_panel(rows, shrout={6: 100_000.0})).holdings
+    bought = held[(held["yyyymm"] == 197101) & (held["side"] == "long")]
+    assert dict(zip(bought["permno"], bought["weight"])) == {5: 0.5, 6: 0.5}
+```
+
+Every other column has a fixed value: an ordinary share of a US company on the NYSE, a price of `20.0`, `1000.0` thousand shares, `5000.0` shares traded, and no dividend. To change a column, name it: `mthprc=5.0` in all rows, `mthprc={10001: 5.0}` for one stock, `mthprc={(10001, 197001): 5.0}` for one stock in one month.
+
+A test may import `pytest`, `numpy`, `pandas` and any public name of `pot`. The short list of imports in "What `signal.py` must be" is for `signal.py` only. For a market case, `load_weights_function(case_dir)` in `pot.market.runner` gives `compute_weights`, `run_market_case(case_dir, data)` runs the whole case, and `MarketData` in `pot.market.data` makes `data` from a table of series.
+
 ## The commands
 
 Run them from the main folder of the repository. All of them use made-up data.
@@ -248,7 +334,9 @@ Run them from the main folder of the repository. All of them use made-up data.
 | Command | What it does |
 |---|---|
 | `python -m pot check-case cases/<id>` | checks all files of the case, one line per check, and says PASS or FAIL with the reason. Takes up to a minute or so |
-| `python -m pot check-case cases/<id> --quick` | the same without the battery, the slow part |
+| `python -m pot check-case cases/<id> --quick` | the same without the slow parts: the battery and the case's own tests |
+| `python -m pot check-case cases/<id> --code-only` | the same for the coder, who must not have the files that hold what the paper found. Can be combined with `--quick` |
+| `python -m pot compare-readings cases/<id>` | compares `readings/a` with `readings/b` and writes `agreement.yaml` |
 | `python -m pot battery cases/<id>` | the battery alone: the tests that run the code to see whether it uses the future |
 | `python -m pot run-synth cases/<id>` | runs the strategy on made-up data and prints its average return |
 | `python -m pot judge-synth cases/<id>` | runs it through the full verdict rules on made-up data |
@@ -256,6 +344,22 @@ Run them from the main folder of the repository. All of them use made-up data.
 
 `check-case` works from the first day. While there is no `signal.py` it says "rules only" and checks the rest. If anything fails, the command ends with exit code 1, otherwise with 0.
 
+Each line names what was checked:
+
+| Line | What must hold |
+|---|---|
+| `spec.yaml` | it loads |
+| `paper.yaml` | it loads, `targets.yaml` was read from the same version, and the copy, if it is on this computer, is the recorded one |
+| `targets.yaml` | it loads and belongs to the spec |
+| `decisions.md` | it has the two headings |
+| `signal.py` | the lint finds nothing, and the function is there |
+| `targets not named` | the code names no file kept from the coder |
+| `look-ahead battery` | every part passes |
+| `case tests` | every test in the case's folder passes. Without test files: "not run" |
+| `frozen files` | no file changed since the freeze |
+
+With `--code-only` there is a line for each file kept from the coder: `targets.yaml`, `decisions.md`, `agreement.yaml` and `readings`. Each says "kept from the coder" and does not count against the case. If one of them is there, the command fails, and the coder stops and says so. `freeze-case` has no such mode.
+
 The battery has five parts. For a stock case: the lint; cutting the data off at a date, after which no earlier value may change; turning later data into garbage, with the same demand; each stock on its own; and made-up markets with nothing to find, where the strategy must not look profitable. For a market case the fourth part is another one: results for the paper's own years may not change when later data is removed.
 
-`frozen.yaml` holds the SHA-256 of `spec.yaml`, `signal.py` and `targets.yaml`. That is a long number worked out from the text of a file, and any change to the text changes it. From then on `check-case` fails if one of the three was changed, and names it. A frozen case is never frozen again by the command. `decisions.md` and `review.md` may still grow.
+`frozen.yaml` holds the SHA-256 of `spec.yaml`, `signal.py`, `targets.yaml` and, in a case that has one, `paper.yaml`. That is a long number worked out from the text of a file, and any change to the text changes it. From then on `check-case` fails if one of them was changed, and names it. A frozen case is never frozen again by the command. `decisions.md` and `review.md` may still grow.

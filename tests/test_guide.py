@@ -4,6 +4,7 @@ import ast
 import copy
 import inspect
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,13 @@ from pot.market import api as market_api
 from pot.market import spec as market_spec
 from pot.market.data import MarketData
 from pot.synth.accounts import ANNUAL_ITEMS, QUARTERLY_ITEMS
+from pot.synth.small_panel import DEFAULTS
+from pot.trial import paper
 from pot.trial import spec as stock_spec
+from pot.trial.case_tests import run_case_tests
+from pot.trial.check_case import check_case
+from pot.trial.compare_readings import compare_readings
+from pot.trial.kept import KEPT_FROM_CODER
 
 GUIDE = Path("docs/writing-a-case.md").read_text(encoding="utf-8")
 STOCK, MARKET = "`spec.yaml` for a stock case", "`spec.yaml` for a market case"
@@ -160,16 +167,57 @@ def test_everything_the_data_offers_is_in_the_guide():
     assert set(ANNUAL_ITEMS + QUARTERLY_ITEMS) <= in_ticks(stock)
 
 
+def python_examples() -> list[str]:
+    return re.findall(r"```python\n(.*?)```", GUIDE, re.DOTALL)
+
+
+def test_the_example_of_a_case_test_passes_on_the_example_of_a_signal(tmp_path):
+    shutil.copy("cases/toy_momentum/spec.yaml", tmp_path)
+    (tmp_path / "signal.py").write_text(python_examples()[0], encoding="utf-8")
+    (tmp_path / "test_signal.py").write_text(python_examples()[2], encoding="utf-8")
+    report = run_case_tests(tmp_path)
+    assert report.passed and report.reason == "2 passed"
+
+
+def test_the_helpers_for_case_tests_are_in_the_guide():
+    text = section("Tests in the case's folder")
+    for words in ("case_signal(", "run_case_detail(", "pot.synth.small_panel", "import signal", "python -m pytest cases/<paper id>"):
+        assert words in text, words
+    usual = {str(value) for value in DEFAULTS.values() if isinstance(value, float)}
+    assert usual <= in_ticks(text)
+
+
+def test_every_field_of_the_papers_record_is_in_the_guide():
+    text = section("`paper.yaml`")
+    assert table_fields(text) == {*paper.FIELDS, *(f"copy.{name}" for name in (*paper.COPY_FIELDS, "note"))}
+    assert {*paper.SOURCES, *paper.SUPPLIERS, "published", "working paper, <date>", "later reprint, <date>"} <= in_ticks(text)
+
+
+def test_every_gate_is_in_the_guide():
+    text = section("The commands")
+    for code_only in (False, True):
+        for gate in check_case("cases/toy_momentum", None, code_only).gates:
+            assert f"`{gate.name}`" in text, gate.name
+    assert set(KEPT_FROM_CODER) <= in_ticks(text)
+
+
+def test_every_part_of_the_agreement_is_in_the_guide(tmp_path):
+    for reader in "ab":
+        shutil.copytree("cases/toy_momentum", tmp_path / "readings" / reader)
+    found = compare_readings(tmp_path)
+    assert {*found, *found["numbers"]} <= in_ticks(section("`agreement.yaml`"))
+
+
 def test_the_examples_in_the_guide_pass_the_lint():
-    examples = re.findall(r"```python\n(.*?)```", GUIDE, re.DOTALL)
-    assert len(examples) == 2
+    examples = python_examples()
+    assert len(examples) == 3
     assert lint.lint_source(examples[0]).passed
     assert "compute_weights" in examples[1] and "data.series" in examples[1]
 
 
 def test_every_command_in_the_guide_exists(capsys):
     commands = set(re.findall(r"python -m pot ([a-z-]+)", GUIDE))
-    assert {"check-case", "freeze-case", "battery", "run-synth", "judge-synth"} <= commands
+    assert {"check-case", "freeze-case", "compare-readings", "battery", "run-synth", "judge-synth"} <= commands
     for command in commands:
         with pytest.raises(SystemExit) as stop:
             cli.main([command, "--help"])
