@@ -5,24 +5,24 @@ Ang et al. 2006,openalex,2026-12-31,betaVIX > IdioVol3F,yes,"aggregate volatilit
 "Bali, Engle and Murray 2015",none,2026-12-31,,,"no abstract at OpenAlex or Crossref; out by year, so no other source was tried"
 Ball et al. 2016,none,2026-12-31,,,"no abstract at OpenAlex or Crossref; out by year, so no other source was tried"
 Boudoukh et al. 2007,openalex,2026-12-31,PayoutYield > NetPayoutYield,yes,payout named before net payout
-"Bradshaw, Richardson, Sloan 2006",none,2026-12-31,,,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+"Bradshaw, Richardson, Sloan 2006",a university page that reproduces the abstract,2026-12-31,XFIN,yes,"the total is named first, as one measure of all financing; net debt and net equity financing are not named"
 "Chan, Lakonishok and Sougiannis 2001",openalex,2026-12-31,RD > AdExp,yes,"R&D first, advertising later"
-"Chordia, Subra, Anshuman 2001",none,2026-12-31,,,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+"Chordia, Subra, Anshuman 2001",search excerpts of library records of the journal article,2026-12-31,VolSD > std_turn,no,excerpts give 'the variability of dollar trading volume and share turnover'; the abstract page itself was not read
 Daniel and Titman 2006,openalex,2026-12-31,IntanBM = IntanCFP = IntanEP = IntanSP > CompEquIss,yes,"intangible return first, composite issuance later"
 Fama and French 1992,openalex,2026-12-31,BMdec > AM = BookLeverage,yes,"size comes first but is not a signal OSAP gives this paper; then book-to-market, then leverage"
 "Hafzalla, Lundholm, Van Winkle 2011",openalex,2026-12-31,PctAcc = PctTotAcc,yes,percent accruals; which accruals is not named
-Haugen and Baker 1996,none,2026-12-31,,,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
-Heston and Sadka 2008,none,2026-12-31,,,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+Haugen and Baker 1996,search excerpts of library records of the journal article,2026-12-31,,no,no signal of the paper is named in the excerpts; the abstract page itself was not read
+Heston and Sadka 2008,search excerpts of library records of the journal article,2026-12-31,MomSeason = MomSeason06YrPlus = MomSeason11YrPlus = MomSeason16YrPlus = MomSeasonShort,no,"excerpts name returns in the same calendar month of earlier years, with no lag; other months are not named; the abstract page itself was not read"
 "Hirshleifer, Hou, Teoh, Zhang 2004",ideas.repec.org,2026-12-31,NOA,yes,net operating assets as a level; no change in them is named
 Hou 2007,openalex,2026-12-31,IndRetBig > EarnSupBig,yes,"big-to-small lead-lag first, earnings releases later"
 Hou and Robinson 2006,openalex,2026-12-31,Herf = HerfAsset = HerfBE,yes,concentrated industries; measure not named
 Jegadeesh and Titman 1993,openalex,2026-12-31,Mom12m = Mom6m,no,"only holding periods are named, not the length of the past return"
 "Lakonishok, Shleifer, Vishny 1994",openalex,2026-12-31,CF,no,"cash flow is not named, only 'other measures of fundamental value'; sales growth is not named at all"
-Liu 2006,none,2026-12-31,,,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+Liu 2006,two pages that reproduce the journal abstract,2026-12-31,zerotrade12M = zerotrade1M = zerotrade6M,yes,only 'a new measure of liquidity' is named; no horizon
 "Lyandres, Sun and Zhang 2008",openalex,2026-12-31,InvestPPEInv > CompositeDebtIssuance,yes,"investment factor first, composite issuance later"
 Menzly and Ozbas 2010,openalex,2026-12-31,iomom_supp > iomom_cust,yes,"word order: supplier, then customer"
 "Michaely, Thaler and Womack 1995",openalex,2026-12-31,DivInit > DivOmit,yes,"word order: initiations, then omissions"
 "Penman, Richardson and Tuna 2007",openalex,2026-12-31,EBM > BPEBM = NetDebtPrice,no,"leverage is mentioned before the split, but the first part named is enterprise book-to-price"
-Richardson et al. 2005,none,2026-12-31,,,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+Richardson et al. 2005,a page that reproduces the abstract; library excerpts agree,2026-12-31,TotalAccruals,no,"the abstract speaks of accruals as a whole, read here as total accruals, and of a split into categories that it does not name"
 Ritter 1991,openalex,2026-12-31,IndIPO > AgeIPO,yes,"initial public offerings first, young companies later"
 Soliman 2008,openalex,2026-12-31,ChAssetTurnover,yes,change in asset turnover; the other two are not named

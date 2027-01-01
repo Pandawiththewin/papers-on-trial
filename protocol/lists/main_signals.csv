@@ -30,7 +30,7 @@ Bhandari 1988,Leverage,Leverage,Leverage,only usable signal,no,clear,,,
 "Blitz, Huij and Martens 2011",ResidualMomentum,ResidualMomentum,ResidualMomentum,only usable signal,no,clear,,,
 Blume and Husic 1973,Price,Price,Price,only usable signal,no,clear,,,
 Boudoukh et al. 2007,NetPayoutYield PayoutYield,NetPayoutYield PayoutYield,PayoutYield,named first,yes,clear,openalex,2026-12-31,payout named before net payout
-"Bradshaw, Richardson, Sloan 2006",NetDebtFinance NetEquityFinance XFIN,NetDebtFinance NetEquityFinance XFIN,pending,pending: no abstract,yes,pending,none,2026-12-31,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+"Bradshaw, Richardson, Sloan 2006",NetDebtFinance NetEquityFinance XFIN,NetDebtFinance NetEquityFinance XFIN,XFIN,named first,yes,clear,a university page that reproduces the abstract,2026-12-31,"the total is named first, as one measure of all financing; net debt and net equity financing are not named"
 "Brennan, Chordia, Subra 1998",DolVol,DolVol,DolVol,only usable signal,no,clear,,,
 "Cen, Wei, and Zhang 2006",FEPS,,none,no signal is both rebuildable and graded good or fair,no,clear,,,
 Chan and Ko 2006,MomRev,MomRev,MomRev,only usable signal,no,clear,,,
@@ -38,7 +38,7 @@ Chan and Ko 2006,MomRev,MomRev,MomRev,only usable signal,no,clear,,,
 "Chan, Lakonishok and Sougiannis 2001",AdExp RD,AdExp RD,RD,named first,yes,clear,openalex,2026-12-31,"R&D first, advertising later"
 Chandrashekar and Rao 2009,CashProd,CashProd,CashProd,only usable signal,no,clear,,,
 "Chen, Hong and Stein 2002",DelBreadth,,none,no signal is both rebuildable and graded good or fair,no,clear,,,
-"Chordia, Subra, Anshuman 2001",std_turn VolSD,std_turn VolSD,pending,pending: no abstract,yes,pending,none,2026-12-31,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+"Chordia, Subra, Anshuman 2001",std_turn VolSD,std_turn VolSD,VolSD,named first,yes,needs a human look,search excerpts of library records of the journal article,2026-12-31,excerpts give 'the variability of dollar trading volume and share turnover'; the abstract page itself was not read
 Cohen and Frazzini 2008,CustomerMomentum,CustomerMomentum,CustomerMomentum,only usable signal,no,clear,,,
 Cohen and Lou 2012,retConglomerate,retConglomerate,retConglomerate,only usable signal,no,clear,,,
 "Cohen, Diether and Malloy 2013",RDAbility,RDAbility,RDAbility,only usable signal,no,clear,,,
@@ -79,9 +79,9 @@ Hahn and Lee 2009,tang,tang,tang,only usable signal,no,clear,,,
 "Han, Zhou, Zhu 2016",TrendFactor,TrendFactor,TrendFactor,only usable signal,no,clear,,,
 Hartzmark and Salomon 2013,DivSeason,DivSeason,DivSeason,only usable signal,no,clear,,,
 Harvey and Siddique 2000,Coskewness,Coskewness,Coskewness,only usable signal,no,clear,,,
-Haugen and Baker 1996,RoE VarCF VolMkt VolumeTrend,RoE VarCF VolMkt VolumeTrend,pending,pending: no abstract,yes,pending,none,2026-12-31,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+Haugen and Baker 1996,RoE VarCF VolMkt VolumeTrend,RoE VarCF VolMkt VolumeTrend,RoE,"none named, tie broken alphabetically",yes,needs a human look,search excerpts of library records of the journal article,2026-12-31,no signal of the paper is named in the excerpts; the abstract page itself was not read
 "Hawkins, Chamberlin, Daniel 1984",AnalystRevision,,none,no signal is both rebuildable and graded good or fair,no,clear,,,
-Heston and Sadka 2008,Mom12mOffSeason MomOffSeason MomOffSeason06YrPlus MomOffSeason11YrPlus MomOffSeason16YrPlus MomSeason MomSeason06YrPlus MomSeason11YrPlus MomSeason16YrPlus MomSeasonShort,Mom12mOffSeason MomOffSeason MomOffSeason06YrPlus MomOffSeason11YrPlus MomOffSeason16YrPlus MomSeason MomSeason06YrPlus MomSeason11YrPlus MomSeason16YrPlus MomSeasonShort,pending,pending: no abstract,yes,pending,none,2026-12-31,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+Heston and Sadka 2008,Mom12mOffSeason MomOffSeason MomOffSeason06YrPlus MomOffSeason11YrPlus MomOffSeason16YrPlus MomSeason MomSeason06YrPlus MomSeason11YrPlus MomSeason16YrPlus MomSeasonShort,Mom12mOffSeason MomOffSeason MomOffSeason06YrPlus MomOffSeason11YrPlus MomOffSeason16YrPlus MomSeason MomSeason06YrPlus MomSeason11YrPlus MomSeason16YrPlus MomSeasonShort,MomSeason,"named first, tie broken alphabetically",yes,needs a human look,search excerpts of library records of the journal article,2026-12-31,"excerpts name returns in the same calendar month of earlier years, with no lag; other months are not named; the abstract page itself was not read"
 "Hirschleifer, Hsu and Li 2013",CitationsRD PatentsRD,,none,no signal is both rebuildable and graded good or fair,no,clear,,,
 "Hirshleifer, Hou, Teoh, Zhang 2004",dNoa NOA,dNoa NOA,NOA,named first,yes,clear,ideas.repec.org,2026-12-31,net operating assets as a level; no change in them is named
 Hong and Kacperczyk 2009,sinAlgo,sinAlgo,sinAlgo,only usable signal,no,clear,,,
@@ -102,7 +102,7 @@ Lee and Swaminathan 2000,MomVol,MomVol,MomVol,only usable signal,no,clear,,,
 Lev and Nissim 2004,Tax,Tax,Tax,only usable signal,no,clear,,,
 Li 2011,RDcap,RDcap,RDcap,only usable signal,no,clear,,,
 Litzenberger and Ramaswamy 1979,DivYieldST,DivYieldST,DivYieldST,only usable signal,no,clear,,,
-Liu 2006,zerotrade12M zerotrade1M zerotrade6M,zerotrade12M zerotrade1M zerotrade6M,pending,pending: no abstract,yes,pending,none,2026-12-31,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+Liu 2006,zerotrade12M zerotrade1M zerotrade6M,zerotrade12M zerotrade1M zerotrade6M,zerotrade12M,"named first, tie broken alphabetically",yes,clear,two pages that reproduce the journal abstract,2026-12-31,only 'a new measure of liquidity' is named; no horizon
 Lockwood and Prombutr 2010,ChEQ,ChEQ,ChEQ,only usable signal,no,clear,,,
 Loh and Warachka 2012,EarningsStreak NumEarnIncrease,,none,no signal is both rebuildable and graded good or fair,no,clear,,,
 Lou 2014,GrAdExp,GrAdExp,GrAdExp,only usable signal,no,clear,,,
@@ -123,7 +123,7 @@ Piotroski 2000,PS,PS,PS,only usable signal,no,clear,,,
 Pontiff and Woodgate 2008,ShareIss1Y,ShareIss1Y,ShareIss1Y,only usable signal,no,clear,,,
 Prakash and Sinha 2013,DelDRC,DelDRC,DelDRC,only usable signal,no,clear,,,
 "Rajgopal, Shevlin, Venkatachalam 2003",OrderBacklog,OrderBacklog,OrderBacklog,only usable signal,no,clear,,,
-Richardson et al. 2005,DelCOA DelCOL DelEqu DelFINL DelLTI DelNetFin TotalAccruals,DelCOA DelCOL DelEqu DelFINL DelLTI DelNetFin TotalAccruals,pending,pending: no abstract,yes,pending,none,2026-12-31,"no abstract at OpenAlex, Crossref or RePEc; the publisher and SSRN refuse automated reading"
+Richardson et al. 2005,DelCOA DelCOL DelEqu DelFINL DelLTI DelNetFin TotalAccruals,DelCOA DelCOL DelEqu DelFINL DelLTI DelNetFin TotalAccruals,TotalAccruals,named first,yes,needs a human look,a page that reproduces the abstract; library excerpts agree,2026-12-31,"the abstract speaks of accruals as a whole, read here as total accruals, and of a split into categories that it does not name"
 Ritter 1991,AgeIPO IndIPO,AgeIPO IndIPO,IndIPO,named first,yes,clear,openalex,2026-12-31,"initial public offerings first, young companies later"
 Scherbina 2008,ChNAnalyst,,none,no signal is both rebuildable and graded good or fair,no,clear,,,
 Sloan 1996,Accruals,Accruals,Accruals,only usable signal,no,clear,,,

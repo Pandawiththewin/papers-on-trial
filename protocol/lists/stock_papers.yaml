@@ -13,20 +13,19 @@ counts:
   left_after_the_year_rule: 102
   listed: 85
   reserves: 17
-  flagged_papers_in_list: 16
+  flagged_papers_in_list: 14
   flagged_papers_in_first_ten_reserves: 2
   needs_in_list:
-    annual accounts: 46
+    annual accounts: 47
     quarterly accounts: 6
     daily data: 11
     none of these: 23
-    pending: 1
+    pending: 0
   full_daily_stock_file_in_list:
     'no': 74
     'yes': 11
   flags_in_list:
-    main signal needs a human look: 3
-    'main signal pending: no abstract': 6
+    main signal needs a human look: 7
     match made by hand: 7
   flags_in_first_ten_reserves:
     match made by hand: 2
@@ -462,13 +461,13 @@ papers:
   doi: 10.1016/j.jacceco.2005.04.005
   openalex_id: W2084956342
   citations: 1771
-  main_signal: pending
+  main_signal: TotalAccruals
   needs:
   - annual accounts
   needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
-  - 'main signal pending: no abstract'
+  - main signal needs a human look
   data_warning: null
   data_note: null
 - rank: 28
@@ -575,12 +574,13 @@ papers:
   doi: 10.1016/0304-405x(95)00868-f
   openalex_id: W2093260403
   citations: 1348
-  main_signal: pending
-  needs: pending
+  main_signal: RoE
+  needs:
+  - annual accounts
   needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
-  - 'main signal pending: no abstract'
+  - main signal needs a human look
   data_warning: null
   data_note: null
 - rank: 35
@@ -704,13 +704,12 @@ papers:
   doi: 10.1016/j.jfineco.2005.10.001
   openalex_id: W2025710885
   citations: 1121
-  main_signal: pending
+  main_signal: zerotrade12M
   needs:
   - daily data
   needs_full_daily_stock_file: 'yes'
   other_inputs: null
-  flags:
-  - 'main signal pending: no abstract'
+  flags: []
   data_warning: null
   data_note: null
 - rank: 43
@@ -753,13 +752,13 @@ papers:
   doi: 10.1016/s0304-405x(00)00080-5
   openalex_id: W2019810426
   citations: 1050
-  main_signal: pending
+  main_signal: VolSD
   needs:
   - none of these
   needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
-  - 'main signal pending: no abstract'
+  - main signal needs a human look
   data_warning: null
   data_note: null
 - rank: 46
@@ -946,13 +945,12 @@ papers:
   doi: 10.1016/j.jacceco.2006.03.004
   openalex_id: W1995172097
   citations: 632
-  main_signal: pending
+  main_signal: XFIN
   needs:
   - annual accounts
   needs_full_daily_stock_file: 'no'
   other_inputs: null
-  flags:
-  - 'main signal pending: no abstract'
+  flags: []
   data_warning: null
   data_note: null
 - rank: 58
@@ -1255,13 +1253,13 @@ papers:
   doi: 10.1016/j.jfineco.2007.02.003
   openalex_id: W2083015905
   citations: 363
-  main_signal: pending
+  main_signal: MomSeason
   needs:
   - none of these
   needs_full_daily_stock_file: 'no'
   other_inputs: null
   flags:
-  - 'main signal pending: no abstract'
+  - main signal needs a human look
   data_warning: null
   data_note: null
 - rank: 77
