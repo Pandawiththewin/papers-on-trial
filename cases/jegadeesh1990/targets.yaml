@@ -1,0 +1,689 @@
+paper_id: jegadeesh1990
+version_read: published
+evidence: portfolio
+primary: T1
+claims:
+  - id: T1
+    text: S1, P1 minus P10 (lowest less highest decile of the previous month's return), equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, p. 891; also p. 882 and p. 889"
+    sample: {start: 193401, end: 198712}
+    value: 0.0199
+    unit: monthly_return
+    t_statistic: 12.55
+    matches_spec: close
+    note: The paper gives no raw return for this portfolio. The number is the intercept of a market-model regression, so the engine's raw mean differs from it by the portfolio's beta times the mean excess market return. Universe also differs, see decisions.md. White t-statistic.
+  - id: T2
+    text: S1, P1 minus P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0389
+    unit: monthly_return
+    t_statistic: 5.23
+    matches_spec: "no"
+    note: The long-short portfolio in part of the calendar only; risk-adjusted.
+  - id: T3
+    text: S1, P1 minus P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0175
+    unit: monthly_return
+    t_statistic: 11.6
+    matches_spec: "no"
+    note: The long-short portfolio in part of the calendar only; risk-adjusted.
+  - id: T4
+    text: S1, P1, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0096
+    unit: monthly_return
+    t_statistic: 10.21
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T5
+    text: S1, P1, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0181
+    unit: monthly_return
+    t_statistic: 3.86
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T6
+    text: S1, P1, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0084
+    unit: monthly_return
+    t_statistic: 9.48
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T7
+    text: S1, P2, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0042
+    unit: monthly_return
+    t_statistic: 6.66
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T8
+    text: S1, P2, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0085
+    unit: monthly_return
+    t_statistic: 3.47
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T9
+    text: S1, P2, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0039
+    unit: monthly_return
+    t_statistic: 5.9
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T10
+    text: S1, P3, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.002
+    unit: monthly_return
+    t_statistic: 4.34
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T11
+    text: S1, P3, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0051
+    unit: monthly_return
+    t_statistic: 3.16
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T12
+    text: S1, P3, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0019
+    unit: monthly_return
+    t_statistic: 3.78
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T13
+    text: S1, P4, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0014
+    unit: monthly_return
+    t_statistic: 3.09
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T14
+    text: S1, P4, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.004
+    unit: monthly_return
+    t_statistic: 1.73
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T15
+    text: S1, P4, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0014
+    unit: monthly_return
+    t_statistic: 2.96
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T16
+    text: S1, P5, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0013
+    unit: monthly_return
+    t_statistic: 3.15
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T17
+    text: S1, P5, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0012
+    unit: monthly_return
+    t_statistic: 0.73
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T18
+    text: S1, P5, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0015
+    unit: monthly_return
+    t_statistic: 3.51
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T19
+    text: S1, P6, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0003
+    unit: monthly_return
+    t_statistic: 0.76
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T20
+    text: S1, P6, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0005
+    unit: monthly_return
+    t_statistic: -0.27
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T21
+    text: S1, P6, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: 0.0006
+    unit: monthly_return
+    t_statistic: 1.48
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T22
+    text: S1, P7, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0013
+    unit: monthly_return
+    t_statistic: -2.76
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T23
+    text: S1, P7, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0029
+    unit: monthly_return
+    t_statistic: -1.28
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T24
+    text: S1, P7, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.001
+    unit: monthly_return
+    t_statistic: -2.07
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T25
+    text: S1, P8, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0019
+    unit: monthly_return
+    t_statistic: -3.6
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T26
+    text: S1, P8, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.009
+    unit: monthly_return
+    t_statistic: -4.35
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T27
+    text: S1, P8, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0012
+    unit: monthly_return
+    t_statistic: -2.25
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T28
+    text: S1, P9, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0046
+    unit: monthly_return
+    t_statistic: -7.01
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T29
+    text: S1, P9, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0132
+    unit: monthly_return
+    t_statistic: -4.35
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T30
+    text: S1, P9, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0037
+    unit: monthly_return
+    t_statistic: -5.87
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T31
+    text: S1, P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0102
+    unit: monthly_return
+    t_statistic: -11.98
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T32
+    text: S1, P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0208
+    unit: monthly_return
+    t_statistic: -5.98
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T33
+    text: S1, P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table II, pp. 890-891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0091
+    unit: monthly_return
+    t_statistic: -10.64
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T34
+    text: S1, P1 minus P10, equal weights, abnormal return under the size-based model (equation 4, small, medium and large size-quintile portfolios), all months.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0191
+    unit: monthly_return
+    t_statistic: 12.76
+    matches_spec: close
+    note: Same portfolio as the spec, risk-adjusted instead of raw.
+  - id: T35
+    text: S1, P1 minus P10, equal weights, abnormal return under the size-based model (equation 4, small, medium and large size-quintile portfolios), January only.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0181
+    unit: monthly_return
+    t_statistic: 2.03
+    matches_spec: "no"
+    note: The long-short portfolio in part of the calendar only; risk-adjusted.
+  - id: T36
+    text: S1, P1 minus P10, equal weights, abnormal return under the size-based model (equation 4, small, medium and large size-quintile portfolios), February to December only.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0175
+    unit: monthly_return
+    t_statistic: 11.14
+    matches_spec: "no"
+    note: The long-short portfolio in part of the calendar only; risk-adjusted.
+  - id: T37
+    text: S1, P1, equal weights, abnormal return under the size-based model (equation 4, small, medium and large size-quintile portfolios), all months.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0086
+    unit: monthly_return
+    t_statistic: 9.9
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T38
+    text: S1, P1, equal weights, abnormal return under the size-based model (equation 4, small, medium and large size-quintile portfolios), January only.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0032
+    unit: monthly_return
+    t_statistic: 0.81
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T39
+    text: S1, P1, equal weights, abnormal return under the size-based model (equation 4, small, medium and large size-quintile portfolios), February to December only.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.008
+    unit: monthly_return
+    t_statistic: 8.91
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T40
+    text: S1, P10, equal weights, abnormal return under the size-based model (equation 4, small, medium and large size-quintile portfolios), all months.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: -0.0105
+    unit: monthly_return
+    t_statistic: -12.3
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T41
+    text: S1, P10, equal weights, abnormal return under the size-based model (equation 4, small, medium and large size-quintile portfolios), January only.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: -0.0149
+    unit: monthly_return
+    t_statistic: -3.49
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T42
+    text: S1, P10, equal weights, abnormal return under the size-based model (equation 4, small, medium and large size-quintile portfolios), February to December only.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: -0.0095
+    unit: monthly_return
+    t_statistic: -10.48
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted.
+  - id: T43
+    text: S1, P1 minus P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table VI, panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0153
+    unit: monthly_return
+    t_statistic: 7.41
+    matches_spec: close
+    note: Same portfolio as the spec, risk-adjusted instead of raw. Only 1963-1987, the later part of the paper's sample.
+  - id: T44
+    text: S1, P1 minus P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table VI, panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0181
+    unit: monthly_return
+    t_statistic: 1.85
+    matches_spec: "no"
+    note: The long-short portfolio in part of the calendar only; risk-adjusted. Only 1963-1987, the later part of the paper's sample.
+  - id: T45
+    text: S1, P1 minus P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table VI, panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0138
+    unit: monthly_return
+    t_statistic: 6.84
+    matches_spec: "no"
+    note: The long-short portfolio in part of the calendar only; risk-adjusted. Only 1963-1987, the later part of the paper's sample.
+  - id: T46
+    text: S1, P1, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table VI, panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0074
+    unit: monthly_return
+    t_statistic: 6.23
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. Only 1963-1987, the later part of the paper's sample.
+  - id: T47
+    text: S1, P1, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table VI, panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0081
+    unit: monthly_return
+    t_statistic: 1.37
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. Only 1963-1987, the later part of the paper's sample.
+  - id: T48
+    text: S1, P1, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table VI, panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0066
+    unit: monthly_return
+    t_statistic: 5.69
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. Only 1963-1987, the later part of the paper's sample.
+  - id: T49
+    text: S1, P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), all months.
+    source: "Table VI, panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.008
+    unit: monthly_return
+    t_statistic: -6.63
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. Only 1963-1987, the later part of the paper's sample.
+  - id: T50
+    text: S1, P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), January only.
+    source: "Table VI, panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.01
+    unit: monthly_return
+    t_statistic: -2.11
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. Only 1963-1987, the later part of the paper's sample.
+  - id: T51
+    text: S1, P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), February to December only.
+    source: "Table VI, panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0072
+    unit: monthly_return
+    t_statistic: -5.98
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. Only 1963-1987, the later part of the paper's sample.
+  - id: T52
+    text: S1, P1 minus P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), sorted on the return of month t-1 without its last trading day, all months.
+    source: "Table VI, panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0108
+    unit: monthly_return
+    t_statistic: 5.37
+    matches_spec: "no"
+    note: The long-short portfolio, risk-adjusted. A different signal from the spec (see A7), 1963-1987 only.
+  - id: T53
+    text: S1, P1 minus P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), sorted on the return of month t-1 without its last trading day, January only.
+    source: "Table VI, panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0144
+    unit: monthly_return
+    t_statistic: 1.43
+    matches_spec: "no"
+    note: The long-short portfolio in part of the calendar only; risk-adjusted. A different signal from the spec (see A7), 1963-1987 only.
+  - id: T54
+    text: S1, P1 minus P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), sorted on the return of month t-1 without its last trading day, February to December only.
+    source: "Table VI, panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0092
+    unit: monthly_return
+    t_statistic: 4.72
+    matches_spec: "no"
+    note: The long-short portfolio in part of the calendar only; risk-adjusted. A different signal from the spec (see A7), 1963-1987 only.
+  - id: T55
+    text: S1, P1, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), sorted on the return of month t-1 without its last trading day, all months.
+    source: "Table VI, panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0044
+    unit: monthly_return
+    t_statistic: 3.86
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. A different signal from the spec (see A7), 1963-1987 only.
+  - id: T56
+    text: S1, P1, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), sorted on the return of month t-1 without its last trading day, January only.
+    source: "Table VI, panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0072
+    unit: monthly_return
+    t_statistic: 1.21
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. A different signal from the spec (see A7), 1963-1987 only.
+  - id: T57
+    text: S1, P1, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), sorted on the return of month t-1 without its last trading day, February to December only.
+    source: "Table VI, panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0036
+    unit: monthly_return
+    t_statistic: 3.22
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. A different signal from the spec (see A7), 1963-1987 only.
+  - id: T58
+    text: S1, P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), sorted on the return of month t-1 without its last trading day, all months.
+    source: "Table VI, panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0064
+    unit: monthly_return
+    t_statistic: -5.33
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. A different signal from the spec (see A7), 1963-1987 only.
+  - id: T59
+    text: S1, P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), sorted on the return of month t-1 without its last trading day, January only.
+    source: "Table VI, panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0072
+    unit: monthly_return
+    t_statistic: -1.35
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. A different signal from the spec (see A7), 1963-1987 only.
+  - id: T60
+    text: S1, P10, equal weights, market-model abnormal return (equation 3, CRSP equal-weighted index), sorted on the return of month t-1 without its last trading day, February to December only.
+    source: "Table VI, panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0057
+    unit: monthly_return
+    t_statistic: -4.71
+    matches_spec: "no"
+    note: One decile, not the long-short portfolio; risk-adjusted. A different signal from the spec (see A7), 1963-1987 only.
+  - id: T61
+    text: S1, P1 minus P10, equal weights, average market-model abnormal return when the market model is fitted separately in eighteen three-year periods.
+    source: "Section III.B, p. 895"
+    sample: {start: 193401, end: 198712}
+    value: 0.0209
+    unit: monthly_return
+    t_statistic: null
+    matches_spec: close
+    note: Same portfolio as the spec, risk-adjusted with betas that change every three years. No t-statistic given. The paper says the estimate is positive in each of the eighteen periods.
+  - id: T62
+    text: S1, P1 minus P10, equal weights, market-model abnormal return per year after trading costs, relative to the long position.
+    source: "Section II.B, p. 889"
+    sample: {start: 193401, end: 198712}
+    value: 0.139
+    unit: annual_return
+    t_statistic: null
+    matches_spec: "no"
+    note: After costs of about 0.9 percent a month (91 percent of the holdings revised monthly, two-way cost 0.5 percent). It agrees with compounding 0.0199 less 0.009 over twelve months.
+  - id: T63
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, all stocks, all months.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0923
+    unit: slope
+    t_statistic: -18.58
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T64
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, all stocks, January only.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.2261
+    unit: slope
+    t_statistic: -9.42
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T65
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, all stocks, February to December only.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0801
+    unit: slope
+    t_statistic: -17.2
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression. The text on p. 886 prints -0.80 for this number, a misprint for -0.080.
+  - id: T66
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, smallest size quintile (Q1), all months.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.1342
+    unit: slope
+    t_statistic: -19.03
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T67
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, smallest size quintile (Q1), January only.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.3117
+    unit: slope
+    t_statistic: -8.79
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T68
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, smallest size quintile (Q1), February to December only.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.1181
+    unit: slope
+    t_statistic: -17.86
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T69
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, middle size quintile (Q3), all months.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0881
+    unit: slope
+    t_statistic: -14.82
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T70
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, middle size quintile (Q3), January only.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.1662
+    unit: slope
+    t_statistic: -7.11
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T71
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, middle size quintile (Q3), February to December only.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.081
+    unit: slope
+    t_statistic: -13.38
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T72
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, largest size quintile (Q5), all months.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0803
+    unit: slope
+    t_statistic: -13.81
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T73
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, largest size quintile (Q5), January only.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.1851
+    unit: slope
+    t_statistic: -8.89
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T74
+    text: Average slope on the one-month lagged return in the monthly cross-sectional regression (equation 2) with fourteen lagged returns, largest size quintile (Q5), February to December only.
+    source: "Table I, p. 885"
+    sample: {start: 192901, end: 198212}
+    value: -0.0708
+    unit: slope
+    t_statistic: -11.99
+    matches_spec: "no"
+    note: A regression slope, not a portfolio return. The other lags are in the same regression.
+  - id: T75
+    text: Average slope on the one-month lagged return in the same regression (equation 2), all stocks, all months, later years.
+    source: "Section III.C, p. 896"
+    sample: {start: 196301, end: 198212}
+    value: -0.077
+    unit: slope
+    t_statistic: -10.78
+    matches_spec: "no"
+    note: A regression slope, for comparison with the next claim.
+  - id: T76
+    text: Average slope on the one-month lagged return without its last trading day in the same regression, all months, later years.
+    source: "Section III.C, p. 896"
+    sample: {start: 196301, end: 198212}
+    value: -0.0612
+    unit: slope
+    t_statistic: -8.74
+    matches_spec: "no"
+    note: A regression slope, with stocks that did not trade on the last day of month t-1 left out.
