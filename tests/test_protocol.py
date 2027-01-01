@@ -209,6 +209,9 @@ def test_a_ready_copy_has_nothing_that_blocks(copy, capsys):
     (BANDS, "floor: 0.90", "flour: 0.90", f"{BANDS}: the calibration clause names floor, which is there 0 times"),
     (BANDS, "floor: 0.90", "floor: 0.90\nfloor: 0.10", f"{BANDS}: the calibration clause names floor, which is there 2 times"),
     (BANDS, "floor: 0.90", "floor: high", f"{BANDS}: floor must be a number or a list of numbers on one line"),
+    (BANDS, "floor: 0.90", "floor: .nan", f"{BANDS}: floor must be a number or a list of numbers on one line"),
+    (BANDS, "0.67, 1.50]", "0.67,  # a rule in a comment\n    1.50]",
+     f"{BANDS}: paper.ratio must be a number or a list of numbers on one line"),
     ("DEVIATIONS.md", "# Deviations", "## Deviations", 'DEVIATIONS.md: the heading of entry 1 must start with "## 1. "'),
 ])  # fmt: skip
 def test_each_thing_that_blocks_has_its_line(copy, capsys, file, old, new, line):
@@ -235,7 +238,8 @@ def test_an_empty_folder_blocks(copy):
     (lambda raw: raw["parts"]["cost_model"].pop("why"), "does not say why"),
     (lambda raw: raw["parts"]["cost_model"].update(open=["no file yet"]), "open in the freeze set: cost_model: no file yet"),
     (lambda raw: raw["parts"]["paper_lists"].update(files=[STOCK]), f"{MARKET}: not in the freeze set"),
-    (lambda raw: raw["parts"]["cost_model"].update(files=["../rules.yaml"]), "not a plain path"),
+    *((lambda raw, path=path: raw["parts"]["cost_model"].update(files=[path]), "not a plain path")
+      for path in ("../rules.yaml", "protocol\\rules.yaml", "C:/rules.yaml", "/rules.yaml", "./protocol/rules.yaml", "protocol//rules.yaml")),
     (lambda raw: raw["parts"]["gates"].update(files=[RULES]), "not among the files of the freeze set"),
     (lambda raw: raw["calibration"].update(open=["no keys yet"]), "open in the freeze set: calibration: no keys yet"),
     (lambda raw: raw["calibration"]["keys"][0].update(keys=["paper"]), "paper must be a number"),
@@ -414,6 +418,17 @@ def test_earlier_entries_and_their_rules_may_not_change(frozen, old, new, words)
     frozen.replace("DEVIATIONS.md", old, new)
     assert words in problem(frozen)
     assert frozen.verify("--record") == 1
+
+
+def test_a_hole_in_the_record_fails(frozen):
+    frozen.write("README.md", "")
+    for number in (1, 2):
+        frozen.deviate("README.md", number=number)
+    assert frozen.verify("--record") == 0
+    record = yaml.safe_load(frozen.read(RECORD))
+    del record[1]
+    frozen.write(RECORD, yaml.safe_dump(record))
+    assert "is damaged" in problem(frozen)
 
 
 def test_an_entry_from_before_version_1_1_is_kept_without_the_record(frozen):
