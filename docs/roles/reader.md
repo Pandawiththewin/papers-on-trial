@@ -39,9 +39,13 @@ It must load with the project's loader; `docs/writing-a-case.md` lists the field
 - **`rules`** say in plain words everything the paper does, one rule per step, each with:
   - `id`: R1, R2, and so on.
   - `text`: precise enough to code from without the paper. For a formula, name every input, its units, and the period it covers ("the return from the end of month t-12 to the end of month t-2"). For an accounting number, give the paper's own name for it and the data item the paper names, if it names one.
-  - `source`: the page, and where on it (section, table, footnote).
-  - `basis`: `stated` when the paper says it in so many words, `translation` when the wording is yours.
+  - `source`: the page, written `p. 12` or `pp. 12-13`, and where on it (section, table, footnote).
+  - `basis`: `stated` when the paper's words fix the rule, `translation` when the wording is yours. If you had to add precision to make a rule codable, it is a translation, and what you added is an entry under `ambiguities`.
+- **Months are counted from the month in which the portfolio is formed.** Call it t. The signal uses what is known at the end of month t, and the portfolio earns the return of month t+1. The engine reads the signal's row for month t in exactly this way, so "the return of month t" means the month that has just ended. Many papers count from the month in which the return is earned. Translate, and say once in a rule how the paper's months map onto these.
+- **The rules are what builds the portfolio.** How the paper measures the result (an adjustment for risk, a regression of the portfolio's return) is written as one last rule that begins "Measurement:". The paper's other tests of the strategy, and what it says about trading costs, are not rules: they go in `decisions.md`.
 - **`ambiguities`** list everything the paper leaves open, and every place where you had to interpret. Each has `id` (A1, A2, ...), `text` (what is open), `options` (the readings you considered), `choice`, `reason` and `source` (the page). Take the reading closest to the paper's words. Where the words do not decide, take the simplest reading and say that this is why. Never choose by what you expect to earn more.
+
+**A fact about the data is not a reading of the paper.** Papers often name a data file and leave out what it held at the time: which exchanges, which kinds of share. Do not settle that from memory. Take the reading that the paper's own words support best, say in `reason` that the point turns on what the data file held, and list in `decisions.md` what in the paper could test it (a count of stocks or of observations, a first year). The project settles such points from the data provider's own documentation.
 
 Cover at least: which stocks (exchanges, share types, industries left out, price or size limits); which years and months; every input of the signal and when it is known to an investor (for accounting numbers: how long after the fiscal year end the paper waits); how the sort is made (how many groups, whose breakpoints, which group is bought and which sold); equal or value weights; when portfolios are formed and how long they are held; how returns are measured (raw, or adjusted for size, risk or the market).
 
@@ -73,6 +77,8 @@ claims:
 ```
 
 Which numbers: the return of the strategy's long-short portfolio and of each of its two sides, for the whole sample and for every part of the sample the paper reports, and the same for each variant of the same strategy that the paper tests (other weights, another universe, a check against a trading friction). For a paper whose evidence is a regression, the slope on the signal instead. Not the groups in the middle of the sort, not splits by calendar month unless the strategy itself is about the calendar, and not numbers for the paper's other strategies. A claim that covers only part of the year says so in `text`.
+
+`value` is the return of the portfolio as `spec.yaml` holds it: what is bought minus what is sold. If the paper prints the opposite difference, turn the sign and say so in `note`. A slope is given as the paper prints it, for the signal as `spec.yaml` defines it. A number for one side alone is marked `different`, and its `text` says which side.
 
 Only returns and slopes go in this file. Other numbers that bear on the strategy (the share of months with a gain, turnover, a test statistic for all groups together) go in `decisions.md` under "Other numbers".
 
