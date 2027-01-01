@@ -29,6 +29,7 @@ Requires Python 3.12 or later.
     .venv/Scripts/python.exe -m pot judge-synth cases/toy_trend --world fading
     .venv/Scripts/python.exe -m pot check-case cases/toy_momentum
     .venv/Scripts/python.exe -m pot verify-released
+    .venv/Scripts/python.exe -m pot site-data
     .venv/Scripts/python.exe -m pot scan .
 
 `run-synth` runs a toy momentum strategy on a synthetic stock market with a planted effect and prints its average monthly return and t-statistic. `judge-synth` runs the same strategy through the full verdict rules on a 50-year synthetic market: `--world lasting` (the effect never stops) should print "Still works", `--world fading` (it stops when the paper's sample ends) "Faded", and `--world none` "Never worked". `battery` checks that a case does not use information from the future and exits non-zero if any check fails.
@@ -39,7 +40,7 @@ Cases that declare company accounts (`cases/toy_asset_growth`, `cases/toy_earnin
 
 `check-case` checks all files of a case (the rules, the paper's own numbers, the notes on decisions, the code, the look-ahead battery), prints PASS or FAIL with a reason for each, and exits non-zero if any fails; `--quick` leaves out the battery. `freeze-case` runs the same checks in full and, if they pass, records the fingerprints of the rules, the code and the paper's numbers in `frozen.yaml`; after that, `check-case` fails if one of them changes.
 
-`verify-released` re-checks the signature and the statistics of every report in `results/released/`. `scan` looks for licensed-looking content in a folder and prints rule names and counts; a file is identified by a short hash, because its name could hold data too. On macOS or Linux use `.venv/bin/python`.
+`verify-released` re-checks the signature and the statistics of every report in `results/released/`. `site-data` writes the files the website reads, `site/data/`, from those reports, the case folders and the two paper lists, and from nothing else; it refuses if a report fails its checks or a case changed after it was frozen. Run it again after any of them changes. `--as-of 2027-01-31` sets the date the site shows. `scan` looks for licensed-looking content in a folder and prints rule names and counts; a file is identified by a short hash, because its name could hold data too. On macOS or Linux use `.venv/bin/python`.
 
 ## What is where
 

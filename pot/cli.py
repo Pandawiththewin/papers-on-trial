@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from pot import site_data
 from pot.battery.null_world import null_accounts
 from pot.battery.run import BatteryReport, run_battery
 from pot.costs.model import card_phrases
@@ -214,6 +215,11 @@ def main(argv=None) -> int:
     verify.add_argument("--repository", default=".")
     verify.add_argument("--show-names", action="store_true", help=show_names)
     verify.set_defaults(handler=_verify_released)
+
+    site = commands.add_parser("site-data", help="write the files the site reads, from results/released, cases and the paper lists")
+    site.add_argument("--repository", default=".")
+    site.add_argument("--as-of", help="the date the site shows, yyyy-mm-dd; left out: that of the latest release")
+    site.set_defaults(handler=site_data.command)
 
     scan = commands.add_parser("scan", help="look for licensed-looking content; prints rule names and counts")
     scan.add_argument("folder")
