@@ -1,0 +1,30 @@
+{
+  "name": "papers-on-trial-site",
+  "private": true,
+  "version": "0.1.0",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "data": "node tools/make-demo-data.mjs",
+    "dev": "next dev",
+    "build": "next build && node tools/trim.mjs",
+    "preview": "node tools/preview.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,74 @@
+/** The fixed words of the design document, in one place. */
+import type { CheckName, Evidence, Kind, Outcome, Replication, Tag, WindowName } from "./contract.ts";
+
+export const REPOSITORY = "https://github.com/Pandawiththewin/papers-on-trial";
+
+export const OUTCOME_LABEL: Record<Outcome, string> = {
+  still_works: "Still works",
+  faded: "Faded",
+  never_worked: "Never worked",
+  no_profit_after_costs: "No profit after costs",
+  too_early: "Too early to tell",
+};
+export const OUTCOME_MEANING: Record<Outcome, string> = {
+  still_works: "Still positive after publication, net of costs, by more than luck explains.",
+  faded: "Earned less after publication, by more than luck explains.",
+  never_worked: "Our rebuild does not find the effect even in the paper's own years.",
+  no_profit_after_costs: "Found in the paper's own years, but not once trading costs are taken off.",
+  too_early: "The record after publication is too short or too noisy to say.",
+};
+export const TAG_LABEL: Record<Tag, string> = {
+  weaker: "weaker",
+  robust: "robust",
+  before_costs: "before costs",
+  leaning_still_works: "leaning still works",
+  leaning_faded: "leaning faded",
+};
+export const TAG_MEANING: Record<Tag, string> = {
+  weaker: "It still works, but it also fell by more than luck explains.",
+  robust: "The outcome also passes a second, stricter luck check.",
+  before_costs: "There is no return series after costs, so it was judged before costs.",
+  leaning_still_works: "Undecided, but at least half of the original return is left.",
+  leaning_faded: "Undecided, but less than half of the original return is left.",
+};
+export const EVIDENCE_LABEL: Record<Evidence, string> = {
+  stock_level: "Rebuilt from stock-level data",
+  public_series: "Rebuilt from public series",
+  their_signal: "Their signal, our portfolios",
+  evaluated_only: "Evaluated only",
+};
+export const EVIDENCE_MEANING: Record<Evidence, string> = {
+  stock_level: "Our code computed the signal and the portfolios from stock records (CRSP) and company accounts (Compustat).",
+  public_series: "Our code applied the paper's rules to free public data series.",
+  their_signal:
+    "The signal comes from Open Source Asset Pricing, a public academic project. Our code built the portfolios on CRSP stock returns, so the costs are ours.",
+  evaluated_only:
+    "The portfolio returns were computed and published by Open Source Asset Pricing, a public academic project. We only evaluated them, before costs.",
+};
+export const REPLICATION_LABEL: Record<Replication, string> = {
+  matched: "Matched",
+  approximately_matched: "Approximately matched",
+  fallback: "Judged on the fallback",
+};
+export const REPLICATION_MEANING: Record<Replication, string> = {
+  matched: "Our rebuild passed the comparison with outside numbers for the paper's own years.",
+  approximately_matched: "Our rebuild came close to the outside numbers for the paper's own years, inside the wider of two bands.",
+  fallback: "Our own rebuild was not used. The paper is judged on returns or signals published by others.",
+};
+export const KIND_LABEL: Record<Kind, string> = { stock: "Stock picking", market: "Whole market" };
+export const WINDOW_LABEL: Record<WindowName, string> = {
+  own: "The paper's own years",
+  gap: "Gap up to publication",
+  post: "After publication",
+};
+export const CHECK_LABEL: Record<CheckName, string> = {
+  truncation: "Cut the data at a date: nothing decided before it changes",
+  poison: "Corrupt all data after a date: earlier decisions do not move",
+  availability: "Every accounting number enters only once it was available",
+  null_world: "On made-up data with no effect, no profit appears",
+  lint: "The code has none of the known bad patterns",
+  planted_bugs: "Ten look-ahead bugs planted on purpose are all caught",
+  real_data_truncation: "The cut-off test repeated on the real data",
+};
+export const COSTS_EXCLUDED =
+  "Not included: price impact, short-selling fees, commissions, taxes and financing.";

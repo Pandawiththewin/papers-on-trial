@@ -1,0 +1,128 @@
+import type { Scoreboard } from "@/lib/contract";
+import { WINDOWS } from "@/lib/contract";
+import { percent } from "@/lib/format";
+import { ticks } from "@/lib/series";
+import { COSTS_EXCLUDED, WINDOW_LABEL } from "@/lib/words";
+
+type Pooled = Scoreboard["totals"]["pooled"];
+
+const SHORT = { own: ["The paper's", "own years"], gap: ["Gap up to", "publication"], post: ["After", "publication"] };
+
+function Plot({ pooled, fake, width, className }: { pooled: Pooled; fake: boolean; width: number; className: string }) {
+  const height = 330;
+  const box = { left: 46, right: width - 6, top: 18, bottom: height - 44 };
+  const all = [pooled.gross, pooled.net].flatMap((row) => (row ? WINDOWS.flatMap((w) => [row[w].low, row[w].high]) : []));
+  const marks = ticks(Math.min(...all), Math.max(...all));
+  const [low, high] = [marks[0], marks.at(-1)!];
+  const y = (v: number) => box.bottom - ((v - low) / (high - low)) * (box.bottom - box.top);
+  const band = (box.right - box.left) / 3;
+  const series = [
+    { row: pooled.gross, name: "gross", shift: pooled.net ? -band * 0.2 : 0 },
+    { row: pooled.net, name: "net", shift: band * 0.2 },
+  ];
+  return (
+    <svg className={`chart ${className}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      {fake && (
+        <text className={`watermark ${className === "narrow" ? "slim" : ""}`} x={(box.left + box.right) / 2} y={height / 2} textAnchor="middle">
+          DEMO DATA
+        </text>
+      )}
+      {marks.map((v) => (
+        <g key={v}>
+          <path className={v === 0 ? "zero" : "grid"} d={`M${box.left} ${y(v)}H${box.right}`} />
+          <text x={box.left - 8} y={y(v) + 4} textAnchor="end">
+            {percent(v, 1)}
+          </text>
+        </g>
+      ))}
+      <path className="published" d={`M${box.left + 2 * band} ${box.top - 12}V${box.bottom + 32}`} />
+      {WINDOWS.map((w, i) => {
+        const middle = box.left + band * (i + 0.5);
+        return (
+          <g key={w}>
+            <text className="strong" textAnchor="middle" y={box.bottom + 20}>
+              <tspan x={middle}>{SHORT[w][0]}</tspan>
+              <tspan x={middle} dy="15">{SHORT[w][1]}</tspan>
+            </text>
+            {series.map(({ row, name, shift }) =>
+              row ? (
+                <g key={name}>
+                  <title>{`${WINDOW_LABEL[w]}, ${name === "gross" ? "before" : "after"} costs: ${percent(row[w].mean)}, interval ${percent(row[w].low)} to ${percent(row[w].high)}`}</title>
+                  <path className={`${name} whisker`} d={`M${middle + shift} ${y(row[w].low)}V${y(row[w].high)}`} />
+                  <circle className={`dot-${name}`} cx={middle + shift} cy={y(row[w].mean)} r="6" />
+                  <rect className="hit" x={middle + shift - 14} y={y(row[w].high) - 20} width="28" height={y(row[w].low) - y(row[w].high) + 28} />
+                  <text className="strong" x={middle + shift} y={y(row[w].high) - 7} textAnchor="middle">
+                    {percent(row[w].mean)}
+                  </text>
+                </g>
+              ) : null,
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+export function PooledChart({ pooled, fake }: { pooled: Pooled; fake: boolean }) {
+  const level = percent(pooled.level, 0);
+  return (
+    <figure className="sheet" style={{ margin: 0 }}>
+      <header>
+        <h2>Average monthly return, before and after publication</h2>
+        <p className="small">Every paper counts equally. The bar through each dot is a {level} interval, the range of averages that fit the data.</p>
+      </header>
+      <ul className="legend">
+        <li>
+          <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="gross whisker" d="M0 7H28" /><circle className="dot-gross" cx="14" cy="7" r="5" /></svg>
+          Before costs ({pooled.gross.papers} papers)
+        </li>
+        {pooled.net && (
+          <li>
+            <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="net whisker" d="M0 7H28" /><circle className="dot-net" cx="14" cy="7" r="6" /></svg>
+            After costs ({pooled.net.papers} papers)
+          </li>
+        )}
+        <li>
+          <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="published" d="M14 0V14" /></svg>
+          Publication
+        </li>
+      </ul>
+      <Plot pooled={pooled} fake={fake} width={540} className="wide" />
+      <Plot pooled={pooled} fake={fake} width={320} className="narrow" />
+      <figcaption className="small">
+        {COSTS_EXCLUDED} The two groups differ because some papers have no series after costs.
+      </figcaption>
+      <details>
+        <summary>The same numbers as a table</summary>
+        <div className="scroll" role="region" aria-label="Pooled averages" tabIndex={0}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Years</th>
+                <th scope="col" className="num">Before costs</th>
+                <th scope="col" className="num">{level} interval</th>
+                {pooled.net && <th scope="col" className="num">After costs</th>}
+                {pooled.net && <th scope="col" className="num">{level} interval</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {WINDOWS.map((w) => (
+                <tr key={w}>
+                  <th scope="row">{WINDOW_LABEL[w]}</th>
+                  {[pooled.gross, pooled.net].map(
+                    (row, i) =>
+                      row && [
+                        <td key={`${i}m`} className="num">{percent(row[w].mean)}</td>,
+                        <td key={`${i}i`} className="num">{percent(row[w].low)} to {percent(row[w].high)}</td>,
+                      ],
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </figure>
+  );
+}
