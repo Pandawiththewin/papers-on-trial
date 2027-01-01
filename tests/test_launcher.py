@@ -477,6 +477,7 @@ DISTURBANCES = {
     "claude starts": (2, lambda setup: setup.flag.touch()),
     "the key is gone": (2, lambda setup: (setup.vault / "gate" / "signing_key").unlink()),
     "the code changes": (1, change_its_code),
+    "the lock file is gone": (1, lambda setup: (setup.vault / "gate" / "wall.lock.json").unlink()),
 }
 
 
@@ -487,6 +488,8 @@ def disturbed(at_once, built, tmp_path_factory):
     def work(name):
         setup, (run, action) = setups[name], DISTURBANCES[name]
         another_paper(setup)
+        if run == 1:
+            setup.change_settings(run_whole_minutes=2, seconds_per_minute=5)
 
         def watch():
             while len(list(setup.vault.glob("work/*/signal"))) < run:
@@ -514,8 +517,14 @@ def test_a_run_that_leaves_nothing_does_not_hold_back_the_others(disturbed):
     assert "another_paper check: Nothing left the vault." in printed
 
 
-def test_code_that_changes_during_a_batch_is_not_run(disturbed):
-    setup, code, _ = disturbed["the code changes"]
-    assert code == 21
+@pytest.mark.parametrize("name,expected", [("the code changes", 21), ("the lock file is gone", 1)])
+def test_a_batch_that_cannot_go_on_stops_on_a_whole_step(disturbed, name, expected):
+    """Otherwise a paper's code could choose the moment at which the vault is locked."""
+    setup, code, _ = disturbed[name]
+    assert code == expected
+    first = min(setup.vault.glob("work/*/temp"), key=lambda path: path.stat().st_birthtime)
+    lasted = setup.vault.stat().st_mtime - first.stat().st_birthtime
+    assert lasted > 9.5
+    assert (lasted + 0.5) % 10 < 2.5
     assert not setup.outbox.exists()
     assert len(list(setup.vault.glob("gate/ledger/*/runs/*"))) == 1

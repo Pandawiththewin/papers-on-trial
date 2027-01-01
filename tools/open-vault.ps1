@@ -270,6 +270,7 @@ function Send-Reports([string]$Source, [string[]]$RunIds, $Clock, [long]$Started
 }
 
 $code = 1
+$clock = $null  # runs from the start of the first paper on
 try {
     $script:Step = 'reading the settings'
     $settings = Get-Content -LiteralPath $Config -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -354,7 +355,10 @@ try {
         $started = [System.DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
         $state = Get-SourceState $source
         foreach ($run in $runs) {
-            if ($run -ne $runs[0] -and (Get-SourceState $source) -cne $state) { Stop-Run 21 }
+            if ($run -ne $runs[0] -and (Get-SourceState $source) -cne $state) {
+                Wait-WholeStep $clock
+                Stop-Run 21
+            }
             $run.Code = Invoke-Run $source $run.Paper $run.Mode $run.Id $sha
         }
         $ready = @($runs | Where-Object { $_.Code -in 0, 10, 11 } | ForEach-Object { $_.Id })
@@ -383,6 +387,7 @@ catch [System.OperationCanceledException] {
 catch {
     # The error's own text could quote a path or a value, so only the step is named.
     $code = 1
+    if ($clock) { try { Wait-WholeStep $clock } catch { Write-Host 'Claude is running.' } }
     Write-Host "Stopped by an unexpected error while $($script:Step)."
 }
 finally {
