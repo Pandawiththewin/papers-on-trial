@@ -10,6 +10,7 @@ jobs:
           python-version: "3.14"
       - run: pip install -e ".[dev]"
       - run: pytest
+      - run: pytest cases
       - run: python -m pot verify-released
       - run: python -m pot verify-protocol
       - run: python -m pot scan .
