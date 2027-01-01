@@ -88,8 +88,8 @@ class SiteWorld:
         rng = np.random.default_rng(number)
         months = month_range(196501, plan.get("last", PARAMS.data_end))
         noise = rng.normal(0.0, 0.02, len(months))
-        if plan.get("linked"):  # each month leans on the one before, so the two kinds of t-statistic differ
-            noise = noise + np.roll(noise, 1)
+        if plan.get("linked"):  # each month leans on the three before, so the two kinds of t-statistic differ
+            noise = sum(np.roll(noise, lag) for lag in range(4)) / 2
         mean = [plan["own"] if month < 197600 else plan["gap" if month // 100 <= spec.publication_year else "post"] for month in months]
         returns = dict(zip(months, noise + mean))
         published = spec.publication_year * 100 + 12

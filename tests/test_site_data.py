@@ -214,12 +214,14 @@ def test_the_sharpe_ratio_and_the_share_kept(made, files):
 
 
 def test_the_comparison_with_the_papers_own_number(files):
-    # The toy case's made-up target is 0.009 a month. 0.012 is 1.33 times that, 0.014 is 1.56 times.
-    found = card(files, "made_lasting")
-    assert (found["replication"], found["paper_ratio"]["mean"]) == ("matched", 1.33)
-    assert found["replication_note"].startswith("Judged on the mean and the t-statistic: within ")
-    assert card(files, "made_recent")["replication"] == "approximately_matched"  # its t-statistic is further off
-    assert card(files, "made_fading")["replication"] == "not_matched"
+    # The toy case's made-up targets are 0.009 a month and a t-statistic of 4.
+    for paper, label, ratio in (
+        ("made_costly", "matched", 1.11),
+        ("made_recent", "approximately_matched", 1.33),
+        ("made_fading", "not_matched", 1.56),
+    ):
+        assert (card(files, paper)["replication"], card(files, paper)["paper_ratio"]["mean"]) == (label, ratio)
+        assert card(files, paper)["replication_note"].startswith("Judged on the mean and the t-statistic: ")
 
 
 def test_months_left_out_at_the_start_are_counted(world):
