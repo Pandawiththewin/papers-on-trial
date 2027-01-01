@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pot.battery.poison import PRICE_COLUMNS, check_poison, poison_after
+from pot.battery.poison import POSITIVE_COLUMNS, check_poison, poison_after
 from pot.data.contract import validate_monthly
 from pot.synth.world import make_world
 from pot.trial import runner
@@ -22,7 +22,10 @@ def make_case(tmp_path, source, weighting="equal"):
     return tmp_path
 
 
-@pytest.mark.parametrize("column", ["mthret", "mthprc", "shrout"])
+NUMBERS = ["mthret", "mthretx", "mthprc", "shrout", "mthvol"]
+
+
+@pytest.mark.parametrize("column", [*NUMBERS, "mthdelflg"])
 def test_poison_changes_one_column_after_the_cut_only(column):
     panel = PANEL.copy()
     panel.loc[panel.index[-1], column] = np.nan
@@ -36,8 +39,11 @@ def test_poison_changes_one_column_after_the_cut_only(column):
     was, now = panel.loc[later, column], bad.loc[later, column]
     assert (was.isna() == now.isna()).all()
     assert (was.dropna() != now.dropna()).all()
+    if column == "mthdelflg":
+        assert set(now.dropna()) == {"Y", "N"} and (was == "Y").sum() == (now == "N").sum()
+        return
     assert np.isfinite(now.dropna()).all()
-    if column in PRICE_COLUMNS:
+    if column in POSITIVE_COLUMNS:
         assert (now.dropna() > 0).all()
 
 
@@ -46,12 +52,12 @@ def test_honest_case_passes(tmp_path, weighting):
     source = "from pot.api import cumulative_return\ndef compute_signal(data):\n    return cumulative_return(data, 11, 1)\n"
     report = check_poison(make_case(tmp_path, source, weighting), PANEL, CUTS)
     assert report.passed
-    assert (report.cuts_checked, report.columns_checked) == (3, 3)
+    assert (report.cuts_checked, report.columns_checked) == (3, 6)
     assert (report.failures, report.cells_changed) == (0, 0)
     assert report.rows_compared > 0
 
 
-@pytest.mark.parametrize("column", ["mthret", "mthprc", "shrout"])
+@pytest.mark.parametrize("column", NUMBERS)
 def test_a_peek_into_any_column_is_caught(tmp_path, column):
     source = f"def compute_signal(data):\n    x = data.wide('{column}')\n    return x * x.mean()\n"
     report = check_poison(make_case(tmp_path, source), PANEL, CUTS)
@@ -59,8 +65,19 @@ def test_a_peek_into_any_column_is_caught(tmp_path, column):
     assert report.failures > 0 and report.cells_changed > 0
 
 
-def test_a_one_month_peek_at_prices_is_caught(tmp_path):
-    source = "def compute_signal(data):\n    return data.wide('mthprc').shift(-1)\n"
+@pytest.mark.parametrize("column", NUMBERS[1:])
+def test_a_one_month_peek_at_anything_but_the_return_earned_is_caught(tmp_path, column):
+    """Next month's return without dividends says nearly as much as the return itself."""
+    source = f"def compute_signal(data):\n    return data.wide('{column}').shift(-1)\n"
+    assert check_poison(make_case(tmp_path, source), PANEL, CUTS).failures == 3
+
+
+def test_a_peek_at_who_is_delisted_next_month_is_caught(tmp_path):
+    source = (
+        "def compute_signal(data):\n"
+        "    leaves = (data.wide('mthdelflg') == 'Y').shift(-1, fill_value=False)\n"
+        "    return data.wide('mthret').mask(leaves, -1.0)\n"
+    )
     assert check_poison(make_case(tmp_path, source), PANEL, CUTS).failures == 3
 
 

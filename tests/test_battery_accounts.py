@@ -89,7 +89,7 @@ def test_the_toy_cases_pass_every_check(monkeypatch, case):
     monkeypatch.setattr(battery, "check_null_world", partial(check_null_world, n_stocks=60, n_months=120))
     report = battery.run_battery(case, PANEL, accounts=SOURCE)
     assert [check.status for check in report.checks] == ["pass"] * 5, report.lines()
-    assert " of 48 cut and column pairs" in report.lines()[2]  # 12 cuts, three monthly columns and one item
+    assert " of 84 cut and column pairs" in report.lines()[2]  # 12 cuts, six monthly columns and one item
 
 
 def test_the_toy_signals_by_hand():
