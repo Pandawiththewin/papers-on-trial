@@ -82,7 +82,7 @@ def capped_split(ranked: list[dict], places: int = MARKET_PLACES, cap: int = FAM
 
 
 def raised_cap_split(ranked: list[dict], places: int = MARKET_PLACES, cap: int = FAMILY_CAP) -> tuple[list[dict], list[dict], int]:
-    """Amendment awaiting the owner's confirmation: while places stay empty and reserves remain, raise the cap by one for all families and start again."""
+    """Amendment to the design's cap of three: while places stay empty and reserves remain, raise the cap by one for all families and start again."""
     listed, reserves = capped_split(ranked, places, cap)
     while len(listed) < places and reserves:
         cap += 1

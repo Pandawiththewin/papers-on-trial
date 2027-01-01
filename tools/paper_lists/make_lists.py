@@ -3,6 +3,8 @@
   refresh   ask OpenAlex again and rewrite openalex_pull.csv, its date and unmatched.csv in protocol/lists (uses the network)
   abstracts save the abstracts a person has to read, outside the repository (uses the network)
   build     rewrite stock_papers.yaml, market_papers.yaml and main_signals.csv from the saved files (no network)
+
+The answers to open points are in owner_answers.yaml: build takes an answered point off the lists' open points.
 """
 
 import argparse
@@ -22,6 +24,10 @@ import rules  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 LISTS = REPO / "protocol" / "lists"
+ANSWER_KEYS = ("paper", "point", "answer", "reason", "decided_by", "date", "words")
+LOOK = "main signal needs a human look"
+WHOLE_LIST = "market list"  # stands in the place of a paper's id for a point about the market list itself
+NOT_IN_VERSION_1 = "Built and tested on made-up data. Not part of version 1."
 PULL_COLUMNS = ["list", "paper", "openalex_id", "doi", "title", "openalex_year", "journal", "citations", "count_source", "match", "match_note"]
 # Results and OSAP's own citation counts: never read, so they cannot influence a choice.
 FORBIDDEN = {"return", "t-stat", "evidence summary", "predictability in op", "citations", "gscholarcites"}
@@ -97,6 +103,44 @@ def market_candidates(folder: Path) -> list[dict]:
 
 def hand_matches(folder: Path) -> dict[str, dict]:
     return {row["paper"]: row for row in read_table(folder / "match_decisions.csv")}
+
+
+class Answers:
+    """The answers of owner_answers.yaml, by paper id and the exact words of the open point."""
+
+    def __init__(self, rows: list[dict] = (), status: str = "draft"):
+        self.status, self.rows, self.used = status, {}, set()
+        for row in rows:
+            if not isinstance(row, dict) or set(row) != set(ANSWER_KEYS):
+                raise ValueError(f"an answer must have exactly {', '.join(ANSWER_KEYS)}")
+            row = {**row, "date": str(row["date"])}
+            if not all(isinstance(row[key], str) and row[key].strip() for key in ANSWER_KEYS if key != "words"):
+                raise ValueError(f"an answer for {row['paper']} has an empty line; only words may be empty")
+            datetime.date.fromisoformat(row["date"])
+            if (row["paper"], row["point"]) in self.rows:
+                raise ValueError(f"two answers for {row['paper']}: {row['point']}")
+            self.rows[row["paper"], row["point"]] = row
+
+    def take(self, paper: str, point: str | None) -> dict | None:
+        """What the list shows for an answered point, or None while it is open."""
+        row = self.rows.get((paper, point))
+        if row is None:
+            return None
+        self.used.add((paper, point))
+        return {key: row[key] for key in ("point", "answer", "decided_by", "date")}
+
+    def check_all_used(self) -> None:
+        """An answer that fits no open point has a slip in it, or its question is gone. Either way a person must look."""
+        for paper, point in self.rows:
+            if (paper, point) not in self.used:
+                raise ValueError(f"the answer for {paper} fits no open point of the lists: {point}")
+
+
+def read_answers(folder: Path) -> Answers:
+    raw = yaml.safe_load((folder / "owner_answers.yaml").read_text(encoding="utf-8"))
+    if set(raw) != {"status", "answers"} or raw["status"] not in ("draft", "final"):
+        raise ValueError("owner_answers.yaml must hold status (draft or final) and answers")
+    return Answers(raw["answers"] or [], raw["status"])
 
 
 # ---------- refresh
@@ -216,9 +260,9 @@ def data_needs(paper: dict, choice: dict) -> tuple[list[str] | str, str]:
     return (needs[0] or ["none of these"]) if all(n == needs[0] for n in needs) else "pending", daily.pop() if len(daily) == 1 else "pending"
 
 
-def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[str, dict], notes: dict[str, dict], ids: dict[str, str], by_hand: dict[str, dict], places: int = rules.STOCK_PLACES) -> tuple[dict, list[dict]]:
+def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[str, dict], notes: dict[str, dict], ids: dict[str, str], by_hand: dict[str, dict], places: int = rules.STOCK_PLACES, answers: Answers | None = None) -> tuple[dict, list[dict]]:
     """The stock list, and the table of main-signal decisions."""
-    entries = len(papers)
+    entries, answers = len(papers), answers or Answers()
     papers = merge_same_work(papers, pull)
     decisions, pool, left_out, unmatched = [], [], [], 0
     for paper in papers.values():
@@ -237,11 +281,12 @@ def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[s
             left_out.append({"paper": paper["paper"], "reason": choice["rule"]})
             continue
         work = pull.get(paper["paper"])
-        flags = []
+        flags, answered = [], None
         if choice["status"] == "pending":
             flags.append("main signal pending: no abstract")
         elif choice["look"]:
-            flags.append("main signal needs a human look")
+            answered = answers.take(ids[paper["paper"]], LOOK)
+            flags += [] if answered else [LOOK]
         if work is None:
             unmatched += 1
             left_out.append({"paper": paper["paper"], "reason": "no certain record in OpenAlex or Crossref, so it cannot be ranked", "main_signal": choice["signal"] or "pending"})
@@ -263,6 +308,7 @@ def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[s
                 "needs": needs, "needs_full_daily_stock_file": daily,
                 "other_inputs": (signal["other"] or None) if signal else None,
                 "flags": flags, "data_warning": note["note"] if note["kind"] == "warning" else None, "data_note": note["note"] if note["kind"] == "note" else None,
+                **({"answered": [answered]} if answered else {}),
             },
         })
     ranked = [{"rank": n, **p["row"]} for n, p in enumerate(rules.rank(pool), 1)]
@@ -280,9 +326,9 @@ def build_stock(papers: dict[str, dict], pull: dict[str, dict], readings: dict[s
     return {"counts": counts, "papers": listed, "reserves": reserves, "left_out": left_out}, sorted(decisions, key=lambda d: d["paper"])
 
 
-def build_market(rows: list[dict], pull: dict[str, dict], stock_work_ids: dict[str, str], ids: dict[str, str], places: int = rules.MARKET_PLACES) -> dict:
+def build_market(rows: list[dict], pull: dict[str, dict], stock_work_ids: dict[str, str], ids: dict[str, str], places: int = rules.MARKET_PLACES, answers: Answers | None = None) -> dict:
     """The market list. `stock_work_ids`: OpenAlex id -> paper id, for everything in the stock list or its reserves."""
-    pool, left_out = [], []
+    pool, left_out, answers = [], [], answers or Answers()
     for row in rows:
         work = pull.get(row["paper"])
         if work is None:
@@ -300,12 +346,15 @@ def build_market(rows: list[dict], pull: dict[str, dict], stock_work_ids: dict[s
             flags.append(f"full text {row['full_text']}: {row['full_text_note']}")
         if work["match"] == "by hand":
             flags.append("match made by hand")
+        done = {key: answers.take(ids[row["paper"]], row[key]) for key in ("rule_note", "notes") if row[key]}
+        answered = [answer for answer in done.values() if answer]
         pool.append({
             "paper": row["paper"], "year": row["year"], "citations": int(work["citations"]), "count_source": work["count_source"], "family": row["family"],
             "row": {
                 "id": ids[row["paper"]], "authors": row["authors"], "year": row["year"], "journal": row["journal"], "doi": work["doi"] or None,
                 "openalex_id": work["openalex_id"], "citations": int(work["citations"]), "family": row["family"], "public_series": row["series"], "needs_full_daily_stock_file": "no",
-                "rule": row["rule_note"] or None, "flags": flags, "note": row["notes"] or None,
+                "rule": None if done.get("rule_note") else row["rule_note"] or None, "flags": flags,
+                "note": None if done.get("notes") else row["notes"] or None, **({"answered": answered} if answered else {}),
             },
         })
     ranked = rules.rank(pool)
@@ -317,8 +366,13 @@ def build_market(rows: list[dict], pull: dict[str, dict], stock_work_ids: dict[s
         "passing_by_family": {f: sum(p["family"] == f for p in pool) for f in rules.FAMILIES},
     }
     numbered = [[{"rank": n, **p["row"]} for n, p in enumerate(part, start)] for part, start in ((listed, 1), (reserves, len(listed) + 1))]
+    answer = answers.take(WHOLE_LIST, f"the family cap rises from {rules.FAMILY_CAP} to {cap}")
+    if cap == rules.FAMILY_CAP:
+        status = "not needed"
+    else:
+        status = f"accepted, {answer['decided_by']}" if answer else "awaiting the owner's confirmation"
     amendment = {
-        "status": "awaiting the owner's confirmation", "rule": "while fewer papers than places are listed, the family cap rises by one for all families and the ranking is applied again",
+        "status": status, "rule": "while fewer papers than places are listed, the family cap rises by one for all families and the ranking is applied again",
         "cap_in_the_design": rules.FAMILY_CAP, "cap_used": cap,
         "list_without_the_amendment": [p["row"]["id"] for p in plain], "reserves_without_the_amendment": [p["row"]["id"] for p in plain_reserves],
     }
@@ -343,16 +397,20 @@ def build(signal_doc: Path, predictor_needs: Path, folder: Path = LISTS) -> tupl
 
     readings = {row["paper"]: row for row in read_table(folder / "abstract_readings.csv")}
     notes = {row["acronym"]: row for row in read_table(folder / "signal_notes.csv")}
-    stock, decisions = build_stock(papers, pulls["stock"], readings, notes, ids["stock"], by_hand)
+    answers = read_answers(folder)
+    stock, decisions = build_stock(papers, pulls["stock"], readings, notes, ids["stock"], by_hand, answers=answers)
     in_stock = {p["openalex_id"]: p["id"] for p in stock["papers"] + stock["reserves"]}
-    market = build_market(rows, pulls["market"], in_stock, ids["market"])
+    market = build_market(rows, pulls["market"], in_stock, ids["market"], answers=answers)
+    answers.check_all_used()
 
     info = yaml.safe_load((folder / "openalex_pull_info.yaml").read_text(encoding="utf-8"))
-    head = {"status": "draft", "citations_from": "OpenAlex", "pulled_on": info["pulled_on"]}
-    stock, market = {**head, **stock}, {**head, **market}
-    comment = "Written by tools/paper_lists/make_lists.py from written rules (design, section 4). Do not edit by hand: change an input and run it again.\nStatus: draft, for review. Nothing here is frozen."
-    write_yaml(folder / "stock_papers.yaml", "The stock-picking papers.\n" + comment, stock)
-    write_yaml(folder / "market_papers.yaml", "The whole-market papers.\n" + comment, market)
+    head = {"citations_from": "OpenAlex", "pulled_on": info["pulled_on"]}
+    # the stock list stays a draft: it is not part of version 1, and the freeze does not hold it
+    stock, market = {"status": "draft", **head, **stock}, {"status": answers.status, **head, **market}
+    made = "Written by tools/paper_lists/make_lists.py from written rules (design, section 4). Do not edit by hand: change an input and run it again."
+    draft = "Status: draft, for review. Nothing here is frozen."
+    write_yaml(folder / "stock_papers.yaml", f"{NOT_IN_VERSION_1}\nThe stock-picking papers.\n{made}\n{draft}", stock)
+    write_yaml(folder / "market_papers.yaml", f"The whole-market papers.\n{made}\n{draft if answers.status == 'draft' else 'Status: final.'}", market)
     write_table(folder / "main_signals.csv", ["paper", "considered", "usable", "chosen", "rule", "abstract_needed", "certainty", "source", "read_on", "evidence"], decisions)
     return stock, market
 

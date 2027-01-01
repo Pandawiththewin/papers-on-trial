@@ -5,7 +5,7 @@ status: draft
 citations_from: OpenAlex
 pulled_on: '2026-12-31'
 amendment:
-  status: awaiting the owner's confirmation
+  status: accepted, decided by the lead for the owner, 2027-01-01
   rule: while fewer papers than places are listed, the family cap rises by one for all families and the ranking is applied again
   cap_in_the_design: 3
   cap_used: 4
@@ -61,10 +61,15 @@ papers:
   family: predictor timing
   public_series: Goyal predictor file or Shiller's file
   needs_full_daily_stock_file: 'no'
-  rule: one predictor must be named in advance
+  rule: null
   flags:
   - 'at least 20 position changes after publication: to be checked on data'
   note: earnings must be lagged, because they are published after the period they cover
+  answered:
+  - point: one predictor must be named in advance
+    answer: The predictor is chosen by a rule, not by a result. It is the first predictor of the paper's main out-of-sample table that can be built from the free files on the list. The reader records which one that is and on which page the table stands. The paper's own restrictions on the forecast apply as the paper states them for its main result.
+    decided_by: decided by the lead for the owner, 2027-01-01
+    date: '2027-01-01'
 - rank: 2
   id: rapach2010
   authors: Rapach, Strauss, and Zhou
