@@ -11,7 +11,7 @@ You do not fix anything. You hand back a failing test, and the coder (for the co
 ## What you may and may not read
 
 - Read: the paper's `spec.yaml`, the paper itself (`papers/<paper id>/`), the guide `docs/writing-a-case.md`, the engine's code, and in stage two the coder's `signal.py` and tests.
-- Never read: `targets.yaml` and `decisions.md` of the case; the code or documentation of Open Source Asset Pricing; any other replication of the paper; any result of this project on real data; the project's paper lists (`protocol/lists/`, `tools/paper_lists/`, `docs/paper-lists.md`).
+- Never read: the case's `targets.yaml`, `decisions.md`, `agreement.yaml` and `readings/`; the code or documentation of Open Source Asset Pricing; any other replication of the paper; any result of this project on real data; the project's paper lists (`protocol/lists/`, `tools/paper_lists/`, `docs/paper-lists.md`).
 
 ## Stage one: before you see the code
 

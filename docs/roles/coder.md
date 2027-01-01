@@ -9,7 +9,7 @@ You write `signal.py` for one paper from its `spec.yaml`, and the tests that sho
 ## What you may and may not read
 
 - Read: the paper's `spec.yaml`; the guide `docs/writing-a-case.md`; the engine's code and the toy cases under `cases/toy_*/`; made-up data.
-- Never read: the paper or any copy of it (`papers/`); `targets.yaml` and `decisions.md` of the case, which hold the paper's own numbers; the code or documentation of Open Source Asset Pricing; any other replication of the paper; any result of this project on real data; the project's paper lists (`protocol/lists/`, `tools/paper_lists/`, `docs/paper-lists.md`).
+- Never read: the paper or any copy of it (`papers/`); the case's `targets.yaml`, `decisions.md`, `agreement.yaml` and `readings/`, which hold the paper's own numbers (they are merged only after your code, so your checkout should not have them: if you find them, stop and say so); the code or documentation of Open Source Asset Pricing; any other replication of the paper; any result of this project on real data; the project's paper lists (`protocol/lists/`, `tools/paper_lists/`, `docs/paper-lists.md`).
 - Do not look the paper up, and do not fill a gap in the rules from what you remember about it. You have very likely seen this paper before. What you remember may be a later variant of its strategy, and the project is testing the paper as written.
 
 ## When a rule is unclear
