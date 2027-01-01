@@ -1,7 +1,8 @@
 /**
  * The data contract "pot.site/1": the only shapes the site reads, and the parser that
  * enforces them. The build parses every file, and a bad one stops it with the name of
- * the field. DATA.md says the same in words for whoever writes the exporter.
+ * the field. DATA.md says the same in words. The real files are written by
+ * "python -m pot site-data", whose own list of fields is in pot/site_contract.py.
  *
  * Names follow the engine: "gross" is before costs, "net" is after costs; "own" is the
  * paper's own years, "gap" the years up to publication, "post" the years after it.
@@ -13,11 +14,10 @@ export const SCHEMA = "pot.site/1";
 export const OUTCOMES = ["still_works", "faded", "never_worked", "no_profit_after_costs", "too_early"] as const;
 export const TAGS = ["weaker", "robust", "before_costs", "leaning_still_works", "leaning_faded"] as const;
 export const EVIDENCE = ["stock_level", "public_series", "their_signal", "evaluated_only"] as const;
-export const REPLICATION = ["matched", "approximately_matched", "fallback"] as const;
+export const REPLICATION = ["matched", "approximately_matched", "not_matched", "not_comparable", "fallback"] as const;
 export const KINDS = ["stock", "market"] as const;
 export const WINDOWS = ["own", "gap", "post"] as const;
 export const STOCK_BANDS = ["20-49", "50-99", "100-199", "200-499", "500-999", "1000+"] as const;
-export const THIN_BANDS = ["0", "1-12", "13-24", "25-60", "61+"] as const;
 export const CHECKS = [
   "truncation",
   "poison",
@@ -28,6 +28,10 @@ export const CHECKS = [
   "real_data_truncation",
 ] as const;
 export const CHECK_RESULTS = ["pass", "fail", "not_applicable"] as const;
+/** How far a paper without an outcome has come. */
+export const STATES = ["listed", "rules_written", "coded", "waiting_for_data", "frozen", "needs_outside_series"] as const;
+/** The state of a paper that has an outcome, and so a card. */
+export const FINISHED = "finished";
 /** Fewer months than this in a window and the engine prints no mean and no t-statistic. */
 export const MIN_MONTHS = 20;
 
@@ -37,6 +41,7 @@ export type Evidence = (typeof EVIDENCE)[number];
 export type Replication = (typeof REPLICATION)[number];
 export type Kind = (typeof KINDS)[number];
 export type WindowName = (typeof WINDOWS)[number];
+export type State = (typeof STATES)[number];
 export type CheckName = (typeof CHECKS)[number];
 
 export interface Header {
@@ -60,7 +65,7 @@ export interface ScoreboardRow {
   authors: string[];
   year: number;
   kind: Kind;
-  category: string;
+  category: string | null;
   outcome: Outcome;
   tags: Tag[];
   evidence: Evidence;
@@ -70,27 +75,33 @@ export interface ScoreboardRow {
   retained: number | null;
   sharpe_post: number | null;
 }
-export interface NotTested {
+/** A paper without an outcome. It never carries a result. */
+export interface UnfinishedRow {
   id: string;
-  title: string;
+  title: string | null;
   authors: string[];
   year: number;
+  journal: string;
   kind: Kind;
-  reason: string;
+  state: State;
+}
+/** One set of papers, before (gross) and after costs (net). null: no paper has a month in that window. */
+export interface Pooled {
+  level: number;
+  papers: ByWindow<number>;
+  gross: ByWindow<Interval | null>;
+  net: ByWindow<Interval | null>;
 }
 export interface Scoreboard extends Header {
+  as_of: string | null;
   totals: {
     planned: number;
     finished: number;
     outcomes: Record<Outcome, number>;
-    pooled: {
-      level: number;
-      gross: ByWindow<Interval> & { papers: number };
-      net: (ByWindow<Interval> & { papers: number }) | null;
-    };
+    pooled: Pooled | null;
   };
   papers: ScoreboardRow[];
-  not_tested: NotTested[];
+  unfinished: UnfinishedRow[];
 }
 
 export interface Stat {
@@ -104,12 +115,15 @@ export interface CardWindow {
   gross: Stat;
   net: Stat | null;
 }
+export interface WindowCosts {
+  turnover_long: number;
+  turnover_short: number;
+  spread_paid: number | null;
+}
 export interface StockCosts {
   kind: "stock";
-  shares: { closing_quotes: number; estimated: number; similar_stock: number; rule_of_thumb: number };
-  turnover_per_side: number;
-  monthly_cost: number;
-  spread_paid: number;
+  shares: { closing_quotes: number; estimated: number; similar_stock: number; rule_of_thumb: number } | null;
+  windows: ByWindow<WindowCosts | null>;
   half: { outcome: Outcome; changes: boolean };
   double: { outcome: Outcome; changes: boolean };
 }
@@ -118,18 +132,30 @@ export interface MarketCosts {
   position_changes: number;
   break_even_one_way: number | null;
 }
+type Links = { spec: string | null; code: string | null; review: string | null };
+/** The file of a paper without an outcome. */
+export interface UnfinishedPaper extends Header, UnfinishedRow {
+  links: Links;
+}
+/** The returns before costs, and what was paid in each block of months, one block after the other. */
+export interface Series {
+  first_month: number;
+  gross: number[];
+  cost_blocks: { months: number; cost: number }[] | null;
+}
 export interface Card extends Header {
+  state: typeof FINISHED;
   id: string;
   title: string;
   authors: string[];
   year: number;
   journal: string;
   kind: Kind;
-  category: string;
+  category: string | null;
   signal: string;
   rules: { id: string; text: string; source: string; basis: "stated" | "translation" }[];
   ambiguities: { question: string; choice: string }[];
-  links: { spec: string | null; code: string | null; review: string | null };
+  links: Links;
   outcome: Outcome;
   tags: Tag[];
   reason: string;
@@ -138,15 +164,17 @@ export interface Card extends Header {
   evidence_note: string | null;
   replication: Replication;
   replication_note: string | null;
+  /** Our number divided by the paper's, for the paper's own years. */
+  paper_ratio: { mean: number | null; t_stat: number | null } | null;
   windows: ByWindow<CardWindow>;
   retained: { share: number; low: number | null; high: number | null; level: number } | null;
   sharpe_post: number | null;
-  series: { first_month: number; gross: number[]; net: number[] | null } | null;
+  series: Series | null;
   series_note: string | null;
   costs: StockCosts | MarketCosts | null;
   checks: {
     lookahead: { name: CheckName; result: (typeof CHECK_RESULTS)[number] }[];
-    thin_months: (typeof THIN_BANDS)[number] | null;
+    thin_months: number | null;
     stocks_long: (typeof STOCK_BANDS)[number] | null;
     stocks_short: (typeof STOCK_BANDS)[number] | null;
   };
@@ -155,11 +183,10 @@ export interface Card extends Header {
 /* ---- the parser ---- */
 
 export class DataError extends Error {
-  constructor(
-    readonly field: string,
-    problem: string,
-  ) {
+  readonly field: string;
+  constructor(field: string, problem: string) {
     super(`field ${field}: ${problem}`);
+    this.field = field;
     this.name = "DataError";
   }
 }
@@ -258,7 +285,10 @@ const HEADER: { [K in keyof Header]: Check<Header[K]> } = {
   protocol_version: text,
   data_through: MONTH,
 };
+const DAY = pattern(/^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/, "a day written yyyy-mm-dd");
 const IDENTITY = { id: ID, title: text, authors: list(text, 1), year: YEAR, kind: word(KINDS) };
+const UNFINISHED = { ...IDENTITY, title: orNull(text), journal: text, state: word(STATES) };
+const LINKS = object<Links>({ spec: orNull(REPO_PATH), code: orNull(REPO_PATH), review: orNull(REPO_PATH) });
 const byWindow = <T>(check: Check<T>) => ({ own: check, gap: check, post: check });
 
 const interval: Check<Interval> = (value, field) => {
@@ -266,7 +296,19 @@ const interval: Check<Interval> = (value, field) => {
   need(v.low <= v.mean && v.mean <= v.high, field, "must have low <= mean <= high");
   return v;
 };
-const pooledRow = object<ByWindow<Interval> & { papers: number }>({ papers: whole(0, 10000), ...byWindow(interval) });
+const pooledRow = object<ByWindow<Interval | null>>(byWindow(orNull(interval)));
+const pooled: Check<Pooled> = (value, field) => {
+  const p = object<Pooled>({
+    level: SHARE,
+    papers: object<ByWindow<number>>(byWindow(whole(0, 10000))),
+    gross: pooledRow,
+    net: pooledRow,
+  })(value, field);
+  for (const name of WINDOWS)
+    for (const basis of ["gross", "net"] as const)
+      need((p[basis][name] === null) === (p.papers[name] === 0), `${field}.${basis}.${name}`, "must be null exactly when no paper is in it");
+  return p;
+};
 
 /** Tags that contradict the outcome are refused, so a card can never say two things at once. */
 function checkTags(outcome: Outcome, tags: Tag[], where: string) {
@@ -283,6 +325,7 @@ function checkTags(outcome: Outcome, tags: Tag[], where: string) {
 export function parseScoreboard(value: unknown): Scoreboard {
   const board = object<Scoreboard>({
     ...HEADER,
+    as_of: orNull(DAY),
     totals: object<Scoreboard["totals"]>({
       planned: whole(0, 10000),
       finished: whole(0, 10000),
@@ -293,12 +336,12 @@ export function parseScoreboard(value: unknown): Scoreboard {
         no_profit_after_costs: whole(0, 10000),
         too_early: whole(0, 10000),
       }),
-      pooled: object<Scoreboard["totals"]["pooled"]>({ level: SHARE, gross: pooledRow, net: orNull(pooledRow) }),
+      pooled: orNull(pooled),
     }),
     papers: list(
       object<ScoreboardRow>({
         ...IDENTITY,
-        category: text,
+        category: orNull(text),
         outcome: word(OUTCOMES),
         tags: list(word(TAGS)),
         evidence: word(EVIDENCE),
@@ -307,16 +350,19 @@ export function parseScoreboard(value: unknown): Scoreboard {
         retained: orNull(number(-1000, 1000)),
         sharpe_post: orNull(number(-100, 100)),
       }),
-      1,
     ),
-    not_tested: list(object<NotTested>({ ...IDENTITY, reason: text })),
+    unfinished: list(object<UnfinishedRow>(UNFINISHED)),
   })(value, "");
 
-  const ids = [...board.papers, ...board.not_tested].map((p) => p.id);
+  const ids = [...board.papers, ...board.unfinished].map((p) => p.id);
   ids.forEach((id, i) => need(ids.indexOf(id) === i, "papers", `has the id ${id} twice`));
   board.papers.forEach((p, i) => checkTags(p.outcome, p.tags, `papers[${i}].tags`));
   need(board.totals.finished === board.papers.length, "totals.finished", "must equal the number of papers");
-  need(board.totals.planned >= ids.length, "totals.planned", "is smaller than the number of papers listed");
+  need(board.totals.planned === ids.length, "totals.planned", "must equal the number of papers listed");
+  need(board.provisional || board.unfinished.length === 0, "provisional", "must be true while a paper has no outcome");
+  const inPool = Object.values(board.totals.pooled?.papers ?? {});
+  need((board.totals.pooled === null) === (board.papers.length === 0), "totals.pooled", "must be null exactly when no paper has an outcome");
+  need(inPool.every((n) => n <= board.papers.length), "totals.pooled.papers", "is more than the papers with an outcome");
   for (const outcome of OUTCOMES) {
     const count = board.papers.filter((p) => p.outcome === outcome).length;
     need(board.totals.outcomes[outcome] === count, `totals.outcomes.${outcome}`, `is not the number of such papers (${count})`);
@@ -328,10 +374,12 @@ const stat = object<Stat>({ mean: orNull(RETURN), t_stat: orNull(number(-1000, 1
 const scaled = object<{ outcome: Outcome; changes: boolean }>({ outcome: word(OUTCOMES), changes: yesNo });
 const stockCosts = object<StockCosts>({
   kind: word(["stock"]),
-  shares: object<StockCosts["shares"]>({ closing_quotes: SHARE, estimated: SHARE, similar_stock: SHARE, rule_of_thumb: SHARE }),
-  turnover_per_side: number(0, 10),
-  monthly_cost: number(0, 10),
-  spread_paid: number(0, 1),
+  shares: orNull(
+    object<NonNullable<StockCosts["shares"]>>({ closing_quotes: SHARE, estimated: SHARE, similar_stock: SHARE, rule_of_thumb: SHARE }),
+  ),
+  windows: object<StockCosts["windows"]>(
+    byWindow(orNull(object<WindowCosts>({ turnover_long: number(0, 10), turnover_short: number(0, 10), spread_paid: orNull(SHARE) }))),
+  ),
   half: scaled,
   double: scaled,
 });
@@ -351,19 +399,33 @@ export function addMonths(month: number, n: number): number {
   return Math.floor(count / 12) * 100 + (count % 12) + 1;
 }
 
+/** The return of each month after costs: a month pays the average of its block. */
+export function netReturns(series: Series): number[] | null {
+  if (series.cost_blocks === null) return null;
+  const paid = series.cost_blocks.flatMap((block) => Array<number>(block.months).fill(block.cost / block.months));
+  return series.gross.map((g, i) => g - paid[i]);
+}
+
+/** The file of a paper: a card, or the little there is to say before it has an outcome. */
+export function parsePaper(value: unknown): Card | UnfinishedPaper {
+  const finished = isObject(value) && value.state === FINISHED;
+  return finished ? parseCard(value) : object<UnfinishedPaper>({ ...HEADER, ...UNFINISHED, links: LINKS })(value, "");
+}
+
 export function parseCard(value: unknown): Card {
   const card = object<Card>({
     ...HEADER,
+    state: word([FINISHED]),
     ...IDENTITY,
     journal: text,
-    category: text,
+    category: orNull(text),
     signal: text,
     rules: list(
       object<Card["rules"][number]>({ id: text, text, source: text, basis: word(["stated", "translation"]) }),
       1,
     ),
     ambiguities: list(object<Card["ambiguities"][number]>({ question: text, choice: text })),
-    links: object<Card["links"]>({ spec: orNull(REPO_PATH), code: orNull(REPO_PATH), review: orNull(REPO_PATH) }),
+    links: LINKS,
     outcome: word(OUTCOMES),
     tags: list(word(TAGS)),
     reason: text,
@@ -372,6 +434,9 @@ export function parseCard(value: unknown): Card {
     evidence_note: orNull(text),
     replication: word(REPLICATION),
     replication_note: orNull(text),
+    paper_ratio: orNull(
+      object<NonNullable<Card["paper_ratio"]>>({ mean: orNull(number(-1e6, 1e6)), t_stat: orNull(number(-1e6, 1e6)) }),
+    ),
     windows: object<ByWindow<CardWindow>>(
       byWindow(
         object<CardWindow>({
@@ -393,13 +458,17 @@ export function parseCard(value: unknown): Card {
     ),
     sharpe_post: orNull(number(-100, 100)),
     series: orNull(
-      object<NonNullable<Card["series"]>>({ first_month: MONTH, gross: list(RETURN, 1), net: orNull(list(RETURN, 1)) }),
+      object<Series>({
+        first_month: MONTH,
+        gross: list(RETURN, 1),
+        cost_blocks: orNull(list(object<NonNullable<Series["cost_blocks"]>[number]>({ months: whole(1, 2400), cost: number(0, 1000) }), 1)),
+      }),
     ),
     series_note: orNull(text),
     costs: orNull(costs),
     checks: object<Card["checks"]>({
       lookahead: list(object<Card["checks"]["lookahead"][number]>({ name: word(CHECKS), result: word(CHECK_RESULTS) })),
-      thin_months: orNull(word(THIN_BANDS)),
+      thin_months: orNull(whole(0, 2400)),
       stocks_long: orNull(word(STOCK_BANDS)),
       stocks_short: orNull(word(STOCK_BANDS)),
     }),
@@ -434,8 +503,8 @@ function checkCosts(card: Card) {
   if (kind === "market") return;
   need((costs === null) === card.tags.includes("before_costs"), "costs", "must be given exactly when there is a net series");
   if (costs?.kind !== "stock") return;
-  const sum = Object.values(costs.shares).reduce((a, b) => a + b, 0);
-  need(Math.abs(sum - 1) < 0.006, "costs.shares", "must add up to 1");
+  const sum = Object.values(costs.shares ?? { all: 1 }).reduce((a, b) => a + b, 0);
+  need(Math.abs(sum - 1) < 0.0201, "costs.shares", "must add up to 1"); // four shares, each rounded to two decimals
   for (const size of ["half", "double"] as const)
     need(costs[size].changes === (costs[size].outcome !== outcome), `costs.${size}.changes`, "does not match the outcomes");
 }
@@ -446,8 +515,10 @@ function checkSeries(card: Card) {
   need((series === null) === (card.series_note !== null), "series_note", "must be given exactly when the series is null");
   if (series === null) return;
   const grossOnly = card.tags.includes("before_costs");
-  need((series.net === null) === grossOnly, "series.net", 'must be null exactly when the tag "before_costs" is set');
-  need(series.net === null || series.net.length === series.gross.length, "series.net", "must be as long as series.gross");
+  need((series.cost_blocks === null) === grossOnly, "series.cost_blocks", 'must be null exactly when the tag "before_costs" is set');
+  const covered = series.cost_blocks?.reduce((total, block) => total + block.months, 0) ?? series.gross.length;
+  need(covered === series.gross.length, "series.cost_blocks", "must cover the months of series.gross");
+  const returns = { gross: series.gross, net: netReturns(series) };
   need(
     addMonths(series.first_month, series.gross.length - 1) <= card.data_through,
     "series.gross",
@@ -465,7 +536,7 @@ function checkSeries(card: Card) {
       need(w.last_year === last, `windows.${name}.last_year`, `does not match the series (${last})`);
     }
     for (const basis of ["gross", "net"] as const) {
-      const values = series[basis];
+      const values = returns[basis];
       const given = w[basis]?.mean ?? null;
       if (values === null) continue;
       need((given === null) === w.months < MIN_MONTHS, `windows.${name}.${basis}.mean`, `must be null exactly when there are fewer than ${MIN_MONTHS} months`);
@@ -498,15 +569,25 @@ export function rowOf(card: Card): ScoreboardRow {
   };
 }
 
-/** Scoreboard and cards must be the same set of papers and agree on every shared field. */
-export function checkAgreement(board: Scoreboard, cards: Map<string, Card>) {
-  const listed = new Set(board.papers.map((p) => p.id));
-  for (const id of cards.keys()) need(listed.has(id), "papers", `has no row for papers/${id}.json`);
-  board.papers.forEach((row, i) => {
-    const card = cards.get(row.id);
-    need(card !== undefined, `papers[${i}].id`, `has no file papers/${row.id}.json`);
-    const expected = rowOf(card);
-    for (const key of Object.keys(expected) as (keyof ScoreboardRow)[])
-      need(JSON.stringify(row[key]) === JSON.stringify(expected[key]), `papers[${i}].${key}`, `does not match papers/${row.id}.json`);
-  });
+export const unfinishedRowOf = ({ id, title, authors, year, journal, kind, state }: UnfinishedPaper): UnfinishedRow => ({
+  id, title, authors, year, journal, kind, state,
+});
+
+/** Scoreboard and files must be the same set of papers and agree on every shared field. */
+export function checkAgreement(board: Scoreboard, cards: Map<string, Card>, unfinished: Map<string, UnfinishedPaper> = new Map()) {
+  const agree = <P extends Header, R extends { id: string }>(name: string, rows: R[], files: Map<string, P>, expect: (file: P) => R) => {
+    const listed = new Set(rows.map((row) => row.id));
+    for (const id of files.keys()) need(listed.has(id), name, `has no row for papers/${id}.json`);
+    rows.forEach((row, i) => {
+      const file = files.get(row.id);
+      need(file !== undefined, `${name}[${i}].id`, `has no file papers/${row.id}.json`);
+      const expected = expect(file);
+      for (const key of Object.keys(expected) as (keyof R & string)[])
+        need(JSON.stringify(row[key]) === JSON.stringify(expected[key]), `${name}[${i}].${key}`, `does not match papers/${row.id}.json`);
+      for (const key of ["fake", "provisional", "protocol_version", "data_through"] as const)
+        need(file[key] === board[key], key, `does not match papers/${row.id}.json`);
+    });
+  };
+  agree("papers", board.papers, cards, rowOf);
+  agree("unfinished", board.unfinished, unfinished, unfinishedRowOf);
 }

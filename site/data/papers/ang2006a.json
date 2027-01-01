@@ -1,0 +1,24 @@
+{
+ "authors": [
+  "Ang",
+  "Chen",
+  "Xing"
+ ],
+ "data_through": 202512,
+ "fake": false,
+ "id": "ang2006a",
+ "journal": "RFS",
+ "kind": "stock",
+ "links": {
+  "code": null,
+  "review": null,
+  "spec": null
+ },
+ "protocol_version": "draft",
+ "provisional": true,
+ "schema": "pot.site/1",
+ "state": "listed",
+ "title": null,
+ "uses_wrds": false,
+ "year": 2006
+}

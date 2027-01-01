@@ -50,7 +50,7 @@ function Choice<T extends string>(props: {
   );
 }
 
-export function Scoreboard({ papers }: { papers: ScoreboardRow[] }) {
+export function Scoreboard({ papers, provisional }: { papers: ScoreboardRow[]; provisional: boolean }) {
   const [sort, setSort] = useState<Sort | null>(null);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const rows = sortRows(filterRows(papers, filters), sort);
@@ -110,7 +110,7 @@ export function Scoreboard({ papers }: { papers: ScoreboardRow[] }) {
                   <span className="tags">{names(p.authors)}</span>
                 </th>
                 <td>
-                  <OutcomeLabel outcome={p.outcome} tags={p.tags} />
+                  <OutcomeLabel outcome={p.outcome} tags={p.tags} provisional={provisional} />
                 </td>
                 <td>
                   <WindowGlyph mean={p.mean} />

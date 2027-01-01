@@ -1,0 +1,23 @@
+{
+ "authors": [
+  "Heston",
+  "Sadka"
+ ],
+ "data_through": 202512,
+ "fake": false,
+ "id": "heston2008",
+ "journal": "JFE",
+ "kind": "stock",
+ "links": {
+  "code": null,
+  "review": null,
+  "spec": null
+ },
+ "protocol_version": "draft",
+ "provisional": true,
+ "schema": "pot.site/1",
+ "state": "listed",
+ "title": null,
+ "uses_wrds": false,
+ "year": 2008
+}

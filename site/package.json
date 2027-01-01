@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "data": "node tools/make-demo-data.mjs",
+    "demo-data": "node tools/make-demo-data.mjs",
     "dev": "next dev",
     "build": "next build && node tools/trim.mjs",
     "preview": "node tools/preview.mjs",

@@ -2,34 +2,39 @@ import type { Metadata } from "next";
 import { CumulativeChart } from "@/components/CumulativeChart";
 import { OutcomeLabel } from "@/components/Outcome";
 import { PageLink } from "@/components/PageLink";
-import { WINDOWS, type Card, type Stat } from "@/lib/contract";
-import { fixed, names, percent, years } from "@/lib/format";
+import { FINISHED, WINDOWS, type Card, type Stat, type UnfinishedPaper } from "@/lib/contract";
+import { fixed, names, paperName, percent, years } from "@/lib/format";
 import { siteData } from "@/lib/load";
 import {
   CHECK_LABEL, COSTS_EXCLUDED, EVIDENCE_LABEL, EVIDENCE_MEANING, KIND_LABEL, OUTCOME_LABEL, REPLICATION_LABEL,
-  REPLICATION_MEANING, REPOSITORY, TAG_LABEL, TAG_MEANING, WINDOW_LABEL,
+  REPLICATION_MEANING, REPOSITORY, STATE_LABEL, STATE_MEANING, TAG_LABEL, TAG_MEANING, WINDOW_LABEL,
 } from "@/lib/words";
 
 type Props = { params: Promise<{ id: string }> };
 
 export const dynamicParams = false;
-export const generateStaticParams = () => [...siteData().cards.keys()].map((id) => ({ id }));
+export const generateStaticParams = () => {
+  const { cards, unfinished } = siteData();
+  return [...cards.keys(), ...unfinished.keys()].map((id) => ({ id }));
+};
 
-async function cardOf({ params }: Props): Promise<Card> {
+async function paperOf({ params }: Props): Promise<Card | UnfinishedPaper> {
   const { id } = await params;
-  const card = siteData().cards.get(id);
-  if (!card) throw new Error(`no card ${id}`);
-  return card;
+  const { cards, unfinished } = siteData();
+  const paper = cards.get(id) ?? unfinished.get(id);
+  if (!paper) throw new Error(`no paper ${id}`);
+  return paper;
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  return { title: (await cardOf(props)).title };
+  const paper = await paperOf(props);
+  return { title: paper.title ?? paperName(paper) };
 }
 
 function Retained({ card }: { card: Card }) {
   const { retained } = card;
   if (!retained)
-    return <p>The share of the original return that was kept is not shown, because the original return did not pass its own test.</p>;
+    return <p>The share of the original return that was kept is not shown, because the original return did not pass its own test, or too few months have passed since.</p>;
   return (
     <p>
       Share of the original return kept after publication: <strong>{percent(retained.share, 0)}</strong>
@@ -126,16 +131,33 @@ function Costs({ card }: { card: Card }) {
         those spreads came from, as shares of all trading:
       </p>
       <dl className="facts">
-        <div><dt>From closing quotes</dt><dd>{percent(shares.closing_quotes, 0)}</dd></div>
-        <div><dt>Estimated from prices and volume</dt><dd>{percent(shares.estimated, 0)}</dd></div>
-        <div><dt>Borrowed from a similar stock</dt><dd>{percent(shares.similar_stock, 0)}</dd></div>
-        <div><dt>Rule of thumb</dt><dd>{percent(shares.rule_of_thumb, 0)}</dd></div>
+        <div><dt>From closing quotes</dt><dd>{percent(shares?.closing_quotes ?? null, 0)}</dd></div>
+        <div><dt>Estimated from prices and volume</dt><dd>{percent(shares?.estimated ?? null, 0)}</dd></div>
+        <div><dt>Borrowed from a similar stock</dt><dd>{percent(shares?.similar_stock ?? null, 0)}</dd></div>
+        <div><dt>Rule of thumb</dt><dd>{percent(shares?.rule_of_thumb ?? null, 0)}</dd></div>
       </dl>
-      <dl className="facts">
-        <div><dt>Share of each side replaced in an average month</dt><dd>{percent(costs.turnover_per_side, 0)}</dd></div>
-        <div><dt>Average spread paid</dt><dd>{percent(costs.spread_paid)}</dd></div>
-        <div><dt>Average cost a month</dt><dd>{percent(costs.monthly_cost)}</dd></div>
-      </dl>
+      <div className="scroll" role="region" aria-label="Trading in the three windows" tabIndex={0}>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Years</th>
+              <th scope="col" className="num">Bought side replaced, a month</th>
+              <th scope="col" className="num">Sold side replaced, a month</th>
+              <th scope="col" className="num">Average spread paid</th>
+            </tr>
+          </thead>
+          <tbody>
+            {WINDOWS.map((name) => (
+              <tr key={name}>
+                <th scope="row">{WINDOW_LABEL[name]}</th>
+                <td className="num">{percent(costs.windows[name]?.turnover_long ?? null, 0)}</td>
+                <td className="num">{percent(costs.windows[name]?.turnover_short ?? null, 0)}</td>
+                <td className="num">{percent(costs.windows[name]?.spread_paid ?? null)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <h3>If costs were different</h3>
       <dl className="facts">
         <div><dt>At half the cost</dt><dd>{scaled(costs.half)}</dd></div>
@@ -167,18 +189,24 @@ function Checks({ card }: { card: Card }) {
       ) : (
         <p>No look-ahead checks, because none of our own code computed this strategy.</p>
       )}
-      {(checks.stocks_long || checks.stocks_short || checks.thin_months) && (
+      {checks.lookahead.length > 0 && (
+        <p className="small">
+          A paper&apos;s code must also pass the checks on made-up data before it is frozen. A check is listed here only where a
+          record of its result is kept.
+        </p>
+      )}
+      {(checks.stocks_long || checks.stocks_short || checks.thin_months !== null) && (
         <dl className="facts">
           {checks.stocks_long && <div><dt>Stocks bought, on average</dt><dd>{checks.stocks_long}</dd></div>}
           {checks.stocks_short && <div><dt>Stocks sold short, on average</dt><dd>{checks.stocks_short}</dd></div>}
-          {checks.thin_months && <div><dt>Early months left out because they held too few stocks</dt><dd>{checks.thin_months}</dd></div>}
+          {checks.thin_months !== null && <div><dt>Early months left out because too few stocks were held or a few weighed too much</dt><dd>{checks.thin_months}</dd></div>}
         </dl>
       )}
     </section>
   );
 }
 
-function Sources({ card }: { card: Card }) {
+function Sources({ card }: { card: Pick<Card, "links" | "fake"> }) {
   const items = [
     ["Rules file", card.links.spec],
     ["Code", card.links.code],
@@ -205,8 +233,31 @@ function Sources({ card }: { card: Card }) {
   );
 }
 
+/** A paper without an outcome: how far it has come, and no result. */
+function Unfinished({ paper }: { paper: UnfinishedPaper }) {
+  return (
+    <article className="wrap">
+      <header className="card-head">
+        <div>
+          <p className="small"><PageLink href="/#scoreboard">All papers</PageLink></p>
+          <h1 style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.8vw, 2.6rem)" }}>{paper.title ?? `${names(paper.authors)} (${paper.year})`}</h1>
+          <p>{names(paper.authors)}, {paper.year}. {paper.journal}.</p>
+          <p className="small">{KIND_LABEL[paper.kind]}</p>
+        </div>
+        <div className="ruling">
+          <p><strong>{STATE_LABEL[paper.state]}</strong></p>
+          <p>{STATE_MEANING[paper.state]}</p>
+        </div>
+      </header>
+      <Sources card={paper} />
+    </article>
+  );
+}
+
 export default async function PaperPage(props: Props) {
-  const card = await cardOf(props);
+  const card = await paperOf(props);
+  if (card.state !== FINISHED) return <Unfinished paper={card} />;
+  const ratio = card.paper_ratio;
   return (
     <article className="wrap">
       <header className="card-head">
@@ -214,10 +265,10 @@ export default async function PaperPage(props: Props) {
           <p className="small"><PageLink href="/#scoreboard">All papers</PageLink></p>
           <h1 style={{ fontSize: "clamp(1.75rem, 1.3rem + 1.8vw, 2.6rem)" }}>{card.title}</h1>
           <p>{names(card.authors)}, {card.year}. {card.journal}.</p>
-          <p className="small">{KIND_LABEL[card.kind]}, {card.category}</p>
+          <p className="small">{KIND_LABEL[card.kind]}{card.category && `, ${card.category}`}</p>
         </div>
         <div className="ruling">
-          <OutcomeLabel outcome={card.outcome} tags={card.tags} />
+          <OutcomeLabel outcome={card.outcome} tags={card.tags} provisional={card.provisional} />
           <p>{card.reason}</p>
           {card.negative_since_publication && <p>The return since publication is negative.</p>}
           {card.tags.length > 0 && (
@@ -235,7 +286,7 @@ export default async function PaperPage(props: Props) {
           <WindowTable card={card} />
           <section className="sheet">
             <h2>The rules</h2>
-            <p>{card.signal}</p>
+            <p>What the stocks or the market are judged by, as named in the rules file: {card.signal}</p>
             <ol className="rules">
               {card.rules.map((rule) => (
                 <li key={rule.id}>
@@ -268,6 +319,12 @@ export default async function PaperPage(props: Props) {
             <p>{EVIDENCE_MEANING[card.evidence]} {card.evidence_note}</p>
             <h3>Replication: {REPLICATION_LABEL[card.replication].toLowerCase()}</h3>
             <p>{REPLICATION_MEANING[card.replication]} {card.replication_note}</p>
+            {ratio && (
+              <p>
+                Our number divided by the paper&apos;s: {fixed(ratio.mean)} for the average return and {fixed(ratio.t_stat)} for
+                the t-statistic.
+              </p>
+            )}
           </section>
           <Costs card={card} />
           <Checks card={card} />

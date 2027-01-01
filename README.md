@@ -34,6 +34,7 @@ Requires Python 3.12 or later.
     .venv/Scripts/python.exe -m pot freeze-protocol --check
     .venv/Scripts/python.exe -m pot verify-protocol
     .venv/Scripts/python.exe -m pot verify-released
+    .venv/Scripts/python.exe -m pot site-data
     .venv/Scripts/python.exe -m pot scan .
 
 `run-synth` runs a toy momentum strategy on a synthetic stock market with a planted effect and prints its average monthly return and t-statistic. `judge-synth` runs the same strategy through the full verdict rules on a 50-year synthetic market: `--world lasting` (the effect never stops) should print "Still works", `--world fading` (it stops when the paper's sample ends) "Faded", and `--world none` "Never worked". `battery` checks that a case does not use information from the future and exits non-zero if any check fails.
@@ -46,7 +47,7 @@ Cases that declare company accounts (`cases/toy_asset_growth`, `cases/toy_earnin
 
 `freeze-protocol --check` lists what still blocks the freeze of the project's own rules, and exits non-zero while anything does. `freeze-protocol --version v1.0` writes the frozen file once nothing blocks it, and `verify-protocol` checks that the frozen rules have not changed since.
 
-`verify-released` re-checks the signature and the statistics of every report in `results/released/`. `scan` looks for licensed-looking content in a folder and prints rule names and counts; a file is identified by a short hash, because its name could hold data too. On macOS or Linux use `.venv/bin/python`.
+`verify-released` re-checks the signature and the statistics of every report in `results/released/`. `site-data` writes the files the website reads, `site/data/`, from those reports, the case folders and the two paper lists, and from nothing else; it refuses if a report fails its checks or a case changed after it was frozen. Run it again after any of them changes. `--as-of 2027-01-31` sets the date the site shows. `scan` looks for licensed-looking content in a folder and prints rule names and counts; a file is identified by a short hash, because its name could hold data too. On macOS or Linux use `.venv/bin/python`.
 
 ## What is where
 

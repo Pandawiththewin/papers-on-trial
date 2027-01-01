@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { PageLink } from "@/components/PageLink";
-import { monthName } from "@/lib/format";
+import { dayName, monthName } from "@/lib/format";
 import { siteData } from "@/lib/load";
 import { demoNotice, wrdsLine } from "@/lib/notices";
 import { REPOSITORY } from "@/lib/words";
 import "./globals.css";
 
-const { board, cards } = siteData();
-const files = [board, ...cards.values()];
+const { board, cards, unfinished } = siteData();
+const files = [board, ...cards.values(), ...unfinished.values()];
 const notice = demoNotice(files);
 const wrds = wrdsLine(files);
 
@@ -60,6 +60,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </ul>
             <p className="small">
               Rules version: {board.protocol_version}. Data through {monthName(board.data_through)}.
+              {board.as_of && ` Results as of ${dayName(board.as_of)}.`}
             </p>
             {wrds && <p className="small wrds">{wrds}</p>}
           </div>

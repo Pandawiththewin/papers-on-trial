@@ -1,5 +1,5 @@
-import type { Card, Scoreboard } from "../lib/contract.ts";
-import { rowOf } from "../lib/contract.ts";
+import type { Card, Scoreboard, UnfinishedPaper } from "../lib/contract.ts";
+import { rowOf, unfinishedRowOf } from "../lib/contract.ts";
 
 const HEADER = {
   schema: "pot.site/1" as const,
@@ -9,6 +9,8 @@ const HEADER = {
   protocol_version: "draft",
   data_through: 200512,
 };
+
+const trading = () => ({ turnover_long: 0.3, turnover_short: 0.28, spread_paid: 0.0017 });
 
 /** Six years of a stock strategy: two own years, two in the gap, two after publication. */
 export function goodCard(): Card {
@@ -23,6 +25,7 @@ export function goodCard(): Card {
   });
   return {
     ...HEADER,
+    state: "finished",
     id: "demo_001",
     title: "Demo strategy 1",
     authors: ["A. Example", "B. Sample"],
@@ -42,41 +45,54 @@ export function goodCard(): Card {
     evidence_note: null,
     replication: "matched",
     replication_note: null,
+    paper_ratio: { mean: 1.1, t_stat: 0.9 },
     windows: { own: window(2000, 0.02), gap: window(2002, 0.01), post: window(2004, 0.005) },
     retained: { share: 0.21, low: null, high: null, level: 0.9 },
     sharpe_post: 0.4,
-    series: { first_month: 200001, gross, net: gross.map((g) => Number((g - 0.001).toFixed(4))) },
+    series: { first_month: 200001, gross, cost_blocks: Array(6).fill({ months: 12, cost: 0.012 }) },
     series_note: null,
     costs: {
       kind: "stock",
       shares: { closing_quotes: 0.5, estimated: 0.4, similar_stock: 0.05, rule_of_thumb: 0.05 },
-      turnover_per_side: 0.3,
-      monthly_cost: 0.001,
-      spread_paid: 0.0017,
+      windows: { own: trading(), gap: trading(), post: null },
       half: { outcome: "faded", changes: false },
       double: { outcome: "no_profit_after_costs", changes: true },
     },
     checks: {
       lookahead: [{ name: "truncation", result: "pass" }],
-      thin_months: "0",
+      thin_months: 0,
       stocks_long: "100-199",
       stocks_short: "50-99",
     },
   };
 }
 
+/** A paper whose rules are not written down yet, so that even its title is missing. */
+export const unfinishedPaper = (): UnfinishedPaper => ({
+  ...HEADER,
+  id: "demo_002",
+  title: null,
+  authors: ["A. Example"],
+  year: 2001,
+  journal: "Journal of Invented Examples",
+  kind: "market",
+  state: "listed",
+  links: { spec: null, code: null, review: null },
+});
+
 export function goodBoard(): Scoreboard {
   const interval = { mean: 0.01, low: 0.005, high: 0.015 };
-  const pooled = { papers: 1, own: interval, gap: interval, post: interval };
+  const pooled = () => ({ own: interval, gap: null, post: interval });
   return {
     ...HEADER,
+    as_of: "2027-02-03",
     totals: {
       planned: 2,
       finished: 1,
       outcomes: { still_works: 0, faded: 1, never_worked: 0, no_profit_after_costs: 0, too_early: 0 },
-      pooled: { level: 0.9, gross: pooled, net: null },
+      pooled: { level: 0.9, papers: { own: 1, gap: 0, post: 1 }, gross: pooled(), net: pooled() },
     },
     papers: [rowOf(goodCard())],
-    not_tested: [{ id: "demo_002", title: "Demo strategy 2", authors: ["A. Example"], year: 2001, kind: "market", reason: "No data." }],
+    unfinished: [unfinishedRowOf(unfinishedPaper())],
   };
 }

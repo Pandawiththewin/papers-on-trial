@@ -1,5 +1,5 @@
 /** The fixed words of the design document, in one place. */
-import type { CheckName, Evidence, Kind, Outcome, Replication, Tag, WindowName } from "./contract.ts";
+import type { CheckName, Evidence, Kind, Outcome, Replication, State, Tag, WindowName } from "./contract.ts";
 
 export const REPOSITORY = "https://github.com/Pandawiththewin/papers-on-trial";
 
@@ -45,14 +45,35 @@ export const EVIDENCE_MEANING: Record<Evidence, string> = {
   evaluated_only:
     "The portfolio returns were computed and published by Open Source Asset Pricing, a public academic project. We only evaluated them, before costs.",
 };
+export const STATE_LABEL: Record<State, string> = {
+  listed: "Listed",
+  rules_written: "Rules written",
+  coded: "Coded",
+  waiting_for_data: "Waiting for data",
+  frozen: "Frozen",
+  needs_outside_series: "Waiting for an outside comparison",
+};
+export const STATE_MEANING: Record<State, string> = {
+  listed: "The paper is on the list. Its rules have not been written down yet.",
+  rules_written: "The paper's rules are written down. There is no code yet.",
+  coded: "The rules are turned into code. The checks are not finished.",
+  waiting_for_data: "The rules and the code are finished and frozen. They have not been run on real data yet.",
+  frozen: "The rules and the code are frozen and have been tried on real data. The one final run is not released yet.",
+  needs_outside_series:
+    "The final run is done, but our rebuild alone may not decide this paper: it missed the bar in the paper's own years, or too many early months had to be left out. The rules then ask for a public return series of the same signal, and that comparison has not been made.",
+};
 export const REPLICATION_LABEL: Record<Replication, string> = {
   matched: "Matched",
   approximately_matched: "Approximately matched",
+  not_matched: "Not matched",
+  not_comparable: "Cannot be compared",
   fallback: "Judged on the fallback",
 };
 export const REPLICATION_MEANING: Record<Replication, string> = {
-  matched: "Our rebuild passed the comparison with outside numbers for the paper's own years.",
-  approximately_matched: "Our rebuild came close to the outside numbers for the paper's own years, inside the wider of two bands.",
+  matched: "Our rebuild passed the comparison with the number in the paper, for the paper's own years.",
+  approximately_matched: "Our rebuild came close to the number in the paper, for the paper's own years, inside the wider of two bands.",
+  not_matched: "Our rebuild differs from the number in the paper, for the paper's own years.",
+  not_comparable: "The paper gives no number that our rebuild can be divided by.",
   fallback: "Our own rebuild was not used. The paper is judged on returns or signals published by others.",
 };
 export const KIND_LABEL: Record<Kind, string> = { stock: "Stock picking", market: "Whole market" };
