@@ -3,9 +3,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from pot.trial.spec import SpecError, load_spec
+from pot.fundamentals.contract import ANNUAL_COLUMNS, HISTORY_COLUMNS, QUARTERLY_COLUMNS
+from pot.trial.check_case import load_case_spec
+from pot.trial.spec import NOT_ITEMS, SpecError, load_spec
 
 TOY = Path("cases/toy_momentum/spec.yaml")
+NAMES_OF_COLUMNS = (
+    "gvkey datadate fyear fyearq fqtr rdq cusip cik tic conm fyr consol popsrc datafmt indfmt curcd curcdq permno permco sic naics"
+)
 
 
 def write_variant(tmp_path, change) -> Path:
@@ -102,6 +107,10 @@ def test_either_part_may_be_absent(tmp_path):
         ({"quarterly": {"items": ["ib q"]}}, "lower-case"),
         ({"quarterly": {"items": ["ibq\n"]}}, "lower-case"),
         ({"quarterly": {"items": [True]}}, "lower-case"),
+        ({"quarterly": {"items": ["ib_q"]}}, "lower-case"),
+        ({"quarterly": {"items": ["1ibq"]}}, "lower-case"),
+        ({"quarterly": {"items": ["ib\u00e9"]}}, "lower-case"),
+        ({"quarterly": {"items": [""]}}, "lower-case"),
         ({"quarterly": {"items": ["ibq", "ibq"]}}, "twice.*ibq"),
         ({"annual": {"timing": "june", "items": ["at"]}, "quarterly": {"items": ["at"]}}, "twice.*at"),
         ({"annual": {"timing": "june", "items": ["fyear"]}}, "not an accounting value.*fyear"),
@@ -111,6 +120,47 @@ def test_either_part_may_be_absent(tmp_path):
 def test_bad_accounts_are_refused(tmp_path, accounts, message):
     with pytest.raises(SpecError, match=message):
         with_accounts(tmp_path, accounts)
+
+
+@pytest.mark.parametrize("part", ["annual", "quarterly"])
+@pytest.mark.parametrize("name", NAMES_OF_COLUMNS.split())
+def test_a_column_that_names_or_describes_a_company_is_no_item(tmp_path, part, name):
+    section = {"items": [name], **({"timing": "june"} if part == "annual" else {})}
+    with pytest.raises(SpecError, match=f"not an accounting value.*accounts.{part}.*{name}"):
+        with_accounts(tmp_path, {part: section})
+
+
+def test_every_column_of_the_accounting_tables_that_is_no_value_is_listed():
+    assert set(ANNUAL_COLUMNS) | set(QUARTERLY_COLUMNS) | set(HISTORY_COLUMNS) | set(NAMES_OF_COLUMNS.split()) <= NOT_ITEMS
+
+
+def test_an_item_may_hold_digits(tmp_path):
+    assert with_accounts(tmp_path, {"annual": {"timing": "june", "items": ["dd1", "revt"]}}).accounts.annual == ("dd1", "revt")
+
+
+# Names the loader does not know
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda raw: raw.update(acounts=BOTH), r"unknown settings in spec: \['acounts'\].*allowed.*'accounts'"),
+        (lambda raw: raw.update(sign=1), r"unknown settings in spec: \['sign'\].*allowed"),
+        (lambda raw: raw["sample"].update(start=1965), r"unknown settings in sample: \['start'\].*allowed.*'start_year', 'end_year'"),
+        (lambda raw: raw["signal"].update(lag=1), r"unknown settings in signal: \['lag'\].*allowed.*'name', 'sign'"),
+        (lambda raw: raw.update({1: "x"}), r"unknown settings in spec: \['1'\]"),
+        (lambda raw: raw.update(sample="1965 to 1975"), "missing 'start_year' in sample"),
+        (lambda raw: raw.update(signal="returns"), "missing 'name' in signal"),
+    ],
+)
+def test_unknown_names_are_refused_everywhere(tmp_path, change, message):
+    with pytest.raises(SpecError, match=message):
+        load_spec(write_variant(tmp_path, change))
+
+
+@pytest.mark.parametrize("case", sorted(path.parent.as_posix() for path in Path("cases").glob("*/spec.yaml")))
+def test_every_spec_in_the_repository_loads(case):
+    assert load_case_spec(case).paper_id == Path(case).name
 
 
 # The universe and how portfolios are formed
@@ -177,7 +227,7 @@ def test_thresholds_are_loaded(tmp_path):
         (None, "universe must be one of"),
         ({"exchanges": ["N"]}, "missing 'base'"),
         ({"base": "all_stocks"}, "universe base"),
-        ({"base": "ff_common", "max_price": 5}, "unknown keys in universe.*max_price"),
+        ({"base": "ff_common", "max_price": 5}, "unknown settings in universe.*max_price"),
         ({"base": "ff_common", "exchanges": []}, "exchanges"),
         ({"base": "ff_common", "exchanges": "N"}, "exchanges"),
         ({"base": "ff_common", "exchanges": ["N", "X"]}, "exchanges"),
@@ -201,7 +251,7 @@ def test_bad_universes_are_refused(tmp_path, universe, message):
 @pytest.mark.parametrize(
     ("portfolio", "message"),
     [
-        ({**QUANTILES, "holding": 12}, "unknown keys in portfolio.*holding"),
+        ({**QUANTILES, "holding": 12}, "unknown settings in portfolio.*holding"),
         ({**QUANTILES, "formation_months": "june"}, "formation_months"),
         ({**QUANTILES, "formation_months": 6}, "formation_months"),
         ({**QUANTILES, "formation_months": []}, "formation_months"),
@@ -218,10 +268,10 @@ def test_bad_universes_are_refused(tmp_path, universe, message):
         ({**QUANTILES, "rebalance": "monthly", "holding_months": 6}, "rebalance"),
         ({**QUANTILES, "rebalance": "monthly", "formation_months": [6]}, "rebalance"),
         ({**QUANTILES, "sort": "deciles"}, "sort must be one of"),
-        ({**QUANTILES, "long": {"at_least": 8}}, "unknown keys in portfolio.*long"),
+        ({**QUANTILES, "long": {"at_least": 8}}, "unknown settings in portfolio.*long"),
         ({"weighting": "equal", "breakpoints": "all"}, "missing 'n_quantiles'"),
-        ({**SCORES, "n_quantiles": 5}, "unknown keys in portfolio.*n_quantiles"),
-        ({**SCORES, "breakpoints": "all"}, "unknown keys in portfolio.*breakpoints"),
+        ({**SCORES, "n_quantiles": 5}, "unknown settings in portfolio.*n_quantiles"),
+        ({**SCORES, "breakpoints": "all"}, "unknown settings in portfolio.*breakpoints"),
         ({key: value for key, value in SCORES.items() if key != "short"}, "missing 'short'"),
         ({**SCORES, "long": 8}, "portfolio.long"),
         ({**SCORES, "long": {}}, "portfolio.long"),

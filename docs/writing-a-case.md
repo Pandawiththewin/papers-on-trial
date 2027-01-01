@@ -45,9 +45,9 @@ The file is YAML, a plain text format of names and values. A dot in the tables m
 | `accounts` | one or both parts below | no accounting data | the numbers from company accounts that the signal uses |
 | `accounts.annual` | the two lines below | none | numbers from yearly accounts |
 | `accounts.annual.timing` | `june` or `fixed_lag` | refused | when a yearly number may be used first. `june`: a fiscal year that ended in calendar year y-1 is used from June of year y through May of y+1. `fixed_lag`: from six months after the fiscal year end, until a newer year takes its place, and never more than 17 months after it |
-| `accounts.annual.items` | a list of names in lower case | refused | the database names of the items, such as `at` for total assets |
+| `accounts.annual.items` | a list of names | refused | the database names of the items, such as `at` for total assets. Lower-case letters and digits, beginning with a letter |
 | `accounts.quarterly` | the line below | none | numbers from quarterly accounts. Each is used from the month it was announced in, or from three months after the quarter's end if the date is not known, and never more than eight months after that end |
-| `accounts.quarterly.items` | a list of names in lower case | refused | the database names of the items, such as `ibq` for income |
+| `accounts.quarterly.items` | a list of names | refused | the database names of the items, such as `ibq` for income, written in the same way |
 | `portfolio` | the lines below | refused | how the portfolios are made |
 | `portfolio.sort` | `quantiles` or `thresholds` | `quantiles` | `quantiles`: split the stocks into groups of equal number. `thresholds`: buy and sell by fixed limits |
 | `portfolio.n_quantiles` | a whole number from 2 | refused with `quantiles`; not allowed with `thresholds` | how many groups. The two outermost are traded |
@@ -75,7 +75,9 @@ The file is YAML, a plain text format of names and values. A dot in the tables m
 | `ambiguities[].reason` | text | refused | why |
 | `ambiguities[].source` | text that names a page | refused | where in the paper the question comes up |
 
-An entry of `rules` or `ambiguities` may have no other fields. Be careful with the spelling at the top level, and under `sample` and `signal`, of a stock case: an unknown name there is not refused but ignored.
+Any other name is refused, at the top level and inside every part, and the message lists the names that are allowed.
+
+A column that says which company, date or industry a row belongs to, such as `gvkey`, `fyear` or `sic`, is not an accounting item, so the loader refuses it there. `NOT_ITEMS` in `pot/trial/spec.py` is the full list.
 
 ## `spec.yaml` for a market case
 

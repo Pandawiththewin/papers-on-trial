@@ -8,13 +8,24 @@ from pathlib import Path
 import yaml
 
 from pot.data.universe import BASES, EXCHANGES
-from pot.fundamentals.contract import ANNUAL_COLUMNS, QUARTERLY_COLUMNS
+from pot.fundamentals.contract import ANNUAL_COLUMNS, HISTORY_COLUMNS, QUARTERLY_COLUMNS
 from pot.portfolio.longshort import EVERY_MONTH
 
 MAX_HOLDING_MONTHS = 60
 CUTS = ("at_least", "at_most")
+SPEC_FIELDS = (
+    "paper_id", "title", "kind", "sample", "publication_year", "signal", "universe", "accounts", "portfolio", "rules", "ambiguities",
+)  # fmt: skip
 RULE_FIELDS = ("id", "text", "source", "basis")
 AMBIGUITY_FIELDS = ("id", "text", "options", "choice", "reason", "source")
+# Columns of the accounting tables that say which company, which period or which kind of record a row is about, or
+# describe the company. They are not amounts, so no case may ask for one as an item.
+NOT_ITEMS = frozenset({*ANNUAL_COLUMNS, *QUARTERLY_COLUMNS, *HISTORY_COLUMNS}) | {
+    "cik", "cusip8", "iid", "permco", "permno", "tic", "conm", "conml",  # names and numbers of companies and stocks
+    "sic", "sich", "naics", "naicsh", "gsector", "ggroup", "gind", "gsubind",  # industries
+    "fyr", "fyrc", "datacqtr", "datafqtr", "yyyymm", "ipodate", "dldte",  # periods and dates
+    "currency", "exchg", "costat", "fic", "loc", "state", "dlrsn",  # where and how the company is listed
+}  # fmt: skip
 BASIS_WORDS = ("stated", "translation")
 NO_PAPER = "synthetic example"  # how the source of a made-up rule starts
 PAGE = re.compile(r"\bpp?\.\s*(?:[A-Z]{1,3}[-.]?)?[0-9]")  # p. 12, pp. 12-13, and p. A-3 in an appendix
@@ -75,14 +86,14 @@ def one_of(value, allowed: tuple, name: str):
 def _only(mapping: dict, allowed: tuple, where: str) -> None:
     unknown = sorted(str(key) for key in set(mapping) - set(allowed))
     if unknown:
-        raise SpecError(f"unknown keys in {where}: {unknown}")
+        raise SpecError(f"unknown settings in {where}: {unknown}; allowed are {list(allowed)}")
 
 
-def exactly(mapping, fields: tuple, where: str) -> None:
-    """Refuse an entry that lacks one of these fields or has any other."""
+def exactly(mapping, fields: tuple, where: str, optional: tuple = ()) -> None:
+    """Refuse an entry that lacks one of these fields or has any other, except the optional ones."""
     for field in fields:
         need(mapping, field, where)
-    _only(mapping, fields, where)
+    _only(mapping, (*fields, *optional), where)
 
 
 def filled_text(value, name: str) -> str:
@@ -152,9 +163,9 @@ def _items(part: dict, where: str) -> tuple[str, ...]:
     if not isinstance(items, list) or not items:
         raise SpecError(f"{where} needs a list of at least one item")
     for item in items:
-        if not isinstance(item, str) or not re.fullmatch("[a-z][a-z0-9_]*", item):
-            raise SpecError(f"item names in {where} must be lower-case words")
-        if item in {**ANNUAL_COLUMNS, **QUARTERLY_COLUMNS}:
+        if not isinstance(item, str) or not re.fullmatch("[a-z][a-z0-9]*", item):
+            raise SpecError(f"item names in {where} must be lower-case letters and digits, beginning with a letter")
+        if item in NOT_ITEMS:
             raise SpecError(f"not an accounting value, so {where} cannot use it: {item}")
     return tuple(items)
 
@@ -270,6 +281,9 @@ def load_spec(path) -> CaseSpec:
     sample = need(raw, "sample", "spec")
     signal = need(raw, "signal", "spec")
     portfolio = need(raw, "portfolio", "spec")
+    _only(raw, SPEC_FIELDS, "spec")
+    exactly(sample, ("start_year", "end_year"), "sample")
+    exactly(signal, ("name", "sign"), "signal")
     rules = checked_rules(need(raw, "rules", "spec"))
     sign = one_of(need(signal, "sign", "signal"), (1, -1), "sign")
     spec = CaseSpec(
