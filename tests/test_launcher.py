@@ -89,6 +89,20 @@ class Setup:
     def paper(self, mode="check"):
         return self.start("-Paper", PAPER, "-Mode", mode)
 
+    def batch(self, *lines, extra=()):
+        path = self.world.root / "batch.txt"
+        path.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+        return self.start("-Batch", str(path), *extra)
+
+    def write_case(self, paper, body):
+        """The toy case under another id, with this signal. Approve afterwards only if the engine has changed."""
+        folder = self.repository / "cases" / paper
+        if paper != PAPER:
+            shutil.copytree(self.repository / "cases" / PAPER, folder)
+            spec = (folder / "spec.yaml").read_text(encoding="utf-8").replace(f"paper_id: {PAPER}", f"paper_id: {paper}")
+            (folder / "spec.yaml").write_text(spec, encoding="utf-8", newline="\n")
+        (folder / "signal.py").write_text(f"def compute_signal(data):\n    {body}\n", encoding="utf-8", newline="\n")
+
 
 @pytest.fixture(scope="module")
 def built(world_copy, tmp_path_factory):
@@ -186,18 +200,18 @@ def test_it_stops_when_claude_starts_during_a_run(setup):
 
 
 class Watcher:
-    """Notes when the outbox comes into being. It is made by the first thing written to it."""
+    """Notes when the outbox comes into being, and calls note then. It is made by the first thing written to it."""
 
-    def __init__(self, setup):
+    def __init__(self, setup, note=lambda: None):
         assert not setup.outbox.exists()
-        self.outbox, self.seen, self.over = setup.outbox, None, False
+        self.outbox, self.note, self.noted, self.seen, self.over = setup.outbox, note, None, None, False
         self.thread = threading.Thread(target=self.watch, daemon=True)
         self.thread.start()
 
     def watch(self):
         while self.seen is None and not self.over:
             if self.outbox.exists():
-                self.seen = time.time()
+                self.seen, self.noted = time.time(), self.note()
             time.sleep(0.02)
 
     def first_seen(self):
@@ -353,3 +367,147 @@ def test_the_vault_is_closed_after_an_unexpected_error(approved):
     code, printed = setup.paper()
     assert code == 1
     assert printed.strip() == "Stopped by an unexpected error while checking the engine."
+
+
+def reports(setup):
+    found = [from_bytes(path.read_bytes()) for path in sorted(setup.outbox.glob("*.json"))]
+    return [(report["paper_id"], report["mode"], report["status"]) for report in found]
+
+
+@pytest.fixture(scope="module")
+def batch(built, tmp_path_factory):
+    """Four runs in one session: released, failed, refused and released."""
+    setup = copy_of(built["after"], tmp_path_factory.mktemp("batch"))
+    setup.write_case("a_failing_paper", "raise ValueError")
+    setup.write_case("a_refused_paper", "return data.wide('mthret') - data.wide('mthret').mean()")
+    setup.write_case("another_paper", "return data.wide('shrout')")
+    setup.commit()
+    setup.change_settings(run_whole_minutes=2, seconds_per_minute=5)
+    watcher = Watcher(setup, lambda: len(list(setup.vault.glob("work/*/staged/*.sig"))))
+    code, printed = setup.batch(f"{PAPER} check", "a_failing_paper check", "a_refused_paper sealed", "another_paper sealed")
+    return setup, code, printed, watcher.first_seen(), watcher.noted
+
+
+def test_a_batch_runs_every_line(batch):
+    setup, code, printed, _, _ = batch
+    assert code == 0, printed
+    assert reports(setup) == [
+        (PAPER, "check", "released"), ("a_failing_paper", "check", "error"),
+        ("a_refused_paper", "sealed", "refused"), ("another_paper", "sealed", "released"),
+    ]  # fmt: skip
+    assert "a_failing_paper check: The run stopped with an error." in printed
+    assert "The batch has finished." in printed
+    assert len(setup.world.leaks()) == 0
+
+
+def test_every_run_of_a_batch_is_recorded_like_a_single_one(batch):
+    setup = batch[0]
+    runs = {path.parent.parent.name: path.name for path in setup.vault.glob("gate/ledger/*/runs/*")}
+    assert set(runs) == {PAPER, "a_failing_paper", "a_refused_paper", "another_paper"}
+    ids = [path.stem for path in sorted(setup.outbox.glob("*.json"))]
+    assert sorted(runs.values()) == ids
+    assert [run_id[-3:] for run_id in ids] == ["002", "003", "004", "005"]  # 001 was the approval
+    released = {path.parent.parent.name for path in setup.vault.glob("gate/ledger/*/*/report.json")}
+    assert released == {PAPER, "another_paper"}
+
+
+def test_the_reports_of_a_batch_leave_together_on_a_whole_step(batch):
+    setup, _, _, appeared, ready = batch
+    assert ready == 4  # all reports were signed before the outbox came into being
+    first = setup.vault / "work" / sorted(path.stem for path in setup.outbox.glob("*.json"))[0]
+    started = (first / "temp").stat().st_birthtime
+    for moment in (appeared, setup.vault.stat().st_mtime):
+        assert moment - started > 9.5
+        assert (moment - started + 0.5) % 10 < 2.5
+    days = {path.stat().st_mtime for path in (*setup.outbox.iterdir(), setup.outbox)}
+    assert len(days) == 1
+
+
+BAD_LINES = {
+    "another mode": ["toy_momentum check", "toy_momentum both"],
+    "no mode": ["toy_momentum"],
+    "capitals": ["Toy_momentum check"],
+    "two spaces": ["toy_momentum  check"],
+    "a space at the end": ["toy_momentum check "],
+    "an empty line": ["toy_momentum check", "", "toy_momentum sealed"],
+    "the same line twice": ["toy_momentum check", "toy_momentum check"],
+    "a path": ["..\\toy_momentum check"],
+    "nothing": [],
+    "too many": [f"paper_{number} check" for number in range(51)],
+}
+
+
+@pytest.fixture(scope="module")
+def bad_batches(at_once, built, tmp_path_factory):
+    setups = {name: copy_of(built["after"], tmp_path_factory.mktemp("lines")) for name in BAD_LINES}
+    return at_once(lambda name: (setups[name], *setups[name].batch(*BAD_LINES[name])), setups)
+
+
+@pytest.mark.parametrize("name", BAD_LINES)
+def test_a_batch_file_must_be_exactly_right(bad_batches, name):
+    setup, code, printed = bad_batches[name]
+    assert code == 27
+    assert not any(line.strip() and line.strip() in printed for line in BAD_LINES[name])
+    assert not list(setup.vault.glob("gate/ledger/*"))
+    assert len(list(setup.vault.glob("work/*"))) == 1  # the approval's: the vault was not even opened
+
+
+def test_a_batch_takes_no_paper_mode_or_approval(approved):
+    for extra in (["-Paper", PAPER], ["-Mode", "check"], ["-Approve"]):
+        assert approved.batch(f"{PAPER} check", extra=extra)[0] == 23
+
+
+def test_an_unknown_paper_in_a_batch_stops_it_before_any_run(approved):
+    assert approved.batch(f"{PAPER} check", "no_such_paper check")[0] == 22
+    assert not list(approved.vault.glob("gate/ledger/*"))
+
+
+def when_the_second_run_works(setup, action):
+    """Call action once, while the paper's code of the second run is being started."""
+
+    def watch():
+        while len(list(setup.vault.glob("work/*/signal"))) < 2:
+            time.sleep(0.05)
+        action()
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
+def two_papers(setup):
+    setup.write_case("another_paper", "return data.wide('shrout')")
+    setup.commit()
+    return f"{PAPER} check", "another_paper check"
+
+
+def test_a_batch_stops_when_claude_starts(approved):
+    lines = two_papers(approved)
+    when_the_second_run_works(approved, approved.flag.touch)
+    assert approved.batch(*lines)[0] == 20
+    assert not approved.outbox.exists()
+
+
+def test_a_run_that_leaves_nothing_does_not_hold_back_the_others(approved):
+    lines = two_papers(approved)
+    when_the_second_run_works(approved, (approved.vault / "gate" / "signing_key").unlink)
+    code, printed = approved.batch(*lines)
+    assert code == 13
+    assert reports(approved) == [(PAPER, "check", "released")]
+    assert "another_paper check: Nothing left the vault." in printed
+
+
+def test_code_that_changes_during_a_batch_is_not_run(approved):
+    lines = two_papers(approved)
+
+    def change():
+        (case,) = approved.vault.glob("work/*/source/cases/another_paper/signal.py")
+        case.write_text("def compute_signal(data):\n    return data.wide('mthprc')\n", encoding="utf-8")
+
+    def watch():
+        while not list(approved.vault.glob("work/*/signal")):
+            time.sleep(0.05)
+        change()
+
+    threading.Thread(target=watch, daemon=True).start()
+    assert approved.batch(*lines)[0] == 21
+    assert not approved.outbox.exists()
+    assert len(list(approved.vault.glob("gate/ledger/*/runs/*"))) == 1
