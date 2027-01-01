@@ -204,6 +204,14 @@ def test_membership_is_judged_in_the_formation_month_only():
         assert weights(holdings, month, "long") == pytest.approx({2: 1.0})
 
 
+def test_a_side_in_which_every_stock_is_worth_nothing_is_empty():
+    size = SEASON_ME.copy()
+    size.loc[200106, [3, 5]] = 0.0  # the whole long side of July
+    monthly, holdings = run(SEASON_SIGNAL, SEASON_RET, size, SEASONAL)
+    assert list(monthly["yyyymm"]) == SEASONS[1:6]
+    assert set(holdings["yyyymm"]) == set(SEASONS[1:6])
+
+
 def test_the_smallest_side_counts_the_combined_holdings():
     wide = SortSettings(2, "equal", "all", 1, min_stocks=3, holding_months=3)
     # Combined sides hold 2 and 2, 2 and 3, 5 and 4, 5 and 5, 1 and 2 stocks.
