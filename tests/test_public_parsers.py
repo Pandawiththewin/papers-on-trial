@@ -95,7 +95,7 @@ def test_portfolios_need_the_right_number_of_columns():
 
 
 def test_the_ratios_of_book_to_market_are_not_percent():
-    text = "  Value Weighted Average of BE/ME Calculated for June of t to June of t+1\n,LoBM,HiBM\n199001,0.5,1.5\n199002,-99.99,1.6\n"
+    text = "  Value Weighted Average of BE/ME\n  Calculated for June of t to June of t+1\n,LoBM,HiBM\n199001,0.5,1.5\n199002,-99.99,1.6\n"
     table = french.book_to_market(small(text))["ratio 1"].table
     assert table.loc["1990-01-31", "HiBM"] == 1.5 and np.isnan(table.loc["1990-02-28", "LoBM"])
     with pytest.raises(LayoutError, match="ratios"):
@@ -176,11 +176,16 @@ def test_a_meeting_is_dated_on_its_last_day(heading, last):
 
 
 def test_calls_votes_and_cancelled_meetings_are_left_out_and_sudden_ones_kept_apart():
-    headings = ["January 9 Conference Call - 2017", "March 2 (unscheduled) Meeting - 2017", "March 17-18 (cancelled) Meeting - 2017",
+    headings = ["January 9 Conference Call - 2017", "October 20, 21, 22, and 23 Conference Calls - 2017", "March 2 (unscheduled) Meeting - 2017", "March 17-18 (cancelled) Meeting - 2017",
                 "March 19 (notation vote) - 2017", "October 16 (unscheduled) - 2017", *EIGHT]  # fmt: skip
     assert len(meeting_days(headings)) == 7
     rows = events.meetings({"fomchistorical2017.htm": made.old_fed_page(2017, headings)})["unscheduled"].table
     assert list(rows["date"]) == [day("2017-03-02"), day("2017-10-16")] == list(rows["known_from"])
+
+
+def test_meetings_on_neighbouring_days_are_one():
+    days = meeting_days(["January 15 Meeting - 2017", "January 16 Meeting - 2017", *EIGHT])
+    assert days[0] == day("2017-01-16") and len(days) == 8
 
 
 def test_a_scheduled_meeting_is_known_from_the_first_day_of_its_year():

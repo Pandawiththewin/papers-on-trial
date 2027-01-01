@@ -70,7 +70,7 @@ _ALL = (
            (*((f"fomchistorical{year}.htm", f"{FED}fomchistorical{year}.htm") for year in range(events.FIRST_YEAR, events.LAST_OLD_YEAR + 1)),
             (events.CALENDAR, FED + events.CALENDAR)),
            "public domain", FED + "fomc_historical_year.htm", "web pages; one heading or one row per meeting", events.meetings,
-           "no meetings before 1978; the day a schedule was announced is not given"),
+           "no meetings before 1978; the day a schedule was announced is not given; the pages before 1981 do not say which meetings were called at short notice"),
     Source("bls_releases", "Bureau of Labor Statistics: release days of jobs, consumer prices and producer prices",
            tuple((f"schedule{year}.htm", f"{BLS}{year}/home.htm") for year in range(2000, 2027)),
            "public domain", "https://www.bls.gov/bls/archived_sched.htm", "web pages; one table row per release", events.releases,

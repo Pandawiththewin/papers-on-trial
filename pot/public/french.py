@@ -52,7 +52,7 @@ def _table(title: str, columns: list[str], rows: list[list[str]]) -> Section:
 
 def csv_sections(text: str) -> list[Section]:
     """Every table of a comma-separated file, with its numbers as they stand in the file."""
-    found, title, columns, rows = [], "", None, []
+    found, title, columns, rows, blank = [], "", None, [], True
 
     def close():
         nonlocal columns, rows
@@ -68,11 +68,12 @@ def csv_sections(text: str) -> list[Section]:
             continue
         if rows:
             close()
-            title = ""
+            title, blank = "", True
         if line.lstrip().startswith(","):
             columns = [name.strip() for name in line.strip().rstrip(",").split(",")[1:]]
-        elif line.strip():
-            title, columns = line.strip(), None
+        elif line.strip():  # a title may run over several lines
+            title, columns = line.strip() if blank else f"{title} {line.strip()}", None
+        blank = not line.strip()
     close()
     if not found:
         raise LayoutError("no table was found")

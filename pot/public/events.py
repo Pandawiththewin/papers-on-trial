@@ -86,6 +86,8 @@ def _kind(found: re.Match, what: str | None) -> str | None:
 def _old_page(data: bytes, year: int) -> list[tuple[date, str | None]]:
     rows = []
     for label, text in _texts(data):
+        if re.fullmatch(r".*Conference Calls? - [0-9]{4}", text):
+            continue  # not a meeting; some headings list many days
         found = MEETING.fullmatch(text)
         if found and int(found["year"]) == year:
             kind = _kind(found, found["what"])
@@ -113,6 +115,12 @@ def _calendar_page(data: bytes) -> list[tuple[date, str | None]]:
     if not rows:
         raise LayoutError("calendar: no meeting was found")
     return rows
+
+
+def _joined(days: list[date]) -> list[date]:
+    """Meetings on neighbouring days are one, dated on its last day."""
+    days = sorted(set(days))
+    return [day for day, after in zip(days, [*days[1:], date.max]) if (after - day).days > 1]
 
 
 def known_list(dates: list[date], planned_from: int = 0) -> pd.DataFrame:
@@ -143,7 +151,7 @@ def meetings(files: dict[str, bytes]) -> dict[str, Section]:
     years = {day.year for day, _ in rows}
     if years != set(range(min(years), max(years) + 1)):
         raise LayoutError("a year has no meetings")
-    scheduled = [day for day, kind in rows if kind == "scheduled"]
+    scheduled = _joined([day for day, kind in rows if kind == "scheduled"])
     sudden = sorted({day for day, kind in rows if kind == "unscheduled"})
     short = pd.DataFrame({"date": pd.to_datetime(sudden), "known_from": pd.to_datetime(sudden)})
     return {"scheduled": _section("scheduled meetings", known_list(scheduled)), "unscheduled": _section("meetings at short notice", short)}

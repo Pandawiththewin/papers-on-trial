@@ -19,15 +19,15 @@ import pandas as pd
 import yaml
 
 from pot import site_contract
-from pot.data.months import month_index, month_range
+from pot.data.months import month_index
 from pot.site_contract import WINDOWS, ContractError, check_fields
-from pot.stats.bootstrap import romano_wolf_decline, romano_wolf_still_works
 from pot.stats.params import VerdictParams, load_params
 from pot.stats.pooled import Estimate, pooled_decay
+from pot.stats.together import PaperSeries, panel, stricter_check
 from pot.stats.verdict import (
     FADED, LABELS, NEVER_WORKED, NO_PROFIT_AFTER_COSTS, STILL_WORKS, TOO_EARLY, StrategyStats, Verdict, judge,
 )  # fmt: skip
-from pot.stats.windows import GAP, IN_SAMPLE, POST_PUB, window_labels
+from pot.stats.windows import GAP, IN_SAMPLE, POST_PUB
 from pot.trial.anchor import FAIL, MARGINAL, NOT_COMPARABLE, PASS, compare_with_paper
 from pot.trial.check_case import CODE, FROZEN, NOT_RUN, SPEC, TARGETS, check_case, load_case_spec
 from pot.trial.check_case import PASS as GATE_PASS
@@ -190,46 +190,12 @@ def _stats(one: Released, params: VerdictParams, scale: float = 1.0) -> Strategy
 
 def _panel(released: list[Released], after_costs: bool) -> tuple[np.ndarray, dict[str, np.ndarray]]:
     """Returns by calendar month and paper, and for each window which of them belong to it."""
-    tables = [one.net if after_costs else one.gross for one in released]
-    first = min(int(table["yyyymm"].min()) for table in tables)
-    last = max(int(table["yyyymm"].max()) for table in tables)
-    returns = np.zeros((len(month_range(first, last)), len(released)))
-    masks = {window: np.zeros(returns.shape, dtype=bool) for window in (IN_SAMPLE, GAP, POST_PUB)}
-    for column, (one, table) in enumerate(zip(released, tables)):
-        rows = [month_index(month) - month_index(first) for month in table["yyyymm"]]
-        returns[rows, column] = table["ret_ls"]
-        spec = one.spec
-        labels = window_labels(table["yyyymm"], spec.sample_start_year, spec.sample_end_year, spec.publication_year, last)
-        for window, mask in masks.items():
-            mask[rows, column] = labels == window
-    return returns, masks
-
-
-def _stricter_check(released: list[Released], verdicts: list[Verdict], params: VerdictParams) -> list[dict[str, float]]:
-    """The bootstrap's p-values by paper, for the still-works tests and for the decline tests.
-
-    Each family is the one of the luck adjustment. A paper with too few months for the bootstrap cannot pass it.
-    """
-    returns, masks = _panel(released, after_costs=True)
-    own, post = masks[IN_SAMPLE], masks[POST_PUB]
-
-    def enough(mask):
-        return mask.sum(axis=0) >= params.bootstrap_min_resampled_months
-
-    settings = (params.newey_west_lags, params.bootstrap_draws, params.bootstrap_mean_block_months,
-                params.bootstrap_min_resampled_months, params.bootstrap_seed)  # fmt: skip
-    families = (
-        (np.isfinite([v.p_still_works for v in verdicts]) & enough(post), romano_wolf_still_works, (post,)),
-        (np.isfinite([v.p_decline for v in verdicts]) & enough(own) & enough(post), romano_wolf_decline, (own, post)),
-    )
-    found = []
-    for members, adjust, windows in families:
-        p_values = dict.fromkeys((v.paper_id for v in verdicts), 1.0)
-        if members.any():
-            adjusted = adjust(returns[:, members], *(mask[:, members] for mask in windows), *settings)
-            p_values.update(zip((v.paper_id for v, member in zip(verdicts, members) if member), adjusted))
-        found.append(p_values)
-    return found
+    papers = []
+    for one in released:
+        table, spec = one.net if after_costs else one.gross, one.spec
+        years = (spec.sample_start_year, spec.sample_end_year, spec.publication_year)
+        papers.append(PaperSeries(table["yyyymm"].tolist(), table["ret_ls"].tolist(), *years))
+    return panel(papers)
 
 
 def _verdicts(released: list[Released], params: VerdictParams) -> dict[str, Verdict]:
@@ -237,7 +203,7 @@ def _verdicts(released: list[Released], params: VerdictParams) -> dict[str, Verd
     if not released:
         return {}
     stats = [_stats(one, params) for one in released]
-    still, decline = _stricter_check(released, judge(stats, params), params)
+    still, decline = stricter_check(*_panel(released, after_costs=True), judge(stats, params), params)
     return {verdict.paper_id: verdict for verdict in judge(stats, params, still, decline)}
 
 
