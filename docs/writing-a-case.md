@@ -65,7 +65,7 @@ The file is YAML, a plain text format of names and values. A dot in the tables m
 | `rules` | a list with at least one entry | refused | everything the paper does, one step per entry |
 | `rules[].id` | `R1`, `R2`, and so on, each once | refused | the name of the rule |
 | `rules[].text` | text | refused | the rule, precise enough to code from |
-| `rules[].source` | text that names a page, such as "p. 889" or "pp. 12-13" | refused | where the paper says it. A made-up case writes "synthetic example" instead |
+| `rules[].source` | text that names a page, such as "p. 12" or "pp. 12-13" | refused | where the paper says it. A made-up case writes "synthetic example" instead |
 | `rules[].basis` | `stated` or `translation` | refused | `stated`: in the paper's own words. `translation`: in ours |
 | `ambiguities` | a list, which may be empty | empty | what the paper leaves open |
 | `ambiguities[].id` | `A1`, `A2`, and so on, each once | refused | the name of the open point |

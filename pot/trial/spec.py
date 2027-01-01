@@ -17,7 +17,7 @@ RULE_FIELDS = ("id", "text", "source", "basis")
 AMBIGUITY_FIELDS = ("id", "text", "options", "choice", "reason", "source")
 BASIS_WORDS = ("stated", "translation")
 NO_PAPER = "synthetic example"  # how the source of a made-up rule starts
-PAGE = re.compile(r"\bpp?\.\s*(?:[A-Z]{1,3}[-.]?)?[0-9]")  # p. 889, pp. 12-13, and p. A-3 in an appendix
+PAGE = re.compile(r"\bpp?\.\s*(?:[A-Z]{1,3}[-.]?)?[0-9]")  # p. 12, pp. 12-13, and p. A-3 in an appendix
 
 
 class SpecError(ValueError):
@@ -94,7 +94,7 @@ def filled_text(value, name: str) -> str:
 def page_source(value, name: str) -> str:
     """Where a statement comes from: it names a page, unless it says that it is made up."""
     if not isinstance(value, str) or not (value.startswith(NO_PAPER) or PAGE.search(value)):
-        raise SpecError(f'{name} must name a page, such as "p. 889" or "pp. 12-13"')
+        raise SpecError(f'{name} must name a page, such as "p. 12" or "pp. 12-13"')
     return value
 
 

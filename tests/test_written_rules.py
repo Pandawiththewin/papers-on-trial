@@ -47,7 +47,7 @@ def test_there_may_be_no_open_points(load, empty):
 
 @pytest.mark.parametrize(
     "source",
-    ["p. 889", "pp. 12-13", "Table 3, p. 889", "section 2 (pp. 65 to 66), footnote 4", "p. A-3", "p. IA.7", "synthetic example, no paper"],
+    ["p. 12", "pp. 12-13", "Table 4, p. 12", "section 2 (pp. 65 to 66), footnote 4", "p. A-3", "p. IA.7", "synthetic example, no paper"],
 )
 def test_sources_that_name_a_page(load, source):
     def change(raw):
@@ -57,7 +57,7 @@ def test_sources_that_name_a_page(load, source):
     assert load(change).rules[0]["source"] == source
 
 
-@pytest.mark.parametrize("source", ["Table 3", "page", "p.", "the paper, 889", "step. 3", "no paper, synthetic example", "", None, 889])
+@pytest.mark.parametrize("source", ["Table 3", "page", "p.", "the paper, 12", "step. 3", "no paper, synthetic example", "", None, 12])
 @pytest.mark.parametrize("part, name", [("rules", "R2"), ("ambiguities", "A2")])
 def test_a_source_without_a_page_is_refused(load, part, name, source):
     with pytest.raises(SpecError, match=f"source of .*{name}"):

@@ -27,6 +27,7 @@ Requires Python 3.12 or later.
     .venv/Scripts/python.exe -m pot judge-synth cases/toy_momentum --world fading
     .venv/Scripts/python.exe -m pot battery cases/toy_momentum
     .venv/Scripts/python.exe -m pot judge-synth cases/toy_trend --world fading
+    .venv/Scripts/python.exe -m pot check-case cases/toy_momentum
     .venv/Scripts/python.exe -m pot verify-released
     .venv/Scripts/python.exe -m pot scan .
 
@@ -36,15 +37,18 @@ The same three commands work on whole-market cases, which decide how much of a m
 
 Cases that declare company accounts (`cases/toy_asset_growth`, `cases/toy_earnings_yield`) work with the same three commands. They run on a made-up world where low asset growth and a high earnings yield are followed by high returns, and `run-synth` and `judge-synth` name that effect in their last line. For any stock case, `judge-synth --costs` judges the returns after trading costs on made-up spreads, and prints turnover, cost, where the spreads came from, and the verdict at half and double cost.
 
+`check-case` checks all files of a case (the rules, the paper's own numbers, the notes on decisions, the code, the look-ahead battery), prints PASS or FAIL with a reason for each, and exits non-zero if any fails; `--quick` leaves out the battery. `freeze-case` runs the same checks in full and, if they pass, records the fingerprints of the rules, the code and the paper's numbers in `frozen.yaml`; after that, `check-case` fails if one of them changes.
+
 `verify-released` re-checks the signature and the statistics of every report in `results/released/`. `scan` looks for licensed-looking content in a folder and prints rule names and counts; a file is identified by a short hash, because its name could hold data too. On macOS or Linux use `.venv/bin/python`.
 
 ## What is where
 
-- `cases/`: one folder per strategy, with its rules in `spec.yaml` and its code in `signal.py`. The `kind` in the spec is `stock` or `market`. So far there are only toy cases.
+- `cases/`: one folder per strategy, with its rules in `spec.yaml`, its code in `signal.py`, the numbers the paper itself reports in `targets.yaml` and a record of which copy of the paper was read in `paper.yaml`. The `kind` in the spec is `stock` or `market`. `docs/writing-a-case.md` describes every file and field. So far there are toy cases and the first records of the pilot papers.
+- `docs/roles/`: the instructions given to the four kinds of AI agent that work on a paper. The librarian finds a free and legal copy. The reader writes down the paper's rules. The coder turns the rules into code without ever seeing the paper. The breaker tries to show that the code is wrong. `protocol/disclosure.md` lists what went wrong along the way and what was seen that should not have been.
 - `pot/trial/`, `pot/portfolio/`: run and judge a stock case.
 - `pot/market/`: the same for a whole-market case, with its own look-ahead checks.
-- `pot/costs/`: the cost engine, which estimates what each stock trade costs and takes it off the return. The commands above do not use it yet.
-- `pot/fundamentals/`: the accounting engine, which links company accounts to stocks and decides from which month a number could have been known. The commands above do not use it yet.
+- `pot/costs/`: the cost engine, which estimates what each stock trade costs and takes it off the return. `judge-synth --costs` uses it on made-up data.
+- `pot/fundamentals/`: the accounting engine, which links company accounts to stocks and decides from which month a number could have been known. The two toy cases with accounts use it.
 - `pot/battery/`, `pot/stats/`, `pot/synth/`, `pot/vault/`: the look-ahead checks, the statistics and verdicts, the made-up data, and the wall around licensed data.
 - `protocol/`: the rules, kept apart from the code: `verdict_rules.yaml`, `cost_rules.yaml` (trading costs), `market_rules.yaml` (whole-market strategies), `fundamentals_rules.yaml` (company accounts) and `release_rules.yaml` (what may leave the vault). They are drafts until the protocol is frozen.
 - `protocol/lists/`: the lists of stock and market papers and the inputs they were made from. They are a draft for review, not the final 100; `docs/paper-lists.md` says how they were made.

@@ -11,11 +11,11 @@ from pot.trial.targets import load_targets
 CLAIM = {
     "id": "T1",
     "text": "Average monthly return of the top third less the bottom third, equal weights.",
-    "source": "Table 3, p. 889",
-    "sample": {"start": 193401, "end": 198712},
-    "value": 0.0199,
+    "source": "Table 99, p. 999",
+    "sample": {"start": 190001, "end": 190912},
+    "value": 0.0123,
     "unit": "monthly_return",
-    "t_statistic": 12.5,
+    "t_statistic": 4.56,
     "matches_spec": "exact",
     "note": "",
 }
@@ -40,19 +40,19 @@ def test_good_targets_load(tmp_path):
     targets = load(tmp_path, lambda raw: raw.update(primary="T2"))
     assert (targets.paper_id, targets.version_read, targets.evidence) == ("demo", "published", "portfolio")
     first, second = targets.claims
-    assert (first.id, first.start, first.end, first.value, first.unit) == ("T1", 193401, 198712, 0.0199, "monthly_return")
-    assert (first.t_statistic, first.matches_spec, first.source) == (12.5, "exact", "Table 3, p. 889")
+    assert (first.id, first.start, first.end, first.value, first.unit) == ("T1", 190001, 190912, 0.0123, "monthly_return")
+    assert (first.t_statistic, first.matches_spec, first.source) == (4.56, "exact", "Table 99, p. 999")
     assert (second.t_statistic, second.value, second.matches_spec) == (None, 1.0, "different")
     assert targets.primary == second
 
 
 def test_the_example_in_the_readers_instructions_loads(tmp_path):
-    """The page is the authority on the format, so its own example must pass once the paper id is filled in."""
+    """The page is the authority on the format, so its own example must pass as it stands."""
     page = Path("docs/roles/reader.md").read_text(encoding="utf-8")
-    example = re.search(r"```yaml\n(.*?)```", page, re.DOTALL)[1].replace("<paper id>", "demo")
+    example = re.search(r"```yaml\n(.*?)```", page, re.DOTALL)[1]
     path = tmp_path / "targets.yaml"
     path.write_text(example, encoding="utf-8")
-    assert load_targets(path, "demo").primary.id == "T1"
+    assert load_targets(path, "example1900").primary.id == "T1"
 
 
 @pytest.mark.parametrize("word", ["no", "yes", "false"])
@@ -115,26 +115,26 @@ def test_bad_fields_are_refused(tmp_path, fields, message):
         ({"id": "1"}, "id .*T1, T2"),
         ({"id": "T2"}, "T2.*twice"),
         ({"text": ""}, "text of claim T1"),
-        ({"source": "Table 3"}, "source of claim T1"),
-        ({"sample": {"start": 1934, "end": 198712}}, "sample start of claim T1.*yyyymm"),
-        ({"sample": {"start": 193413, "end": 198712}}, "sample start of claim T1.*yyyymm"),
-        ({"sample": {"start": 193400, "end": 198712}}, "sample start of claim T1.*yyyymm"),
-        ({"sample": {"start": 193401, "end": "198712"}}, "sample end of claim T1.*yyyymm"),
-        ({"sample": {"start": 193401, "end": 19871231}}, "sample end of claim T1.*yyyymm"),
-        ({"sample": {"start": 198801, "end": 198712}}, "sample of claim T1.*before"),
-        ({"sample": {"start": 193401}}, "missing 'end'"),
-        ({"sample": {"start": 193401, "end": 198712, "months": 9}}, "unknown.*months"),
+        ({"source": "Table 99"}, "source of claim T1"),
+        ({"sample": {"start": 1900, "end": 190912}}, "sample start of claim T1.*yyyymm"),
+        ({"sample": {"start": 190013, "end": 190912}}, "sample start of claim T1.*yyyymm"),
+        ({"sample": {"start": 190000, "end": 190912}}, "sample start of claim T1.*yyyymm"),
+        ({"sample": {"start": 190001, "end": "190912"}}, "sample end of claim T1.*yyyymm"),
+        ({"sample": {"start": 190001, "end": 19091231}}, "sample end of claim T1.*yyyymm"),
+        ({"sample": {"start": 191001, "end": 190912}}, "sample of claim T1.*before"),
+        ({"sample": {"start": 190001}}, "missing 'end'"),
+        ({"sample": {"start": 190001, "end": 190912, "months": 9}}, "unknown.*months"),
         ({"sample": None}, "missing 'start'"),
         ({"value": 1.99}, "value of claim T1.*percent"),
         ({"value": -0.51}, "value of claim T1.*percent"),
         ({"value": 23.0, "unit": "annual_return"}, "value of claim T1.*percent"),
-        ({"value": "0.0199"}, "value of claim T1.*number"),
+        ({"value": "0.0123"}, "value of claim T1.*number"),
         ({"value": "1.99%"}, "value of claim T1.*number"),
         ({"value": None}, "value of claim T1.*number"),
         ({"value": True}, "value of claim T1.*number"),
         ({"value": float("nan")}, "value of claim T1.*number"),
         ({"unit": "percent"}, "unit of claim T1"),
-        ({"t_statistic": "12.5"}, "t_statistic of claim T1"),
+        ({"t_statistic": "4.56"}, "t_statistic of claim T1"),
         ({"t_statistic": float("inf")}, "t_statistic of claim T1"),
         ({"t_statistic": False}, "t_statistic of claim T1"),
         ({"matches_spec": "no"}, "matches_spec of claim T1"),
