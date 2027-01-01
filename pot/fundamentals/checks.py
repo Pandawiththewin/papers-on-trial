@@ -15,8 +15,8 @@ from pot.battery.truncation import TruncationReport, count_changed
 from pot.fundamentals.link import Link
 from pot.fundamentals.rules import FundamentalsRules
 from pot.fundamentals.timing import Aligned
+from pot.fundamentals.usable import months_of, usable_months
 
-RULES = ("june", "fixed_lag", "announcement")
 ABSURD = -9.9e9
 
 
@@ -35,34 +35,6 @@ class AvailabilityReport:
         return self.outside_dates + self.not_in_accounts + self.too_early + self.too_old == 0
 
 
-def _months(dates: pd.Series) -> pd.Series:
-    return 12 * dates.dt.year + dates.dt.month
-
-
-def usable_months(table: pd.DataFrame, rule: str, rules: FundamentalsRules) -> pd.DataFrame:
-    """For each raw row, the first month it was known and the last month it may be used: columns known, last.
-
-    Months are counted as 12 * year + month. A row in any data format but the
-    standard one is a restatement: it is taken to have come out with the next
-    year's report, restated_delay_months later.
-    """
-    if rule not in RULES:
-        raise ValueError(f"rule must be one of {RULES}")
-    ended = _months(table["datadate"])
-    if rule == "june":
-        known = 12 * (table["datadate"].dt.year + 1) + 6
-        last = 12 * (table["datadate"].dt.year + 2) + 5
-    elif rule == "fixed_lag":
-        known = ended + rules.fixed_lag_months
-        last = ended + rules.fixed_lag_max_age_months
-    else:
-        told = _months(table["rdq"])
-        known = (np.maximum(told, ended) + rules.announcement_lag_months).where(told.notna(), ended + rules.quarterly_fallback_lag_months)
-        last = ended + rules.quarterly_max_age_months
-    delay = rules.restated_delay_months * (table["datafmt"] != "STD")
-    return pd.DataFrame({"known": known + delay, "last": last}, index=table.index)
-
-
 def check_availability(
     aligned: Aligned, table: pd.DataFrame, item: str, rule: str, link: Link, history: pd.DataFrame, rules: FundamentalsRules
 ) -> AvailabilityReport:
@@ -79,8 +51,8 @@ def check_availability(
     cells["month"] = 12 * (cells["yyyymm"] // 100) + cells["yyyymm"] % 100
 
     lives = history.drop_duplicates("permno").set_index("permno")
-    begins, ends = (cells["permno"].map(_months(lives[name])) for name in ("securitybegdt", "securityenddt"))
-    ended = _months(cells["period"])
+    begins, ends = (cells["permno"].map(months_of(lives[name])) for name in ("securitybegdt", "securityenddt"))
+    ended = months_of(cells["period"])
     outside = (cells["month"] < begins) | (cells["month"] > ends) | (ended < begins) | (ended > ends) | begins.isna()
 
     source = table[["gvkey", "datadate", item]].join(usable_months(table, rule, rules)).dropna(subset=item)

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from pot.data.accounts import earlier_value
 from pot.fundamentals import leaving
 from pot.fundamentals.link import Link, LinkDiagnostics, build_link, company_periods, link_diagnostics
 from pot.fundamentals.rules import FundamentalsRules
@@ -74,12 +75,8 @@ def asset_growth(annual: pd.DataFrame, link: Link, rules: FundamentalsRules) -> 
     company. The first 12 months of the table are always missing.
     """
     now = fixed_lag(annual, link, "at", rules).values
-    before = now.shift(12)
-    linked = link.table[["permno", "yyyymm", "gvkey"]]
-    owner = linked.assign(yyyymm=linked["yyyymm"] + 100)  # the same month a year later
-    same = linked.merge(owner, on=["permno", "yyyymm", "gvkey"]).assign(same=1.0)
-    same = same.pivot(index="yyyymm", columns="permno", values="same").reindex(index=now.index, columns=now.columns)
-    return ((now - before) / before).where((before > 0) & same.notna())
+    before = earlier_value(now, link.wide(), months_ago=12)
+    return ((now - before) / before).where(before > 0)
 
 
 def compare_with_reference(own: pd.DataFrame, reference: pd.DataFrame, rules: FundamentalsRules) -> ValidationReport:

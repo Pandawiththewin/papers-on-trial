@@ -1,0 +1,28 @@
+paper_id: toy_earnings_yield
+title: Toy earnings yield strategy on synthetic data
+kind: stock
+sample:
+  start_year: 1965
+  end_year: 1975
+publication_year: 1976
+signal:
+  name: earningsyield
+  sign: 1
+universe: ff_common
+accounts:
+  quarterly: {items: [ibq]}
+portfolio:
+  n_quantiles: 3
+  weighting: equal
+  breakpoints: all
+  rebalance: monthly
+rules:
+  - id: R1
+    text: The signal is the newest announced quarterly income divided by the market value at the end of the month.
+    source: synthetic example, no paper
+    basis: stated
+  - id: R2
+    text: Buy the third with the highest yield and sell the third with the lowest, equal weighted, rebalanced monthly.
+    source: synthetic example, no paper
+    basis: stated
+ambiguities: []

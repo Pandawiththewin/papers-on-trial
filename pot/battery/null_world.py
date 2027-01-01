@@ -2,12 +2,18 @@
 
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
+from pot.data.accounts import AccountsSource, prepare_accounts
+from pot.fundamentals.rules import load_fundamentals_rules
 from pot.stats.se import series_stats
+from pot.synth.accounts import make_accounts
 from pot.synth.world import make_world
 from pot.trial.runner import run_case
+from pot.trial.spec import load_spec
 
 DEFAULT_SEEDS = range(1, 31)
 
@@ -28,14 +34,27 @@ class NullWorldReport:
         return abs(self.mean_t) <= self.bound
 
 
+def null_accounts(world: pd.DataFrame, seed: int) -> AccountsSource:
+    """Made-up accounts for a made-up world. They are drawn without looking at a single return or price."""
+    made = make_accounts(world, seed)
+    return prepare_accounts(made.annual, made.quarterly, made.history, world, load_fundamentals_rules(), tiers=(1,))
+
+
 def check_null_world(case_dir, seeds=DEFAULT_SEEDS, n_stocks: int = 300, n_months: int = 240) -> NullWorldReport:
-    """Average the strategy's plain t-statistic over synthetic worlds with no planted effect."""
+    """Average the strategy's plain t-statistic over synthetic worlds with no planted effect.
+
+    A case that declares accounts gets new ones in every world, unrelated to
+    the returns. The bound stays the same: the worlds are independent of each
+    other, and returns are independent from month to month, so a t-statistic
+    has a spread of about one however long the accounts stay the same.
+    """
     seeds = list(seeds)
     if not seeds:
         raise ValueError("no seeds given")
+    uses_accounts = load_spec(Path(case_dir) / "spec.yaml").accounts is not None
     t_values = []
     for seed in seeds:
         world = make_world(seed=seed, n_stocks=n_stocks, n_months=n_months, premium_sd=0.0)
-        returns = run_case(case_dir, world)["ret_ls"]
+        returns = run_case(case_dir, world, null_accounts(world, seed) if uses_accounts else None)["ret_ls"]
         t_values.append(series_stats(returns, lags=0).t_plain)  # lags only affect the robust t
     return NullWorldReport(seeds=len(seeds), mean_t=float(np.mean(t_values)))

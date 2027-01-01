@@ -10,6 +10,7 @@ from pot.costs.rules import CostRules
 from pot.costs.table import SpreadTable
 from pot.costs.turnover import CostResult, net_returns
 from pot.trial.spec import CaseSpec, load_spec
+from pot.data.accounts import AccountsSource, CaseAccounts, panel_accounts
 from pot.data.contract import validate_monthly
 from pot.data.universe import universe_ff
 from pot.data.view import PanelView
@@ -24,13 +25,14 @@ def load_signal_function(case_dir):
     return module.compute_signal
 
 
-def case_signal(case_dir, panel: pd.DataFrame) -> pd.DataFrame:
+def case_signal(case_dir, panel: pd.DataFrame, accounts: CaseAccounts | None = None) -> pd.DataFrame:
     """The case's own code, and nothing else: one signal value per month and stock.
 
     It gets its own copy of the data, so signal code cannot change the returns,
-    weights or eligibility that the engine uses afterwards.
+    weights or eligibility that the engine uses afterwards. accounts: the
+    case's own, on the panel's months and stocks (pot.data.accounts.panel_accounts).
     """
-    return load_signal_function(case_dir)(PanelView(panel.copy()))
+    return load_signal_function(case_dir)(PanelView(panel.copy(), accounts))
 
 
 def case_portfolio(spec: CaseSpec, panel: pd.DataFrame, signal: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -54,13 +56,6 @@ def case_portfolio(spec: CaseSpec, panel: pd.DataFrame, signal: pd.DataFrame) ->
     )
 
 
-def run_case(case_dir, panel: pd.DataFrame) -> pd.DataFrame:
-    """Monthly long-minus-short returns of the case's strategy on this panel."""
-    validate_monthly(panel)
-    spec = load_spec(Path(case_dir) / "spec.yaml")
-    return case_portfolio(spec, panel, case_signal(case_dir, panel))[0]
-
-
 @dataclass(frozen=True)
 class CaseRun:
     spec: CaseSpec
@@ -68,11 +63,20 @@ class CaseRun:
     holdings: pd.DataFrame  # stock-level data: on licensed data it never leaves the vault
 
 
-def run_case_detail(case_dir, panel: pd.DataFrame) -> CaseRun:
-    """Like run_case, but keeps the spec and the holdings, which the trading costs need."""
+def run_case_detail(case_dir, panel: pd.DataFrame, accounts: AccountsSource | None = None) -> CaseRun:
+    """Run the case and keep the spec and the holdings, which the trading costs need.
+
+    accounts is needed only by a case whose spec declares accounts.
+    """
     validate_monthly(panel)
     spec = load_spec(Path(case_dir) / "spec.yaml")
-    return CaseRun(spec, *case_portfolio(spec, panel, case_signal(case_dir, panel)))
+    signal = case_signal(case_dir, panel, panel_accounts(spec, accounts, panel))
+    return CaseRun(spec, *case_portfolio(spec, panel, signal))
+
+
+def run_case(case_dir, panel: pd.DataFrame, accounts: AccountsSource | None = None) -> pd.DataFrame:
+    """Monthly long-minus-short returns of the case's strategy on this panel."""
+    return run_case_detail(case_dir, panel, accounts).monthly
 
 
 def charge_costs(

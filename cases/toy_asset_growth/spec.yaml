@@ -1,0 +1,32 @@
+paper_id: toy_asset_growth
+title: Toy asset growth strategy on synthetic data
+kind: stock
+sample:
+  start_year: 1965
+  end_year: 1975
+publication_year: 1976
+signal:
+  name: assetgrowth
+  sign: -1
+universe: ff_common
+accounts:
+  annual: {timing: june, items: [at]}
+portfolio:
+  n_quantiles: 3
+  weighting: equal
+  breakpoints: all
+  rebalance: monthly
+rules:
+  - id: R1
+    text: The signal is total assets divided by total assets twelve months before, less one.
+    source: synthetic example, no paper
+    basis: stated
+  - id: R2
+    text: A fiscal year that ended in calendar year y-1 is used from June of year y through May of y+1.
+    source: synthetic example, no paper
+    basis: stated
+  - id: R3
+    text: Buy the third with the lowest growth and sell the third with the highest, equal weighted, rebalanced monthly.
+    source: synthetic example, no paper
+    basis: stated
+ambiguities: []

@@ -23,3 +23,15 @@ def cumulative_return(view: PanelView, first_lag: int, last_lag: int, min_months
     total = np.log(growth.mask(wiped_out, 1.0)).shift(last_lag).rolling(window, min_periods=needed).sum()
     losses = wiped_out.astype(float).where(growth.notna()).shift(last_lag).rolling(window, min_periods=needed).sum()
     return np.expm1(total).mask(losses > 0, -1.0)
+
+
+def last_december(table: pd.DataFrame) -> pd.DataFrame:
+    """The value at the end of last December, as papers with book-to-market signals use it.
+
+    table: one row per month (yyyymm), one column per stock. From June of year
+    y through May of y+1 the result is the table's value for December of y-1.
+    It is blank where that month is blank or not in the table.
+    """
+    year, month = table.index // 100, table.index % 100
+    decembers = (year - np.where(month >= 6, 1, 2)) * 100 + 12
+    return table.reindex(decembers).set_axis(table.index)
