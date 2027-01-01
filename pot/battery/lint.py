@@ -157,7 +157,17 @@ def _call_rules(call: ast.Call):
             yield "back-fill"
 
 
-def _node_rules(node):
+def _same_shape_labels(tree) -> set[int]:
+    """The nodes of x.columns in columns=x.columns or index=x.columns: a new table of the same shape."""
+    return {
+        id(item.value)
+        for call in ast.walk(tree) if isinstance(call, ast.Call)
+        for item in call.keywords
+        if item.arg in ("columns", "index") and isinstance(item.value, ast.Attribute) and item.value.attr == "columns"
+    }  # fmt: skip
+
+
+def _node_rules(node, same_shape):
     if isinstance(node, (ast.Import, ast.ImportFrom)) and not _import_ok(node):
         yield "import"
     elif isinstance(node, (ast.Global, ast.Nonlocal)):
@@ -170,7 +180,7 @@ def _node_rules(node):
         name = _name_of(node)
         if isinstance(node, ast.Attribute) and name.startswith("_"):
             yield "private-access"
-        if isinstance(node, ast.Attribute) and name == "columns":
+        if isinstance(node, ast.Attribute) and name == "columns" and id(node) not in same_shape:
             yield "other-stocks"
         if name in BACK_FILLS:
             yield "back-fill"
@@ -198,7 +208,8 @@ def lint_source(source: str) -> LintReport:
         for position, statement in enumerate(tree.body)
         if not _module_level_ok(statement, position)
     }
-    found |= {Finding(line=node.lineno, rule=rule) for node in ast.walk(tree) for rule in _node_rules(node)}
+    same_shape = _same_shape_labels(tree)
+    found |= {Finding(line=node.lineno, rule=rule) for node in ast.walk(tree) for rule in _node_rules(node, same_shape)}
     return LintReport(tuple(sorted(found)))
 
 

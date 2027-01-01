@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,11 +42,26 @@ class World:
         return self.vault / "work" / f"r-20270203-{number:03d}"
 
     def run(self, mode="check", number=1, paper=PAPER) -> int:
-        """Start the release program the way the launcher does. It must never print anything."""
+        """One run and its report's way out, started the way the launcher does. Returns what the launcher would."""
+        started = time.time()
+        code = self.stage(mode, number, paper)
+        if code not in (0, 10, 11):
+            return code
+        return self.send([number], started) or code
+
+    def stage(self, mode="check", number=1, paper=PAPER) -> int:
+        """One run up to the signed report, which stays in the vault."""
+        return self._start("stage", self.vault, self.source, paper, mode, f"r-20270203-{number:03d}", "a" * 40, "b" * 64)
+
+    def send(self, numbers, started: float, step: float = 0.01) -> int:
+        """Copy the reports of these runs to the outbox, a whole number of steps after the start."""
+        run_ids = [f"r-20270203-{number:03d}" for number in numbers]
+        return self._start("send", self.vault, self.source, self.outbox, self.repository, int(started * 1000), step, *run_ids)
+
+    def _start(self, *arguments) -> int:
+        """The release program must never print anything."""
         script = self.source / "pot" / "vault" / "run.py"
-        places = [self.vault, self.source, self.outbox, self.repository]
-        names = [paper, mode, f"r-20270203-{number:03d}", "a" * 40, "b" * 64]
-        command = [sys.executable, "-I", "-B", str(script), *map(str, places), *names]
+        command = [sys.executable, "-I", "-B", str(script), *map(str, arguments)]
         done = subprocess.run(command, capture_output=True, timeout=300, stdin=subprocess.DEVNULL)
         assert (len(done.stdout), len(done.stderr)) == (0, 0)
         return done.returncode

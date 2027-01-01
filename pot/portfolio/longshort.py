@@ -65,22 +65,24 @@ def long_short_detail(
     """
     months = list(signal.index)
     permnos = signal.columns.to_numpy()
+    signals, listed, on_nyse = (table.to_numpy() for table in (signal.astype(float), eligible.astype(bool), nyse.astype(bool)))
+    returns, sizes = ret.to_numpy(dtype=float), me.to_numpy(dtype=float)
     rows = []
-    holdings = []
+    holdings = []  # one (month, side name, side) after the other; one table at the end is much faster than one each
     for pos in range(len(months) - 1):
-        values = signal.iloc[pos].to_numpy(dtype=float)
-        ok = eligible.iloc[pos].to_numpy(dtype=bool) & ~np.isnan(values)
+        values = signals[pos]
+        ok = listed[pos] & ~np.isnan(values)
         if settings.weighting == "value":
-            weights = me.iloc[pos].to_numpy(dtype=float)
+            weights = sizes[pos]
             ok &= ~np.isnan(weights) & (weights > 0)
         else:
             weights = np.ones(len(values))
-        cut_set = ok & nyse.iloc[pos].to_numpy(dtype=bool) if settings.breakpoints == "nyse" else ok
+        cut_set = ok & on_nyse[pos] if settings.breakpoints == "nyse" else ok
         if not ok.any() or not cut_set.any():
             continue
         group = np.zeros(len(values), dtype=int)
         group[ok] = assign_quantiles(values[ok], values[cut_set], settings.n_quantiles)
-        earned = ret.iloc[pos + 1].to_numpy(dtype=float)
+        earned = returns[pos + 1]
         high = _side(group == settings.n_quantiles, earned, weights, permnos)
         low = _side(group == 1, earned, weights, permnos)
         long, short = (high, low) if settings.sign > 0 else (low, high)
@@ -103,9 +105,18 @@ def long_short_detail(
                 "max_weight_short": float(short.shares.max()),
             }
         )
-        for name, side in (("long", long), ("short", short)):
-            holdings.append(pd.DataFrame({"yyyymm": month, "side": name, "permno": side.permnos, "weight": side.shares}))
-    held = pd.concat(holdings, ignore_index=True) if holdings else pd.DataFrame(columns=HOLDING_COLUMNS)
+        holdings += [(month, "long", long), (month, "short", short)]
+    if not holdings:
+        return pd.DataFrame(rows, columns=COLUMNS), pd.DataFrame(columns=HOLDING_COLUMNS)
+    count = [len(side.permnos) for _, _, side in holdings]
+    held = pd.DataFrame(
+        {
+            "yyyymm": np.repeat([month for month, _, _ in holdings], count),
+            "side": np.repeat(np.array([name for _, name, _ in holdings], dtype=object), count),
+            "permno": np.concatenate([side.permnos for _, _, side in holdings]),
+            "weight": np.concatenate([side.shares for _, _, side in holdings]),
+        }
+    ).astype({"side": "str"})
     return pd.DataFrame(rows, columns=COLUMNS), held
 
 

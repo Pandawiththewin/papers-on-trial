@@ -1,15 +1,19 @@
 <#
-Runs one paper on the licensed data. The owner starts this by hand, with Claude closed.
+Runs one paper, or a list of papers, on the licensed data. The owner starts this by hand, with Claude closed.
 
   open-vault.ps1 -Approve -Commit <commit>                          accept the engine at a commit
   open-vault.ps1 -Paper <paper-id> -Mode check -Commit <commit>     own-years statistics
   open-vault.ps1 -Paper <paper-id> -Mode sealed -Commit <commit>    the one monthly series
+  open-vault.ps1 -Batch <file> -Commit <commit>                     several runs, one line each: <paper-id> check
+
+In a batch the vault is opened once. Every run counts and is recorded like a single one, and one that
+fails or is refused does not stop the rest. All reports leave together, after the last run.
 
 Settings are read from wall.json next to this file. Use the copy installed outside the
 repository, never the one inside it: docs/owner-setup.md explains why.
 With -DryRun the vault is an ordinary folder and nothing on the PC is mounted or locked.
-The drive stays open until a multiple of run_whole_minutes since the run started, so the time
-it is locked again says little about how long the paper's code took.
+The report leaves the vault, and the drive is locked, a multiple of run_whole_minutes after the run
+started. So the times of both say little about how long the paper's code took.
 
 This script prints fixed sentences, names of files in the repository and the commit. It
 never prints anything it read from the vault.
@@ -17,6 +21,7 @@ never prints anything it read from the vault.
 param(
     [string]$Paper = '',
     [ValidateSet('check', 'sealed')][string]$Mode = 'check',
+    [string]$Batch = '',
     [Parameter(Mandatory = $true)][string]$Commit,
     [switch]$Approve,
     [switch]$DryRun,
@@ -39,9 +44,11 @@ $Results = @{
     24 = 'Stopped: the vault could not be opened safely.'
     25 = 'Stopped: outgoing network access of the vault''s Python is not blocked.'
     26 = 'Stopped: not confirmed.'
+    27 = 'Stopped: the batch file cannot be used. It needs 1 to 50 different lines, each a paper id, one space, and check or sealed.'
 }
 $script:Step = 'start'
 $script:Opened = $false
+$script:Day = (Get-Date).ToUniversalTime().ToString('yyyyMMdd', [System.Globalization.CultureInfo]::InvariantCulture)
 $script:Released = ''  # the run id, once the release program may have written to the outbox
 
 # A refusal with one of the codes above. Its text is the code only.
@@ -50,6 +57,23 @@ function Stop-Run([int]$Code) { throw [System.OperationCanceledException]::new([
 function Get-Setting($Settings, [string]$Name) {
     if ($Settings.PSObject.Properties.Name -notcontains $Name -or -not $Settings.$Name) { Stop-Run 23 }
     return [string]$Settings.$Name
+}
+
+# The runs the owner asked for. A line that is not exactly as expected stops everything, and only its number is shown.
+function Read-Batch([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf) -or (Get-Item -LiteralPath $Path).Length -gt 10000) { Stop-Run 27 }
+    $lines = @(Get-Content -LiteralPath $Path -Encoding UTF8)
+    if ($lines.Count -lt 1 -or $lines.Count -gt 50) { Stop-Run 27 }
+    $seen = @{}
+    foreach ($number in 1..$lines.Count) {
+        $line = $lines[$number - 1]
+        if ($line -cnotmatch '^([a-z][a-z0-9_]{2,39}) (check|sealed)\z' -or $seen.ContainsKey($line)) {
+            Write-Host "Line $number of the batch file is not usable."
+            Stop-Run 27
+        }
+        $seen[$line] = $true
+        [pscustomobject]@{ Paper = $Matches[1]; Mode = $Matches[2]; Id = ''; Code = 0 }
+    }
 }
 
 function Get-Sha256([string]$Path) { return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
@@ -105,23 +129,26 @@ function Export-Commit([string]$Name, [string]$Target) {
     return $sha
 }
 
-# Everything the release program runs or reads its rules from: the whole engine and the two rule files.
-function Get-WallHashes([string]$Source) {
+function Get-Hashes([string]$Source, [string[]]$Folders) {
     $hashes = [ordered]@{}
-    $files = @(Get-ChildItem -LiteralPath (Join-Path $Source 'pot') -Recurse -File -Force)
-    $files += Get-Item -LiteralPath (Join-Path $Source 'protocol\release_rules.yaml'), (Join-Path $Source 'protocol\verdict_rules.yaml')
+    $files = @($Folders | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $Source $_) -Recurse -File -Force })
     foreach ($file in $files | Sort-Object FullName) {
         $hashes[$file.FullName.Substring($Source.Length + 1).Replace('\', '/')] = Get-Sha256 $file.FullName
     }
     return $hashes
 }
 
-# The next free run id of today: a date and a running number. Never a time of day, because how long a run
+# Everything the release program runs or reads its rules from: the whole engine and all rule files.
+function Get-WallHashes([string]$Source) { return Get-Hashes $Source @('pot', 'protocol') }
+
+# The same and all papers' code, as one text. Between two runs of a batch nothing in it may change.
+function Get-SourceState([string]$Source) { return Get-Hashes $Source @('pot', 'protocol', 'cases') | ConvertTo-Json -Compress }
+
+# The next free run id of the day the launcher was started: a date and a running number. Never a time of day, because how long a run
 # takes depends on the paper's code. The ledger remembers ids whose work folder is gone.
 function Get-NextRunId {
-    $day = (Get-Date).ToUniversalTime().ToString('yyyyMMdd', [System.Globalization.CultureInfo]::InvariantCulture)
     foreach ($number in 1..999) {
-        $id = 'r-{0}-{1:d3}' -f $day, $number
+        $id = 'r-{0}-{1:d3}' -f $script:Day, $number
         $taken = @((Join-Path $script:Vault "work\$id"), (Join-Path $script:Vault "gate\ledger\*\runs\$id"), (Join-Path $script:Outbox "$id.json"))
         if (-not ($taken | Where-Object { Test-Path -Path $_ })) { return $id }
     }
@@ -208,11 +235,9 @@ function Wait-WholeStep($Clock) {
     }
 }
 
-# Run the release program, and stop it if Claude appears. Whatever the outcome, the run ends on a whole step.
-function Invoke-Release([string]$Source, [string]$RunId, [string]$Sha, [string]$Temp) {
-    $clock = [System.Diagnostics.Stopwatch]::StartNew()
-    $process = Start-VaultPython @('-I', '-B', (Join-Path $Source 'pot\vault\run.py'), $script:Vault, $Source, $script:Outbox,
-        $script:Repository, $Paper, $Mode, $RunId, $Sha, (Get-Sha256 $script:LockFile)) $Temp
+# Run one part of the release program, and stop it if Claude appears.
+function Invoke-ReleaseProgram([string]$Source, [string[]]$Arguments, [string]$Temp) {
+    $process = Start-VaultPython (@('-I', '-B', (Join-Path $Source 'pot\vault\run.py')) + $Arguments) $Temp
     while (-not $process.WaitForExit(1000)) {
         if (Test-ClaudeRunning) {
             & "$env:SystemRoot\System32\taskkill.exe" /PID $process.Id /T /F | Out-Null
@@ -220,8 +245,28 @@ function Invoke-Release([string]$Source, [string]$RunId, [string]$Sha, [string]$
             Stop-Run 20
         }
     }
-    Wait-WholeStep $clock
     return $process.ExitCode
+}
+
+# One paper up to the signed report, which stays in the vault.
+function Invoke-Run([string]$Source, [string]$Paper, [string]$Mode, [string]$RunId, [string]$Sha) {
+    $arguments = @('stage', $script:Vault, $Source, $Paper, $Mode, $RunId, $Sha, (Get-Sha256 $script:LockFile))
+    return Invoke-ReleaseProgram $Source $arguments (Join-Path $script:Vault "work\$RunId\temp")
+}
+
+# Copy the reports of the finished runs to the outbox. The release program waits for a whole step before it
+# writes there. If it did not get that far, this waits, so that the drive is locked on a whole step anyway.
+function Send-Reports([string]$Source, [string[]]$RunIds, $Clock, [long]$Started) {
+    $code = 0
+    if ($RunIds.Count -gt 0) {
+        $script:Released = $RunIds[0]
+        $arguments = @('send', $script:Vault, $Source, $script:Outbox, $script:Repository, "$Started", "$($script:StepSeconds)") + $RunIds
+        $code = Invoke-ReleaseProgram $Source $arguments (Join-Path $script:Vault "work\$($RunIds[0])\temp")
+        $late = $Clock.Elapsed.TotalSeconds % $script:StepSeconds
+        if (($code -eq 0 -or $code -eq 12) -and $late -lt $script:StepSeconds / 5) { return $code }
+    }
+    Wait-WholeStep $Clock
+    return $code
 }
 
 $code = 1
@@ -249,7 +294,15 @@ try {
         $script:Vault = "$($script:Drive)\"
         $script:Python = Join-Path $script:Vault 'python\python.exe'
     }
-    if (-not $Approve -and $Paper -cnotmatch '^[a-z][a-z0-9_]{2,39}$') { Stop-Run 23 }
+    $runs = @()
+    if ($Batch) {
+        if ($Approve -or $Paper -or $PSBoundParameters.ContainsKey('Mode')) { Stop-Run 23 }
+        $runs = @(Read-Batch $Batch)
+    }
+    elseif (-not $Approve) {
+        if ($Paper -cnotmatch '^[a-z][a-z0-9_]{2,39}\z') { Stop-Run 23 }
+        $runs = @([pscustomobject]@{ Paper = $Paper; Mode = $Mode; Id = ''; Code = 0 })
+    }
     $script:Git = (Get-Command git -CommandType Application | Select-Object -First 1).Source
     $script:LockFile = Join-Path $script:Vault 'gate\wall.lock.json'
 
@@ -284,17 +337,43 @@ try {
     }
     else {
         if ($null -eq $lock -or $changed.Count -gt 0 -or $lock.launcher -ne $launcher) { Stop-Run 21 }
-        if (-not (Test-Path -LiteralPath (Join-Path $source "cases\$Paper\signal.py"))) { Stop-Run 22 }
-        $temp = Join-Path $script:Vault "work\$runId\temp"
-        Assert-NetworkBlocked $temp
-        Write-Host "Paper $Paper, mode $Mode. The code that will run is cases/$Paper/signal.py at this commit."
-        Confirm-Typed 'Type the paper id to start' $Paper
+        foreach ($run in $runs) {
+            if (-not (Test-Path -LiteralPath (Join-Path $source "cases\$($run.Paper)\signal.py"))) { Stop-Run 22 }
+        }
+        foreach ($run in $runs) {
+            $run.Id = if ($run -eq $runs[0]) { $runId } else { Get-NextRunId }
+            New-Item -ItemType Directory -Force -Path (Join-Path $script:Vault "work\$($run.Id)") | Out-Null  # taken from now on
+            Write-Host "Paper $($run.Paper), mode $($run.Mode). The code that will run is cases/$($run.Paper)/signal.py at this commit."
+        }
+        Assert-NetworkBlocked (Join-Path $script:Vault "work\$runId\temp")
+        if ($Batch) { Confirm-Typed "Type `"run $($runs.Count)`" to start these $($runs.Count) runs" "run $($runs.Count)" }
+        else { Confirm-Typed 'Type the paper id to start' $Paper }
 
         $script:Step = 'running the release program'
-        $script:Released = $runId
-        $code = Invoke-Release $source $runId $sha $temp
-        if ($Results.ContainsKey($code)) { Write-Host $Results[$code] }
-        else { Write-Host 'The release program ended without a result. Its log is in the vault.' }
+        $clock = [System.Diagnostics.Stopwatch]::StartNew()
+        $started = [System.DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        $state = Get-SourceState $source
+        foreach ($run in $runs) {
+            if ($run -ne $runs[0] -and (Get-SourceState $source) -cne $state) { Stop-Run 21 }
+            $run.Code = Invoke-Run $source $run.Paper $run.Mode $run.Id $sha
+        }
+        $ready = @($runs | Where-Object { $_.Code -in 0, 10, 11 } | ForEach-Object { $_.Id })
+        $sent = Send-Reports $source $ready $clock $started
+        # The worst news decides the exit code: a finding, then a run that left nothing, then how a single run ended.
+        $codes = @($runs | ForEach-Object { $_.Code }) + $sent
+        $code = if ($codes -contains 12) { 12 }
+        elseif ($sent -ne 0) { $sent }
+        elseif (-not $Batch) { $runs[0].Code }
+        elseif ($ready.Count -lt $runs.Count) { 13 }
+        else { 0 }
+        foreach ($run in $runs) {
+            $text = 'The release program ended without a result. Its log is in the vault.'
+            if ($Results.ContainsKey($run.Code)) { $text = $Results[$run.Code] }
+            if ($Batch) { Write-Host "$($run.Id) $($run.Paper) $($run.Mode): $text" }
+            elseif ($code -eq $run.Code) { Write-Host $text }
+        }
+        if ($sent -ne 0) { Write-Host $(if ($Results.ContainsKey($sent)) { $Results[$sent] } else { $Results[13] }) }
+        if ($Batch) { Write-Host 'The batch has finished.' }
     }
 }
 catch [System.OperationCanceledException] {
