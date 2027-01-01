@@ -34,6 +34,8 @@ Requires Python 3.12 or later.
 
 The same three commands work on whole-market cases, which decide how much of a market to hold instead of which stocks to buy: `cases/toy_turn_of_month`, `toy_trend`, `toy_scaled_factor` and `toy_stock_bond`. They run on a made-up market with an effect that suits the case, and name that effect in the last line of `run-synth` and `judge-synth`. For these cases `judge-synth` also prints how often the position changed, how much was traded, the one-way trading cost that would eat the whole return, and whether there were at least 20 position changes after publication.
 
+Cases that declare company accounts (`cases/toy_asset_growth`, `cases/toy_earnings_yield`) work with the same three commands. They run on a made-up world where low asset growth and a high earnings yield are followed by high returns, and `run-synth` and `judge-synth` name that effect in their last line. For any stock case, `judge-synth --costs` judges the returns after trading costs on made-up spreads, and prints turnover, cost, where the spreads came from, and the verdict at half and double cost.
+
 `verify-released` re-checks the signature and the statistics of every report in `results/released/`. `scan` looks for licensed-looking content in a folder and prints rule names and counts; a file is identified by a short hash, because its name could hold data too. On macOS or Linux use `.venv/bin/python`.
 
 ## What is where
