@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pot.battery.separate import check_separate, count_moved, half_panels
+from pot.battery.separate import CannotBeHalved, check_can_be_halved, check_separate, count_moved, half_panels
 from pot.data.view import PanelView
 from pot.synth.world import make_world
 
@@ -59,6 +59,21 @@ def test_a_panel_that_cannot_be_halved_is_an_error_without_data():
     one_early = PANEL[(PANEL["yyyymm"] > first) | (PANEL["permno"] == starter)]
     with pytest.raises(ValueError, match="cannot be halved"):
         list(half_panels(one_early, 1, random.Random(1)))
+
+
+@pytest.mark.parametrize("starters,enders,stocks,fine", [(2, 2, 4, True), (1, 2, 40, False), (2, 1, 40, False), (2, 2, 3, False)])
+def test_whether_a_panel_can_be_halved_is_known_without_drawing(starters, enders, stocks, fine):
+    """Two stocks in the first month, two in the last and four in all are enough, whoever they are."""
+    rows = [(stock, month) for stock in range(1, stocks + 1) for month in range(200001, 200007)
+            if (month > 200001 or stock <= starters) and (month < 200006 or stock > stocks - enders)]  # fmt: skip
+    panel = pd.DataFrame(rows, columns=["permno", "yyyymm"])
+    if fine:
+        check_can_be_halved(panel)
+        assert len(list(half_panels(panel, 20, random.Random(1)))) == 40
+        return
+    for attempt in (lambda: check_can_be_halved(panel), lambda: next(half_panels(panel, 1, random.Random(1)))):
+        with pytest.raises(CannotBeHalved, match="cannot be halved"):
+            attempt()
 
 
 def test_values_are_compared_exactly_and_missing_ones_must_match():

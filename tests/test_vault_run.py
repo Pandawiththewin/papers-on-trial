@@ -2,13 +2,25 @@ import threading
 import time
 from datetime import datetime, timezone
 
+import pandas as pd
 import pytest
 
+from pot.battery import separate
 from pot.synth.world import make_world
 from pot.trial.runner import run_case
 from pot.vault.ledger import Ledger
 from pot.vault.report import from_bytes
-from pot.vault.run import EXIT_ERROR_REPORT, EXIT_NOTHING_LEFT, EXIT_REFUSED, EXIT_RELEASED, EXIT_SCAN_FINDING, sweep_outbox, wait_for_step
+from pot.vault.run import (
+    EXIT_ERROR_REPORT,
+    EXIT_NOTHING_LEFT,
+    EXIT_REFUSED,
+    EXIT_RELEASED,
+    EXIT_SCAN_FINDING,
+    RunConfig,
+    run_vault,
+    sweep_outbox,
+    wait_for_step,
+)
 
 
 @pytest.fixture
@@ -276,6 +288,34 @@ def test_a_run_on_half_the_stocks_that_ends_differently_is_refused_with_the_same
     assert world.run() == EXIT_REFUSED
     assert only_report(world)["refusal"] == "not_stock_by_stock"
     assert (world.work() / "separation.log").read_text(encoding="ascii").startswith("half1: ChildFailed")
+
+
+def test_a_file_that_cannot_be_split_is_an_input_problem(world):
+    """Before: an honest paper was told "failed after paper code", and only after its code had run (red team, F1)."""
+    raw = world.vault / "raw" / "crsp_monthly.csv"
+    table = pd.read_csv(raw, dtype=str)
+    first = table["MthCalDt"] == table["MthCalDt"].min()
+    assert first.sum() > 1
+    table[~first | (table["PERMNO"] == table.loc[first, "PERMNO"].iloc[0])].to_csv(raw, index=False)
+    assert world.run() == EXIT_ERROR_REPORT
+    error = only_report(world)["error"]
+    assert (error["stage"], error["error_class"], error["child_exit"]) == ("load", "CannotBeHalved", "not_run")
+    assert (error["file"], error["function"]) == ("pot/battery/separate.py", "check_can_be_halved")
+    assert not (world.work() / "signal.log").exists()
+    assert world.leaks() == []
+
+
+@pytest.mark.parametrize("error", [ValueError, MemoryError, KeyError])
+def test_trouble_while_drawing_the_halves_is_never_the_papers_fault(world, monkeypatch, error):
+    def half_panels(*_):
+        raise error("93436")
+        yield
+
+    monkeypatch.setattr(separate, "half_panels", half_panels)
+    config = RunConfig(world.vault, world.source, "toy_momentum", "check", "r-20270203-001", "a" * 40, "b" * 64)
+    assert run_vault(config) == EXIT_ERROR_REPORT
+    report = from_bytes((world.work() / "staged" / "r-20270203-001.json").read_bytes())
+    assert report["error"] == {"stage": "lookahead", "error_class": "CannotBeHalved"}
 
 
 def test_an_error_before_the_signal_is_reported_without_its_message(world):

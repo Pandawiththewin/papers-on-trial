@@ -21,6 +21,7 @@ send
   then copy to the outbox, and scan the outbox and the repository
 """
 
+import itertools
 import math
 import os
 import secrets
@@ -126,11 +127,17 @@ def _check_separate(config: RunConfig, panel, signal, rules) -> None:
     Every value must follow its history exactly. A run that fails in any way gives the same refusal,
     so the paper's code cannot say more by choosing how it fails.
     """
-    from pot.battery.separate import count_moved, half_panels
+    from pot.battery.separate import CannotBeHalved, count_moved, half_panels
 
     # Drawn after the full signal exists, so the paper's code cannot know the halves.
     halves = half_panels(panel, rules.separation_halves, secrets.SystemRandom())
-    for number, half in enumerate(halves, start=1):
+    for number in itertools.count(1):
+        try:
+            half = next(halves, None)
+        except Exception as error:  # not the paper's doing, so the report must not say that it is
+            raise CannotBeHalved("the halves could not be drawn") from error
+        if half is None:
+            return
         name = f"half{number}"
         try:
             part = _run_signal(config, name, half.panel, rules.child_timeout_minutes)
@@ -148,6 +155,7 @@ def _check_separate(config: RunConfig, panel, signal, rules) -> None:
 def _produce(config: RunConfig, progress: dict) -> bytes:
     """Everything up to the report's bytes. progress["stage"] says where an error happened."""
     from pot.battery.lint import lint_case
+    from pot.battery.separate import check_can_be_halved
     from pot.stats.params import load_params
     from pot.trial.runner import case_portfolio
     from pot.trial.spec import load_spec
@@ -182,6 +190,7 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     panel = load_crsp_monthly(config.vault)
     last = params.data_end if config.mode == SEALED else spec.sample_end_year * 100 + 12
     panel = panel[panel["yyyymm"] <= last].reset_index(drop=True)
+    check_can_be_halved(panel)  # a fact about the file, so it is reported as one, before the paper's code runs
 
     progress["stage"] = "signal"
     signal = _run_signal(config, "signal", panel, rules.child_timeout_minutes)
@@ -322,7 +331,8 @@ def run_vault(config: RunConfig) -> int:
         from pot.vault import crash
 
         crash.no_crash_reports()
-        from pot.vault.errors import AFTER_PAPER_CODE, describe, sanitise, source_map
+        from pot.battery.separate import CannotBeHalved
+        from pot.vault.errors import AFTER_PAPER_CODE, NO_HALVES, describe, sanitise, source_map
         from pot.vault.report import EARLY_STAGES, ERROR, REFUSED
 
         config.work.mkdir(parents=True, exist_ok=True)
@@ -337,7 +347,8 @@ def run_vault(config: RunConfig) -> int:
             if stage in EARLY_STAGES:
                 body = {"stage": stage, "child_exit": "not_run", **sanitise(describe(error), config.source, known)}
             else:  # the paper's code may have chosen this error
-                body = {"stage": stage, "error_class": AFTER_PAPER_CODE}
+                word = NO_HALVES if isinstance(error, CannotBeHalved) else AFTER_PAPER_CODE
+                body = {"stage": stage, "error_class": word}
             data, code = _other_report(config, ERROR, {"error": body}), EXIT_ERROR_REPORT
             _keep_traceback(config.work, error)
         return code if _stage(config, data) else EXIT_SCAN_FINDING

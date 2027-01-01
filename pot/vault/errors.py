@@ -32,6 +32,7 @@ OTHER_CLASSES = {
     "pandas.errors.EmptyDataError": "EmptyDataError",
     "pandas.errors.MergeError": "MergeError",
     "pandas.errors.ParserError": "ParserError",
+    "pot.battery.separate.CannotBeHalved": "CannotBeHalved",
     "pot.data.contract.ContractError": "ContractError",
     "pot.trial.spec.SpecError": "SpecError",
     "pot.vault.release.GateError": "GateError",
@@ -43,6 +44,7 @@ UNLISTED = "unlisted"
 ERROR_CLASSES = tuple(sorted(PUBLIC_NAMES.values())) + (UNLISTED,)
 UNKNOWN = "unknown"
 AFTER_PAPER_CODE = "failed_after_paper_code"
+NO_HALVES = "CannotBeHalved"  # also from then on: drawing the halves is the release program's work, not the paper's
 FRAME_BANDS = ("0", "1-5", "6+")
 
 

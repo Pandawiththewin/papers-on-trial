@@ -11,7 +11,7 @@ import math
 import re
 
 from pot.vault.dates import midnight
-from pot.vault.errors import AFTER_PAPER_CODE, ERROR_CLASSES, FRAME_BANDS, UNKNOWN
+from pot.vault.errors import AFTER_PAPER_CODE, ERROR_CLASSES, FRAME_BANDS, NO_HALVES, UNKNOWN
 
 SCHEMA = "pot.report/1"
 CHECK, SEALED = "check", "sealed"
@@ -182,7 +182,7 @@ BODIES = {
     ),
     (ERROR, "late"): _object(
         **IDENTITY,
-        error=_object(stage=_word(*LATE_STAGES), error_class=_word(AFTER_PAPER_CODE)),
+        error=_object(stage=_word(*LATE_STAGES), error_class=_word(AFTER_PAPER_CODE, NO_HALVES)),
     ),
 }
 
@@ -204,6 +204,8 @@ def validate(report) -> None:
     _word(RELEASED, REFUSED, ERROR)(status, "status")
     _word(CHECK, SEALED)(mode, "mode")
     _body(report, status, mode)(report, "report")
+    if status == ERROR and report["error"]["stage"] in LATE_STAGES:
+        _need(report["error"]["error_class"] == AFTER_PAPER_CODE or report["error"]["stage"] == "lookahead", "error.error_class")
     if status != RELEASED:
         return
     for name, window in report["windows"].items():

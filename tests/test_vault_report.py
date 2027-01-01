@@ -151,6 +151,16 @@ def test_a_failure_after_the_papers_code_ran_says_only_the_stage(stage):
                 validate(change(change(late_error_report(), ["error", "stage"], stage), ["error", name], value))
 
 
+def test_halves_that_could_not_be_drawn_have_their_own_word():
+    for stage in ("signal", "lookahead", "portfolio", "gate"):
+        report = change(change(late_error_report(), ["error", "error_class"], "CannotBeHalved"), ["error", "stage"], stage)
+        if stage == "lookahead":
+            validate(report)
+            continue
+        with pytest.raises(ReportError):
+            validate(report)
+
+
 def test_the_short_form_is_only_for_failures_after_the_papers_code_ran():
     for stage in ("prepare", "load"):
         with pytest.raises(ReportError):
