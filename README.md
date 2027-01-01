@@ -1,5 +1,7 @@
 # Papers on Trial
 
+> **Scope change, 1 January 2027.** Version 1 of this project tests 15 whole-market strategies on free public data. The 85 stock-picking papers described below need licensed data and are not part of version 1. This was decided before any result on real data existed. The rest of this page still describes the full design and is being brought up to date.
+
 100 published trading-strategy papers, each tested on the years the authors studied and then on the years after publication, with trading costs included.
 
 New here? [How it works](docs/how-it-works.md) explains the whole project in plain English and needs no finance background.
