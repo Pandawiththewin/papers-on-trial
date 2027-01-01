@@ -8,6 +8,8 @@ from pot.data.months import add_months, month_range
 EXCHANGES = np.array(["N", "A", "Q"])
 PAYER_SHARE = 0.5  # stocks that pay a dividend every third month
 TYPICAL_TURNOVER = 0.06  # share of a stock's shares that trades in a month
+FINANCIAL_SHARE = 0.05  # industry codes drawn from 6000 to 6999
+INDUSTRY_CHANGE_SHARE = 0.10  # stocks whose industry code changes, once
 
 
 def _add_later_columns(panel: pd.DataFrame, seed: int) -> pd.DataFrame:
@@ -33,6 +35,27 @@ def _add_later_columns(panel: pd.DataFrame, seed: int) -> pd.DataFrame:
         mthdelflg=np.where(delisted, "Y", "N"),
         mthvol=panel["shrout"].to_numpy() * 1000.0 * traded,
     )
+
+
+def _industry_codes(rng: np.random.Generator, n_stocks: int) -> np.ndarray:
+    financial = rng.random(n_stocks) < FINANCIAL_SHARE
+    other = rng.integers(100, 8000, n_stocks)
+    other = np.where(other >= 6000, other + 1000, other)  # 100 to 5999 and 7000 to 8999
+    return np.where(financial, rng.integers(6000, 7000, n_stocks), other)
+
+
+def _add_industry(panel: pd.DataFrame, seed: int) -> pd.DataFrame:
+    """An industry code per stock, which some stocks change once. Again from a generator of its own."""
+    rng = np.random.default_rng([seed, 3])
+    stock, permnos = pd.factorize(panel["permno"])
+    first_code, second_code = (_industry_codes(rng, len(permnos)) for _ in range(2))
+    change_after = np.where(
+        rng.random(len(permnos)) < INDUSTRY_CHANGE_SHARE, rng.uniform(0.1, 0.9, len(permnos)), 1.0
+    )  # share of the stock's record that has the first code
+    by_stock = panel.groupby("permno")["yyyymm"]
+    place = (by_stock.cumcount() / by_stock.transform("size")).to_numpy()
+    codes = np.where(place < change_after[stock], first_code[stock], second_code[stock])
+    return panel.assign(siccd=codes.astype("int64"))
 
 
 def make_world(
@@ -93,4 +116,4 @@ def make_world(
     panel = pd.concat(frames, ignore_index=True)
     panel["permno"] = panel["permno"].astype("int64")
     panel["yyyymm"] = panel["yyyymm"].astype("int64")
-    return _add_later_columns(panel, seed)
+    return _add_industry(_add_later_columns(panel, seed), seed)

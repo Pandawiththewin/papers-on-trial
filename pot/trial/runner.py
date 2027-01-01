@@ -12,7 +12,7 @@ from pot.costs.turnover import CostResult, net_returns
 from pot.trial.spec import CaseSpec, load_spec
 from pot.data.accounts import AccountsSource, CaseAccounts, panel_accounts
 from pot.data.contract import validate_monthly
-from pot.data.universe import universe_ff
+from pot.data.universe import in_universe
 from pot.data.view import PanelView
 from pot.portfolio.longshort import SortSettings, long_short_detail
 
@@ -45,12 +45,18 @@ def case_portfolio(spec: CaseSpec, panel: pd.DataFrame, signal: pd.DataFrame) ->
         weighting=spec.weighting,
         breakpoints=spec.breakpoints,
         sign=spec.sign,
+        formation_months=spec.formation_months,
+        holding_months=spec.holding_months,
+        sort=spec.sort,
+        long_cut=spec.long_cut,
+        short_cut=spec.short_cut,
     )
+    listed = in_universe(panel, spec.universe, spec.exchanges, spec.exclude_financials, spec.min_price)
     return long_short_detail(
         signal=signal.reindex(index=view.months, columns=ret.columns),
         ret=ret,
-        me=view.wide("mthprc") * view.wide("shrout") / 1000.0,
-        eligible=view.wide_flag(universe_ff(panel)),
+        me=view.wide("mthprc").abs() * view.wide("shrout") / 1000.0,
+        eligible=view.wide_flag(listed),
         nyse=view.wide_flag(panel["primaryexch"] == "N"),
         settings=settings,
     )

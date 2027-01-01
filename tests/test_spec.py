@@ -111,3 +111,141 @@ def test_either_part_may_be_absent(tmp_path):
 def test_bad_accounts_are_refused(tmp_path, accounts, message):
     with pytest.raises(SpecError, match=message):
         with_accounts(tmp_path, accounts)
+
+
+# The universe and how portfolios are formed
+
+
+def with_portfolio(tmp_path, **portfolio):
+    return load_spec(write_variant(tmp_path, lambda raw: raw.update(portfolio=portfolio)))
+
+
+def with_universe(tmp_path, universe):
+    return load_spec(write_variant(tmp_path, lambda raw: raw.update(universe=universe)))
+
+
+QUANTILES = {"n_quantiles": 5, "weighting": "value", "breakpoints": "nyse"}
+SCORES = {"sort": "thresholds", "weighting": "equal", "long": {"at_least": 8}, "short": {"at_most": 1}}
+EVERY_MONTH = tuple(range(1, 13))
+
+
+def test_the_defaults_are_the_monthly_strategy_on_all_common_shares(tmp_path):
+    for spec in (load_spec(TOY), with_portfolio(tmp_path, **QUANTILES)):
+        assert (spec.universe, spec.exchanges) == ("ff_common", ("N", "A", "Q"))
+        assert (spec.exclude_financials, spec.min_price) == (False, None)
+        assert (spec.formation_months, spec.holding_months) == (EVERY_MONTH, 1)
+        assert (spec.sort, spec.long_cut, spec.short_cut) == ("quantiles", None, None)
+
+
+def test_universe_options_are_loaded(tmp_path):
+    options = {"base": "ff_common", "exchanges": ["N", "A"], "exclude_financials": True, "min_price": 5}
+    spec = with_universe(tmp_path, options)
+    assert (spec.universe, spec.exchanges, spec.exclude_financials, spec.min_price) == ("ff_common", ("N", "A"), True, 5.0)
+    spec = with_universe(tmp_path, {"base": "ff_common"})
+    assert (spec.exchanges, spec.exclude_financials, spec.min_price) == (("N", "A", "Q"), False, None)
+
+
+def test_formation_and_holding_months_are_loaded(tmp_path):
+    spec = with_portfolio(tmp_path, **QUANTILES, formation_months=[12, 6], holding_months=12)
+    assert (spec.formation_months, spec.holding_months) == ((6, 12), 12)
+    spec = with_portfolio(tmp_path, **QUANTILES, formation_months="all", holding_months=60)
+    assert (spec.formation_months, spec.holding_months) == (EVERY_MONTH, 60)
+
+
+def test_thresholds_are_loaded(tmp_path):
+    spec = with_portfolio(tmp_path, **SCORES)
+    assert (spec.sort, spec.long_cut, spec.short_cut) == ("thresholds", ("at_least", 8.0), ("at_most", 1.0))
+    assert (spec.n_quantiles, spec.breakpoints) == (None, None)
+    spec = with_portfolio(tmp_path, **{**SCORES, "long": {"at_most": -0.5}, "short": {"at_least": 0}})
+    assert (spec.long_cut, spec.short_cut) == (("at_most", -0.5), ("at_least", 0.0))
+
+
+@pytest.mark.parametrize(
+    ("universe", "message"),
+    [
+        ("all_stocks", "universe must be one of"),
+        (["ff_common"], "universe must be one of"),
+        (None, "universe must be one of"),
+        ({"exchanges": ["N"]}, "missing 'base'"),
+        ({"base": "all_stocks"}, "universe base"),
+        ({"base": "ff_common", "max_price": 5}, "unknown keys in universe.*max_price"),
+        ({"base": "ff_common", "exchanges": []}, "exchanges"),
+        ({"base": "ff_common", "exchanges": "N"}, "exchanges"),
+        ({"base": "ff_common", "exchanges": ["N", "X"]}, "exchanges"),
+        ({"base": "ff_common", "exchanges": ["N", "N"]}, "exchanges"),
+        ({"base": "ff_common", "exclude_financials": "no"}, "exclude_financials"),
+        ({"base": "ff_common", "exclude_financials": 1}, "exclude_financials"),
+        ({"base": "ff_common", "min_price": 0}, "min_price"),
+        ({"base": "ff_common", "min_price": -5}, "min_price"),
+        ({"base": "ff_common", "min_price": "5"}, "min_price"),
+        ({"base": "ff_common", "min_price": True}, "min_price"),
+        ({"base": "ff_common", "min_price": None}, "min_price"),
+        ({"base": "ff_common", "min_price": float("nan")}, "min_price"),
+        ({"base": "ff_common", "min_price": float("inf")}, "min_price"),
+    ],
+)
+def test_bad_universes_are_refused(tmp_path, universe, message):
+    with pytest.raises(SpecError, match=message):
+        with_universe(tmp_path, universe)
+
+
+@pytest.mark.parametrize(
+    ("portfolio", "message"),
+    [
+        ({**QUANTILES, "holding": 12}, "unknown keys in portfolio.*holding"),
+        ({**QUANTILES, "formation_months": "june"}, "formation_months"),
+        ({**QUANTILES, "formation_months": 6}, "formation_months"),
+        ({**QUANTILES, "formation_months": []}, "formation_months"),
+        ({**QUANTILES, "formation_months": [0]}, "formation_months"),
+        ({**QUANTILES, "formation_months": [13]}, "formation_months"),
+        ({**QUANTILES, "formation_months": [6, 6]}, "formation_months"),
+        ({**QUANTILES, "formation_months": [6.0]}, "formation_months"),
+        ({**QUANTILES, "formation_months": [True]}, "formation_months"),
+        ({**QUANTILES, "holding_months": 0}, "holding_months"),
+        ({**QUANTILES, "holding_months": 61}, "holding_months"),
+        ({**QUANTILES, "holding_months": 1.5}, "holding_months"),
+        ({**QUANTILES, "holding_months": True}, "holding_months"),
+        ({**QUANTILES, "holding_months": "all"}, "holding_months"),
+        ({**QUANTILES, "rebalance": "monthly", "holding_months": 6}, "rebalance"),
+        ({**QUANTILES, "rebalance": "monthly", "formation_months": [6]}, "rebalance"),
+        ({**QUANTILES, "sort": "deciles"}, "sort must be one of"),
+        ({**QUANTILES, "long": {"at_least": 8}}, "unknown keys in portfolio.*long"),
+        ({"weighting": "equal", "breakpoints": "all"}, "missing 'n_quantiles'"),
+        ({**SCORES, "n_quantiles": 5}, "unknown keys in portfolio.*n_quantiles"),
+        ({**SCORES, "breakpoints": "all"}, "unknown keys in portfolio.*breakpoints"),
+        ({key: value for key, value in SCORES.items() if key != "short"}, "missing 'short'"),
+        ({**SCORES, "long": 8}, "portfolio.long"),
+        ({**SCORES, "long": {}}, "portfolio.long"),
+        ({**SCORES, "long": {"above": 8}}, "portfolio.long"),
+        ({**SCORES, "long": {"at_least": 8, "at_most": 9}}, "portfolio.long"),
+        ({**SCORES, "long": {"at_least": "8"}}, "portfolio.long"),
+        ({**SCORES, "short": {"at_most": True}}, "portfolio.short"),
+        ({**SCORES, "short": {"at_most": float("nan")}}, "portfolio.short"),
+        ({**SCORES, "short": {"at_most": 8}}, "overlap"),
+        ({**SCORES, "short": {"at_most": 9}}, "overlap"),
+        ({**SCORES, "short": {"at_least": 1}}, "overlap"),
+        ({**SCORES, "long": {"at_most": 0}}, "overlap"),
+        ({**SCORES, "long": {"at_most": 2}, "short": {"at_least": 2}}, "overlap"),
+    ],
+)
+def test_bad_portfolios_are_refused(tmp_path, portfolio, message):
+    with pytest.raises(SpecError, match=message):
+        with_portfolio(tmp_path, **portfolio)
+
+
+def test_thresholds_need_a_positive_sign(tmp_path):
+    def change(raw):
+        raw["signal"]["sign"] = -1
+        raw["portfolio"] = SCORES
+
+    with pytest.raises(SpecError, match="sign must be 1"):
+        load_spec(write_variant(tmp_path, change))
+
+
+def test_nyse_cut_points_need_nyse_stocks(tmp_path):
+    def change(raw):
+        raw["universe"] = {"base": "ff_common", "exchanges": ["A", "Q"]}
+        raw["portfolio"] = QUANTILES
+
+    with pytest.raises(SpecError, match="breakpoints nyse"):
+        load_spec(write_variant(tmp_path, change))

@@ -23,6 +23,7 @@ CRSP_NAMES = {
     "sharetype": "ShareType", "securitytype": "SecurityType", "securitysubtype": "SecuritySubType",
     "usincflg": "USIncFlg", "issuertype": "IssuerType", "conditionaltype": "ConditionalType",
     "tradingstatusflg": "TradingStatusFlg", "mthretx": "MthRetx", "mthdelflg": "MthDelFlg", "mthvol": "MthVol",
+    "siccd": "SICCD",
 }  # fmt: skip
 
 
