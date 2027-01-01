@@ -175,3 +175,71 @@ def test_successor_company():
     old, new = accounts.history.loc[accounts.history["permno"] == permno, "cusip"]
     owners = accounts.annual.drop_duplicates("gvkey").set_index(accounts.annual.drop_duplicates("gvkey")["cusip"].str[:8])["gvkey"]
     assert owners[old] != owners[new]
+
+
+# Items beyond the built-in ones
+
+MORE = {"annual_items": ("revt", "cogs", "xrd"), "quarterly_items": ("saleq",)}
+
+
+def test_the_built_in_items_have_these_totals():
+    """Written down before other items could be asked for, so that no later change moves a number."""
+    accounts = made(*CASES)
+    assert (len(accounts.annual), len(accounts.quarterly)) == (574, 2293)
+    assert accounts.annual["at"].sum() == pytest.approx(1651235.706, abs=0.01)
+    assert accounts.annual["txditc"].sum() == pytest.approx(17349.416, abs=0.01)
+    assert accounts.quarterly["ibq"].sum() == pytest.approx(45599.605, abs=0.01)
+
+
+@pytest.mark.parametrize("cases", [(), CASES])
+def test_more_items_change_nothing_else(cases):
+    plain, more = made(*cases), make_accounts(PANEL, seed=3, cases=cases, **MORE)
+    pd.testing.assert_frame_equal(more.annual.drop(columns=list(MORE["annual_items"])), plain.annual)
+    pd.testing.assert_frame_equal(more.quarterly.drop(columns=["saleq"]), plain.quarterly)
+    pd.testing.assert_frame_equal(more.history, plain.history)
+    assert more.planted == plain.planted
+
+
+def test_a_built_in_item_that_is_asked_for_stays_as_it_is():
+    again = make_accounts(PANEL, seed=3, annual_items=("at", "ib"), quarterly_items=("ibq",))
+    pd.testing.assert_frame_equal(again.annual, PLAIN.annual)
+    pd.testing.assert_frame_equal(again.quarterly, PLAIN.quarterly)
+
+
+def test_an_item_depends_on_the_seed_and_its_name_only():
+    first = make_accounts(PANEL, seed=3, **MORE).annual
+    turned = make_accounts(PANEL, seed=3, annual_items=("xrd", "revt", "dp", "cogs")).annual
+    other = make_accounts(PANEL, seed=4, **MORE).annual
+    for item in MORE["annual_items"]:
+        pd.testing.assert_series_equal(first[item], turned[item])
+        assert not first[item].equals(other[item])
+    assert not first["revt"].equals(first["cogs"])
+
+
+def test_the_items_differ_between_companies_and_between_the_two_tables():
+    accounts = make_accounts(PANEL, seed=3, annual_items=("revt",), quarterly_items=("revt",))
+    highest = accounts.annual.groupby("gvkey")["revt"].max()
+    assert highest.nunique() == len(highest)
+    both = accounts.annual.merge(accounts.quarterly, on=["gvkey", "datadate"])
+    assert not (both["revt_x"] == both["revt_y"]).all()
+
+
+@pytest.mark.parametrize("table, item", [("annual", "revt"), ("annual", "cogs"), ("annual", "xrd"), ("quarterly", "saleq")])
+def test_an_item_has_missing_zero_and_negative_values(table, item):
+    accounts = make_accounts(PANEL, seed=3, **MORE)
+    validate_annual(accounts.annual, MORE["annual_items"])
+    validate_quarterly(accounts.quarterly, MORE["quarterly_items"])
+    values = getattr(accounts, table)[item]
+    for share in (values.isna().mean(), (values == 0).mean(), (values < 0).mean()):
+        assert 0.01 < share < 0.15
+    assert (values > 0).mean() > 0.7
+
+
+def test_the_planted_second_rows_cover_the_other_items_too():
+    accounts = make_accounts(PANEL, seed=3, cases=("restated", "duplicate_rows"), **MORE)
+    for case, factor in (("restated", 1.25), ("duplicate_rows", 100.0)):
+        (permno,) = accounts.planted[case]
+        rows = of(accounts.annual, permno)
+        for _, same_date in rows.groupby("datadate"):
+            first, second = same_date["revt"].iloc[:2]
+            assert second == pytest.approx(factor * first, nan_ok=True)

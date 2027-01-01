@@ -182,7 +182,7 @@ The columns for `data.wide`:
 | `sharetype`, `securitytype`, `securitysubtype`, `usincflg`, `issuertype`, `conditionaltype`, `tradingstatusflg` | what kind of share it is. The engine uses them for the universe |
 | `permno`, `yyyymm` | the stock number and the month. They label the columns and the rows of every table, so do not ask for them |
 
-Accounting totals are in millions of dollars. Market value in millions is `mthprc` times `shrout` divided by 1000. The made-up accounts of the checks hold only these items: `at`, `lt`, `seq`, `ceq`, `pstk`, `pstkl`, `pstkrv`, `txditc`, `ib` (yearly) and `atq`, `ltq`, `ceqq`, `ibq` (quarterly). The battery stops for a case that declares any other. Report that as an engine gap.
+Accounting totals are in millions of dollars. Market value in millions is `mthprc` times `shrout` divided by 1000. The made-up accounts of the checks always hold these items, and they fit together as in a real balance sheet: `at`, `lt`, `seq`, `ceq`, `pstk`, `pstkl`, `pstkrv`, `txditc`, `ib` (yearly) and `atq`, `ltq`, `ceqq`, `ibq` (quarterly). Any other item that `spec.yaml` declares, such as `revt`, gets a made-up series of its own. It has missing, zero and negative values, and it is unrelated to every other item, so sales can be smaller than costs there.
 
 Helpers from `pot.api`:
 

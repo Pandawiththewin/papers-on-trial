@@ -34,7 +34,7 @@ def _stock_world(spec, seed: int, premium_sd: float, premium_until: int | None =
     if spec.accounts is None:
         return make_world(seed=seed, premium_sd=premium_sd, premium_until=premium_until, **size), None
     world = make_world(seed=seed, **size)
-    accounts = null_accounts(world, seed)
+    accounts = null_accounts(world, seed, spec.accounts)
     return accounts_effect.plant_accounts_effect(world, accounts, premium_sd, premium_until), accounts
 
 
