@@ -1,0 +1,274 @@
+paper_id: jegadeesh1990
+title: "Evidence of Predictable Behavior of Security Returns (Jegadeesh 1990), strategy S1: last month's return"
+kind: stock
+sample:
+  start_year: 1934
+  end_year: 1987
+publication_year: 1990
+signal:
+  name: formation_month_return
+  sign: -1
+universe:
+  base: ff_common
+  exchanges: [N, A]
+portfolio:
+  sort: quantiles
+  n_quantiles: 10
+  breakpoints: all
+  weighting: equal
+  formation_months: all
+  holding_months: 1
+rules:
+  - id: R1
+    text: >-
+      Stock returns come from the monthly returns file of the Center for Research in Security Prices (CRSP).
+      The version the paper used begins in January 1926 and ends in December 1987.
+    source: "p. 883, Section I.B, first sentence, and footnote 5"
+    basis: stated
+  - id: R2
+    text: >-
+      The paper states no limit on which securities of that file may enter the portfolios: it names no exchange,
+      no kind of share, no industry, no price and no size. The universe field limits the exchanges (A1) and the
+      kind of share (A2); the reasons are given there. No limit on industry, price or size is set.
+    source: "p. 883, Section I.B, first sentence; pp. 887-888, Section II.A"
+    basis: translation
+  - id: R3
+    text: >-
+      R(i, t) is the return on security i in calendar month t, taken from the file as it stands: the file's
+      own monthly return, which includes dividends (A8; in the engine's data the column mthret), written as
+      a decimal (0.05 is five percent). It is the plain return. Nothing is subtracted for the market, for
+      risk or for size, and it is not rounded, ranked or joined with the return of another month.
+    source: "p. 882, Section I.A, first paragraph; p. 883, Section I.B, first sentence"
+    basis: translation
+  - id: R4
+    text: >-
+      Month t is the month at whose end the portfolio is formed. The signal of a stock at the end of month t is
+      R(i, t), its own return in month t alone. Returns of earlier months do not enter. The paper counts from the
+      month in which the portfolio is held: its month t is month t+1 here, and what it calls the one-month lagged
+      return, the return of its month t-1, is the return of month t here.
+    source: "p. 888, Section II.A, first paragraph on the page (strategy S1); p. 890, heading of Table II; p. 896, Section III.C (the paper's count of months)"
+    basis: stated
+  - id: R5
+    text: >-
+      The signal covers the whole of month t, up to the close of its last trading day, which is when an
+      investor knows it. The portfolio is held from that same close: no day and no month is skipped
+      between the signal and the month in which the portfolio is held (A9). In the engine's table the row of
+      month t therefore holds the return of month t itself, with no shift. The return is "lagged" only as
+      seen from month t+1, in which the portfolio is held.
+    source: "p. 896, Section III.C, third paragraph on the page; p. 897, Table VI, Panel I"
+    basis: translation
+  - id: R6
+    text: >-
+      A stock has a signal at the end of month t whenever it has a return in month t, and no signal
+      otherwise. Nothing more is asked of it: no number of earlier months with returns, no price and no
+      size (A3, A10). The signal code gives a value to every such stock and month and blanks none. Which of them
+      count as stocks of the universe at the end of month t is decided by the universe field, not by the
+      signal.
+    source: "p. 888, Section II.A, first paragraph on the page"
+    basis: translation
+  - id: R7
+    text: >-
+      At the end of every month the ranked stocks are put in ascending order of the signal and ten
+      portfolios, P1 to P10, are formed: the stocks in the top decile of this order go to P1, the stocks
+      in the next decile to P2, and so on.
+    source: "p. 888, Section II.A, first paragraph on the page; p. 887, Section II.A, second paragraph; p. 890, heading of Table II"
+    basis: stated
+  - id: R8
+    text: >-
+      The top decile of an ascending order holds the lowest values (A4). So P1 is the tenth of the ranked
+      stocks, by number, with the lowest returns in month t (last month's losers), and P10 is the tenth
+      with the highest (last month's winners). All ranked stocks are ranked together: the cut points
+      between the ten groups are not taken from a part of them. The signal handed to the engine is the
+      return itself, not a rank or a group number; the engine cuts the ten groups (A5).
+    source: "p. 888, Section II.A, first paragraph on the page; p. 890, heading of Table II"
+    basis: translation
+  - id: R9
+    text: Every stock in a portfolio has the same weight.
+    source: "p. 887, Section II.A, second paragraph; p. 890, heading of Table II"
+    basis: stated
+  - id: R10
+    text: >-
+      The same procedure is repeated every month: at the end of each month the ten portfolios are
+      formed anew.
+    source: "p. 887, Section II.A, second paragraph"
+    basis: stated
+  - id: R11
+    text: >-
+      A portfolio formed at the end of month t is held during month t+1 and no longer. Its return in
+      month t+1 is the plain average of R(i, t+1) over its stocks that have a return in that month (A6, A11).
+    source: "pp. 887-888, Section II.A; p. 888, equation (3)"
+    basis: translation
+  - id: R12
+    text: >-
+      The strategy buys P1 and sells P10 for the same amount of money, so it needs no net investment.
+      Its return in a month is the return of P1 minus the return of P10, per dollar held on one side.
+    source: "p. 889, fourth paragraph on the page; p. 891, Table II, row P1-P10"
+    basis: stated
+  - id: R13
+    text: >-
+      Portfolios are held in each of the 648 months from January 1934 to December 1987. The first are
+      ranked on the returns of December 1933, the last on the returns of November 1987 (A7). These dates say
+      which months the paper reports. The signal is defined in the same way for every month and is not
+      blanked outside them.
+    source: "p. 887, Section II.A, end of the second paragraph; p. 888, Section II.B, first sentence; p. 890, heading of Table II"
+    basis: translation
+  - id: R14
+    text: >-
+      Measurement: not part of the signal and not to be coded; the engine does not do it either. The paper does not
+      report plain portfolio returns. For each portfolio p it reports the abnormal return a(p), which is the
+      intercept of the regression R(p, h) - RF(h) = a(p) + b(p) x (RM(h) - RF(h)) + error, fitted over the months h
+      in which the portfolio is held. R(p, h) is the portfolio's return in month h, RF(h) is the interest rate on
+      one-month Treasury bills, taken from CRSP, and RM(h) is the return of the CRSP equal-weighted index. For the
+      strategy the paper reports a(P1) - a(P10). Its t-statistics use the standard errors of White (1980), which
+      allow for heteroskedasticity.
+    source: "p. 888, Section II.A, equation (3) and the paragraph around it, and footnote 17; pp. 890-891, Table II"
+    basis: stated
+ambiguities:
+  - id: A1
+    text: >-
+      Which exchanges. The paper says only that returns come from the CRSP monthly returns file, in the
+      version that ran from January 1926 to December 1987. Its text names no exchange.
+    options:
+      - "Every stock on today's file, whatever its exchange: the New York Stock Exchange, the American Stock Exchange and NASDAQ (N, A, Q)."
+      - "New York Stock Exchange and American Stock Exchange only (N, A)."
+      - "New York Stock Exchange only (N)."
+    choice: "New York Stock Exchange and American Stock Exchange only (N, A)."
+    reason: >-
+      The paper speaks of transactions "on the stock exchanges". The market where NASDAQ stocks traded was not
+      called an exchange then (this is general knowledge, not in the paper). The paper announces no restriction to
+      one exchange, which speaks against the third option. The point turns on what the named data file held in 1987.
+      That is a fact about the data and not a reading of the paper, and it is to be confirmed from the data
+      provider's documentation before the case is frozen.
+    source: "p. 883, Section I.B, first sentence, and footnote 5; p. 895, Section III.C, second sentence"
+  - id: A2
+    text: >-
+      Which kinds of security. The paper speaks of securities, individual securities and stocks, and gives
+      no rule on the kind of share: ordinary common shares, shares of foreign companies, funds, trusts, units.
+    options:
+      - "Every security on the file."
+      - "Ordinary common shares of US companies only."
+    choice: "Ordinary common shares of US companies only."
+    reason: >-
+      This is a rule of the project, not a reading of the paper. Where a paper does not restrict the kind of security,
+      the project tests it on ordinary common shares of US companies. The kinds of security on the stock file have
+      changed since: funds that trade like shares did not exist when most of these papers were written. A rule
+      about stocks is tested on stocks. Where a paper states its own restriction, the paper's is used.
+    source: "p. 881, abstract; p. 883, Section I.B, first sentence"
+  - id: A3
+    text: >-
+      Which stocks are ranked in a month. The paper ranks the securities on their return in month t and does not say
+      what else a security must have. Another strategy in the same tables, a sort on a forecast from a regression, can
+      rank a security only if it has a return in each of the months t to t-11, in month t-23 and in month t-35.
+      The paper compares its strategies stock by stock, which would be natural if all of them ranked the same securities.
+    options:
+      - "A return in month t is enough."
+      - "The same securities as under the regression strategy: a return in each of the months t to t-11, in month t-23 and in month t-35."
+    choice: "A return in month t is enough."
+    reason: >-
+      The sentence that defines the strategy rests it solely on the one-month lagged return, and the paper never says that
+      its strategies share one sample. The words do not decide, and this is the simplest reading.
+      The other reading would leave out every stock with less than three years of returns on the file.
+    source: "p. 888, Section II.A, first paragraph on the page; p. 887, Section II.A, second paragraph; p. 893, Table IV; p. 896, Section III.C, second paragraph on the page"
+  - id: A4
+    text: >-
+      Which end of the ranking is P1. The securities are ranked in ascending order, and the top decile goes to P1.
+      The top of an ascending order can be read as its first tenth (the lowest returns) or as the tenth with the
+      highest values.
+    options:
+      - "P1 holds the lowest returns of month t and P10 the highest."
+      - "P1 holds the highest returns of month t and P10 the lowest."
+    choice: "P1 holds the lowest returns of month t and P10 the highest."
+    reason: >-
+      An ascending order starts with the lowest value. The paper also ranks in descending order for its other two
+      strategies and in ascending order here, which only makes a difference if the order decides which end is P1.
+    source: "p. 887, Section II.A, second paragraph; p. 888, Section II.A, first paragraph on the page"
+  - id: A5
+    text: >-
+      How the ten groups are cut. The paper speaks of deciles and says nothing about tied returns (such as several
+      stocks with a return of exactly zero), about a number of stocks that ten does not divide, or about whose
+      values set the cut points.
+    options:
+      - "Ten groups of equal number by rank, over all ranked stocks."
+      - "Cut points at the 10th, 20th and so on to the 90th percentile of the signal over all ranked stocks, a stock at a cut point going to the lower group (what the engine does)."
+      - "Cut points taken from a part of the stocks only, such as one exchange."
+    choice: "Cut points at the 10th, 20th and so on to the 90th percentile of the signal over all ranked stocks, a stock at a cut point going to the lower group (what the engine does)."
+    reason: >-
+      The paper ranks the securities without setting any apart, so all of them set the cut points.
+      Between the first two options the paper does not decide, and the engine's rule is the one at hand.
+    source: "p. 887, Section II.A, second paragraph; p. 888, Section II.A, first paragraph on the page"
+  - id: A6
+    text: >-
+      A stock that is ranked at the end of month t but has no return in month t+1, because it left the
+      file or the return is missing. The paper mentions neither such stocks nor delisting.
+    options:
+      - "Rank it, and leave it out of that month's average, which is taken over the stocks that have a return."
+      - "Leave it out before the ranking, which uses knowledge of month t+1."
+      - "Count its return as zero."
+      - "Give it a return for leaving the file (a delisting return), where the data have one."
+    choice: "Rank it, and leave it out of that month's average, which is taken over the stocks that have a return."
+    reason: >-
+      The words do not decide, and the average over the returns that exist is the simplest reading: it adds no number
+      that the paper does not mention, and the ranking uses nothing that was unknown when it was made. What the
+      file's return for a stock's last month contains is a matter of the data, not of the paper.
+    source: "p. 887, Section II.A, second paragraph; p. 890, heading of Table II"
+  - id: A7
+    text: >-
+      The first and last month. The paper gives January 1934 as the starting period for forming portfolios and 1987 as
+      the ending period. January 1934 can be the first month in which portfolios are held, or the month whose
+      returns are ranked first, with portfolios held from February 1934.
+    options:
+      - "Held from January 1934 (ranked on the returns of December 1933) to December 1987: 648 months."
+      - "First ranked on the returns of January 1934 and held from February 1934 to December 1987: 647 months."
+    choice: "Held from January 1934 (ranked on the returns of December 1933) to December 1987: 648 months."
+    reason: >-
+      The start was set by the regression strategy of the same tables. Its forecast for a holding month uses the
+      regressions of the 60 months before, and January 1929 is the first month that can enter a regression, so
+      January 1934 is the first month that can be forecast. The heading of the main table gives the sample as
+      1934-1987, and the numbers of months behind Table III fit 54 Januaries.
+    source: "p. 887, Section II.A, end of the second paragraph; p. 883, footnote 5; p. 890, heading of Table II; p. 892, Table III"
+  - id: A8
+    text: >-
+      What the monthly return contains. The paper takes its returns from the CRSP monthly returns file and says that
+      they are computed from traded prices. It does not say whether dividends are in them, nor whether they are
+      simple or logarithmic returns.
+    options:
+      - "The file's own monthly return as it stands: a simple return that includes dividends."
+      - "The change in price alone."
+    choice: "The file's own monthly return as it stands: a simple return that includes dividends."
+    reason: >-
+      The paper takes its returns from the file and describes no change to them. That the file's return is simple and
+      includes dividends is a fact about the data, not said in the paper.
+    source: "p. 883, Section I.B, first sentence; p. 895, Section III.C, first sentence"
+  - id: A9
+    text: >-
+      Whether a day lies between the signal and the holding month. The signal is measured up to the close of the last
+      trading day of month t, and the portfolio is held from that same close. The paper also shows portfolios
+      whose signal leaves out that last day.
+    options:
+      - "No gap: the signal is the return of the whole of month t and the portfolio is held for the whole of month t+1."
+      - "The signal leaves out the last trading day of month t, and stocks that did not trade on that day are dropped (the paper's Table VI, Panel II)."
+    choice: "No gap: the signal is the return of the whole of month t and the portfolio is held for the whole of month t+1."
+    reason: >-
+      The paper defines the strategy on the one-month lagged return and gives its main table for it. It presents the
+      version without the last trading day as an additional test, for 1963 to 1987 only.
+    source: "p. 888, Section II.A, first paragraph on the page; p. 896, Section III.C, first three paragraphs on the page; p. 897, Table VI"
+  - id: A10
+    text: >-
+      Whether a stock is ranked when its price at the end of month t is the middle of bid and ask, because it did not
+      trade on the last trading day.
+    options:
+      - "Yes: every return in the monthly file is used."
+      - "No: a stock without a trade on the last trading day of month t is left out."
+    choice: "Yes: every return in the monthly file is used."
+    reason: >-
+      The paper leaves such stocks out only in the additional test of Section III.C, where it introduces the step as an
+      added precaution. It mentions no such step for the strategy itself.
+    source: "p. 896, Section III.C, second paragraph on the page, and footnote 22"
+  - id: A11
+    text: The weights are equal, but the paper does not say whether they are made equal again within the holding month.
+    options:
+      - "Equal at the start of month t+1 and then left alone, so that the portfolio's return is the plain average of its stocks' monthly returns."
+      - "Made equal again every day of month t+1."
+    choice: "Equal at the start of month t+1 and then left alone, so that the portfolio's return is the plain average of its stocks' monthly returns."
+    reason: The paper works with monthly returns and revises the portfolios once a month. This is the simplest reading.
+    source: "p. 887, Section II.A, second paragraph; p. 890, heading of Table II"
