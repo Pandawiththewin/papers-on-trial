@@ -70,6 +70,11 @@ def test_a_month_without_a_row_keeps_the_price_change_hidden_in_it():
     assert (ratio["after"] / ratio["before"]).to_numpy() == pytest.approx(expected.to_numpy(), rel=1e-12, nan_ok=True)
 
 
+def test_no_return_falls_below_the_lowest_of_the_plain_world():
+    huge = plant_accounts_effect(WORLD, ACCOUNTS, 1.0)
+    assert huge["mthret"].min() == -0.95 and (huge["mthprc"] > 0).all()
+
+
 def test_without_a_premium_nothing_changes():
     pd.testing.assert_frame_equal(plant_accounts_effect(WORLD, ACCOUNTS, 0.0), WORLD)
 
