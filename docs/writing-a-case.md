@@ -239,7 +239,7 @@ The lint reads `signal.py` without running it and looks for known bad patterns. 
 | `stock-number` | picking a stock by its number. Stock cases only |
 | `accounts-shift` | `shift`, `diff` or `pct_change` on accounting data. Use `months_ago` instead. In practice stock cases only |
 
-`check-case` has one more check of this kind: the word "targets" may not appear anywhere in `signal.py`, not even in a comment.
+`check-case` has one more check of this kind, called "targets not named". The code may hold no text that names a file kept from the coder (`targets.yaml`, `decisions.md`, `agreement.yaml` or the folder `readings`), nor the name `load_targets`. Comments do not count, and neither do ordinary words such as "the paper targets a volatility".
 
 ## The commands
 

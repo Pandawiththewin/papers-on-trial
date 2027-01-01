@@ -163,13 +163,50 @@ def test_the_function_must_have_the_name_for_its_kind(capsys, case):
     assert failed(gates) == ["signal.py"] and wanted in gates["signal.py"][1]
 
 
-@pytest.mark.parametrize("line", ['x = "cases/a/targets.yaml"', "targets = 1", "# see Targets.yaml"])
-def test_the_code_may_not_name_the_targets(capsys, case, line):
+@pytest.mark.parametrize(
+    "line",
+    [
+        'x = "cases/a/targets.yaml"',
+        'x = "Decisions.MD"',
+        'x = f"{1}/agreement.yaml"',
+        'x = b"targets.yaml"',
+        'x = "readings"',
+        'x = "cases/a/readings/b"',
+        'x = "readings\\\\a"',
+        "x = [load_targets]",
+        "x = a.load_targets",
+        "from pot.trial.targets import load_targets as x",
+    ],
+)
+def test_the_code_may_not_name_what_is_kept_from_the_coder(capsys, case, line):
     source = (case / "signal.py").read_text(encoding="utf-8")
     (case / "signal.py").write_text(source + line + "\n", encoding="utf-8")
     _, gates = quick(capsys, case)
-    assert failed(gates) == ["targets not named"]
+    assert "targets not named" in failed(gates)
     assert f"line {len(source.splitlines()) + 1}" in gates["targets not named"][1]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "# the paper targets a volatility; see targets.yaml, decisions.md and readings/a",
+        "TARGETS = 1",
+        'X = "the target"',
+        'X = "two readings of the rule"',
+        'X = "my_targets_yaml"',
+    ],
+)
+def test_ordinary_words_and_comments_do_not_count(capsys, case, line):
+    with (case / "signal.py").open("a", encoding="utf-8") as file:
+        file.write(line + "\n")
+    code, gates = quick(capsys, case)
+    assert code == 0 and gates["targets not named"][0] == "PASS"
+
+
+def test_code_that_is_no_python_fails_once(capsys, case):
+    (case / "signal.py").write_text("def compute(:\n", encoding="utf-8")
+    _, gates = quick(capsys, case)
+    assert failed(gates) == ["signal.py"] and gates["targets not named"] == ("not run", "signal.py is not valid Python")
 
 
 def test_the_battery_decides_when_it_is_run(capsys, tmp_path, monkeypatch):
@@ -190,7 +227,7 @@ def never(case_dir):
     raise AssertionError("the battery must not run")
 
 
-@pytest.mark.parametrize("extra", ["\n\nimport os\n", "# targets\n"])
+@pytest.mark.parametrize("extra", ["\n\nimport os\n", "\nX = 'targets.yaml'\n"])
 def test_code_that_fails_a_reading_check_is_not_run(case, extra):
     with (case / "signal.py").open("a", encoding="utf-8") as file:
         file.write(extra)

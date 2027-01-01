@@ -17,12 +17,13 @@ from pot.battery.lint import LintReport, lint_source
 from pot.battery.run import BatteryReport
 from pot.market.battery import lint_market_source
 from pot.market.spec import MarketSpec, load_market_spec
+from pot.trial.kept import DECISIONS, TARGETS, lines_that_name_kept_files
 from pot.trial.kind import MARKET, case_kind
 from pot.trial.spec import CaseSpec, SpecError, load_spec
 from pot.trial.targets import load_targets
 
 PASS, FAIL, NOT_RUN = "PASS", "FAIL", "not run"
-SPEC, TARGETS, DECISIONS, CODE, FROZEN = "spec.yaml", "targets.yaml", "decisions.md", "signal.py", "frozen.yaml"
+SPEC, CODE, FROZEN = "spec.yaml", "signal.py", "frozen.yaml"
 HEADINGS = ("Engine gaps", "Data needed")
 FROZEN_FILES = (CODE, SPEC, TARGETS)
 FROZEN_NOTE = "# Written by python -m pot freeze-case: the SHA-256 of each file. check-case compares them. Do not edit.\n"
@@ -123,11 +124,15 @@ def _code_gate(source: str, market: bool) -> Gate:
 
 
 def _names_gate(source: str) -> Gate:
-    """A plain search of the whole text, comments included: the coder has no reason to write the word."""
-    lines = [str(number) for number, line in enumerate(source.splitlines(), start=1) if "targets" in line.lower()]
+    """The code may not reach for the paper's own numbers. Comments may say what they like."""
+    name = "targets not named"
+    try:
+        lines = lines_that_name_kept_files(source)
+    except SyntaxError:
+        return Gate(name, NOT_RUN, f"{CODE} is not valid Python")
     if lines:
-        return Gate("targets not named", FAIL, f'the word "targets" at line {", ".join(lines)}')
-    return Gate("targets not named", PASS, "the code never names them")
+        return Gate(name, FAIL, f"a file kept from the coder is named at line {', '.join(map(str, lines))}")
+    return Gate(name, PASS, "the code never names them")
 
 
 def _battery_gate(case: Path, battery: Battery | None, runnable: bool) -> Gate:
