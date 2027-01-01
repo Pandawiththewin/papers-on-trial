@@ -131,7 +131,8 @@ EVERY_MONTH = tuple(range(1, 13))
 
 def test_the_defaults_are_the_monthly_strategy_on_all_common_shares(tmp_path):
     for spec in (load_spec(TOY), with_portfolio(tmp_path, **QUANTILES)):
-        assert (spec.universe, spec.exchanges, spec.exclude_financials, spec.min_price) == ("ff_common", ("N", "A", "Q"), False, None)
+        assert (spec.universe, spec.exchanges) == ("ff_common", ("N", "A", "Q"))
+        assert (spec.exclude_financials, spec.min_price) == (False, None)
         assert (spec.formation_months, spec.holding_months) == (EVERY_MONTH, 1)
         assert (spec.sort, spec.long_cut, spec.short_cut) == ("quantiles", None, None)
 

@@ -19,7 +19,9 @@ signal: {name: given, sign: 1}
 rules:
   - {id: R1, text: The signal is given., source: synthetic example, basis: stated}
 """
-SCORES = "portfolio: {sort: thresholds, long: {at_least: 5}, short: {at_most: 4}, weighting: equal, formation_months: [1], holding_months: 3}\n"
+SCORES = """portfolio: {sort: thresholds, long: {at_least: 5}, short: {at_most: 4}, weighting: equal,
+  formation_months: [1], holding_months: 3}
+"""
 GIVEN = "def compute_signal(data):\n    return data.wide('mthvol')\n"
 MOMENTUM = """from pot.api import cumulative_return
 
