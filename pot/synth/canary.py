@@ -11,9 +11,7 @@ import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
-import pandas as pd
-
-from pot.synth.world import make_world
+# pandas is imported by the functions that make data: the scanner needs only the marks, and starts faster without it.
 
 CANARY_WORD = "".join(["ZZ", "CANARY"])  # joined at run time, so this file does not trip the scanner
 LETTERS = "BCDFGHJKLMNPQRSTVWXZ"
@@ -61,8 +59,12 @@ def _marked(values, digits: str) -> list[str]:
     return [f"{value:.4f}{digits}" for value in values]
 
 
-def canary_table(marks: Marks, seed: int = 1, n_stocks: int = 300, n_months: int = 240, premium_sd: float = 0.02) -> pd.DataFrame:
+def canary_table(marks: Marks, seed: int = 1, n_stocks: int = 300, n_months: int = 240, premium_sd: float = 0.02):
     """A synthetic stock panel in the layout of a CRSP monthly file, with every value marked."""
+    import pandas as pd
+
+    from pot.synth.world import make_world
+
     if n_stocks > 999:
         raise ValueError("at most 999 stocks")
     panel = make_world(seed=seed, n_stocks=n_stocks, n_months=n_months, premium_sd=premium_sd)

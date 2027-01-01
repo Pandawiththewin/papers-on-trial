@@ -43,9 +43,16 @@ def stop():
 
 def test_the_release_program_asks_first(monkeypatch, tmp_path):
     monkeypatch.setattr(crash, "no_crash_reports", stop)
-    config = run.RunConfig(tmp_path / "v", tmp_path / "s", tmp_path / "o", tmp_path / "r", "demo", "check", "r-1", "", "")
+    config = run.RunConfig(tmp_path / "v", tmp_path / "s", "demo", "check", "r-1", "", "")
     with pytest.raises(Stop):
         run.run_vault(config)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_program_that_sends_the_reports_asks_first(monkeypatch, tmp_path):
+    monkeypatch.setattr(crash, "no_crash_reports", stop)
+    with pytest.raises(Stop):
+        run.send(tmp_path / "v", tmp_path / "o", tmp_path / "r", 0.0, 1.0, ["r-1"])
     assert list(tmp_path.iterdir()) == []
 
 

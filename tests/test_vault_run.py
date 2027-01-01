@@ -8,7 +8,7 @@ from pot.synth.world import make_world
 from pot.trial.runner import run_case
 from pot.vault.ledger import Ledger
 from pot.vault.report import from_bytes
-from pot.vault.run import EXIT_ERROR_REPORT, EXIT_NOTHING_LEFT, EXIT_REFUSED, EXIT_RELEASED, EXIT_SCAN_FINDING, sweep_outbox
+from pot.vault.run import EXIT_ERROR_REPORT, EXIT_NOTHING_LEFT, EXIT_REFUSED, EXIT_RELEASED, EXIT_SCAN_FINDING, sweep_outbox, wait_for_step
 
 
 @pytest.fixture
@@ -52,6 +52,55 @@ def test_the_outbox_shows_the_day_and_not_the_time(world):
     for path in (*world.outbox.iterdir(), world.outbox):
         assert path.stat().st_mtime == midnight
         assert path == world.outbox or path.stat().st_atime == midnight
+
+
+def test_nothing_is_written_outside_before_a_whole_step(checked):
+    """Before: the journal of the outbox's disk showed to the millisecond when the report was ready."""
+    world = checked
+    seen = []
+
+    def watch():
+        while not (world.outbox / "r-20270203-002.json").exists():
+            seen.append((time.time(), sorted(path.name for path in world.outbox.iterdir()), world.outbox.stat().st_mtime))
+            time.sleep(0.02)
+
+    started = time.time()
+    assert world.stage(number=2) == EXIT_RELEASED
+    assert (world.work(2) / "staged" / "r-20270203-002.json").exists()
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    (world.outbox / "rows.csv").write_text("x", encoding="utf-8")  # must not be moved early either
+    before, changed = sorted(path.name for path in world.outbox.iterdir()), world.outbox.stat().st_mtime
+    step = 4.0
+    assert world.send([2], started, step) == EXIT_SCAN_FINDING
+    watcher.join(10)
+    quiet = [moment for moment, names, modified in seen if names == before and modified == changed]
+    steps = (max(quiet) - started) / step
+    assert abs(steps - round(steps)) < 0.1 and round(steps) >= 1
+
+
+@pytest.mark.parametrize("passed,waits", [(0.0, 60.0), (0.5, 59.5), (59.0, 1.0), (60.0, 0.0), (61.0, 59.0), (-5.0, 65.0)])
+def test_the_wait_ends_on_a_whole_step(passed, waits):
+    now = [1000.0 + passed]
+
+    def sleep(seconds):
+        assert 0 < seconds <= 1
+        now[0] += seconds
+
+    wait_for_step(1000.0, 60.0, clock=lambda: now[0], sleep=sleep)
+    assert now[0] - (1000.0 + passed) == pytest.approx(waits)
+
+
+def test_only_signed_reports_leave_the_vault(world):
+    started = time.time()
+    assert world.stage(number=1) == EXIT_RELEASED
+    assert world.stage(number=2) == EXIT_RELEASED
+    staged = world.work(2) / "staged" / "r-20270203-002.json"
+    staged.write_bytes(staged.read_bytes().replace(b"own", b"gap"))
+    (world.work(1) / "staged" / "rows.json").write_text("{}", encoding="utf-8")
+    assert not world.outbox.exists()
+    assert world.send([1, 2], started) == EXIT_SCAN_FINDING
+    assert sorted(path.name for path in world.outbox.iterdir()) == ["r-20270203-001.json", "r-20270203-001.json.sig"]
 
 
 def test_a_check_run_never_sees_data_after_the_sample(world):

@@ -8,8 +8,8 @@ Runs one paper on the licensed data. The owner starts this by hand, with Claude 
 Settings are read from wall.json next to this file. Use the copy installed outside the
 repository, never the one inside it: docs/owner-setup.md explains why.
 With -DryRun the vault is an ordinary folder and nothing on the PC is mounted or locked.
-The drive stays open until a multiple of run_whole_minutes since the run started, so the time
-it is locked again says little about how long the paper's code took.
+The report leaves the vault, and the drive is locked, a multiple of run_whole_minutes after the run
+started. So the times of both say little about how long the paper's code took.
 
 This script prints fixed sentences, names of files in the repository and the commit. It
 never prints anything it read from the vault.
@@ -207,11 +207,9 @@ function Wait-WholeStep($Clock) {
     }
 }
 
-# Run the release program, and stop it if Claude appears. Whatever the outcome, the run ends on a whole step.
-function Invoke-Release([string]$Source, [string]$RunId, [string]$Sha, [string]$Temp) {
-    $clock = [System.Diagnostics.Stopwatch]::StartNew()
-    $process = Start-VaultPython @('-I', '-B', (Join-Path $Source 'pot\vault\run.py'), $script:Vault, $Source, $script:Outbox,
-        $script:Repository, $Paper, $Mode, $RunId, $Sha, (Get-Sha256 $script:LockFile)) $Temp
+# Run one part of the release program, and stop it if Claude appears.
+function Invoke-ReleaseProgram([string]$Source, [string[]]$Arguments, [string]$Temp) {
+    $process = Start-VaultPython (@('-I', '-B', (Join-Path $Source 'pot\vault\run.py')) + $Arguments) $Temp
     while (-not $process.WaitForExit(1000)) {
         if (Test-ClaudeRunning) {
             & "$env:SystemRoot\System32\taskkill.exe" /PID $process.Id /T /F | Out-Null
@@ -219,8 +217,28 @@ function Invoke-Release([string]$Source, [string]$RunId, [string]$Sha, [string]$
             Stop-Run 20
         }
     }
-    Wait-WholeStep $clock
     return $process.ExitCode
+}
+
+# One paper up to the signed report, which stays in the vault.
+function Invoke-Run([string]$Source, [string]$Paper, [string]$Mode, [string]$RunId, [string]$Sha) {
+    $arguments = @('stage', $script:Vault, $Source, $Paper, $Mode, $RunId, $Sha, (Get-Sha256 $script:LockFile))
+    return Invoke-ReleaseProgram $Source $arguments (Join-Path $script:Vault "work\$RunId\temp")
+}
+
+# Copy the reports of the finished runs to the outbox. The release program waits for a whole step before it
+# writes there. If it did not get that far, this waits, so that the drive is locked on a whole step anyway.
+function Send-Reports([string]$Source, [string[]]$RunIds, $Clock, [long]$Started) {
+    $code = 0
+    if ($RunIds.Count -gt 0) {
+        $script:Released = $RunIds[0]
+        $arguments = @('send', $script:Vault, $Source, $script:Outbox, $script:Repository, "$Started", "$($script:StepSeconds)") + $RunIds
+        $code = Invoke-ReleaseProgram $Source $arguments (Join-Path $script:Vault "work\$($RunIds[0])\temp")
+        $late = $Clock.Elapsed.TotalSeconds % $script:StepSeconds
+        if (($code -eq 0 -or $code -eq 12) -and $late -lt $script:StepSeconds / 5) { return $code }
+    }
+    Wait-WholeStep $Clock
+    return $code
 }
 
 $code = 1
@@ -290,8 +308,12 @@ try {
         Confirm-Typed 'Type the paper id to start' $Paper
 
         $script:Step = 'running the release program'
-        $script:Released = $runId
-        $code = Invoke-Release $source $runId $sha $temp
+        $clock = [System.Diagnostics.Stopwatch]::StartNew()
+        $started = [System.DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        $code = Invoke-Run $source $Paper $Mode $runId $sha
+        $ready = @(if ($code -in 0, 10, 11) { $runId })
+        $sent = Send-Reports $source $ready $clock $started
+        if ($sent -ne 0) { $code = $sent }
         if ($Results.ContainsKey($code)) { Write-Host $Results[$code] }
         else { Write-Host 'The release program ended without a result. Its log is in the vault.' }
     }

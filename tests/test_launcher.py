@@ -185,6 +185,27 @@ def test_it_stops_when_claude_starts_during_a_run(setup):
     assert not setup.outbox.exists()
 
 
+class Watcher:
+    """Notes when the outbox comes into being. It is made by the first thing written to it."""
+
+    def __init__(self, setup):
+        assert not setup.outbox.exists()
+        self.outbox, self.seen, self.over = setup.outbox, None, False
+        self.thread = threading.Thread(target=self.watch, daemon=True)
+        self.thread.start()
+
+    def watch(self):
+        while self.seen is None and not self.over:
+            if self.outbox.exists():
+                self.seen = time.time()
+            time.sleep(0.02)
+
+    def first_seen(self):
+        self.over = True
+        self.thread.join()
+        return self.seen
+
+
 STEP_SIGNALS = {"released": "return data.wide('shrout')", "failed": "raise ValueError"}
 
 
@@ -199,7 +220,9 @@ def timed(at_once, built, tmp_path_factory):
         setup.commit()
         setup.approve()
         setup.change_settings(run_whole_minutes=2, seconds_per_minute=5)
-        return setup, setup.paper()[0]
+        watcher = Watcher(setup)
+        code = setup.paper()[0]
+        return setup, code, watcher.first_seen()
 
     return at_once(work, setups)
 
@@ -207,7 +230,7 @@ def timed(at_once, built, tmp_path_factory):
 @pytest.mark.parametrize("name", STEP_SIGNALS)
 def test_a_run_ends_on_a_whole_number_of_steps(timed, name):
     """Before: the time the drive was locked said to the second how long the paper's code took."""
-    setup, code = timed[name]
+    setup, code, _ = timed[name]
     assert code == {"released": 0, "failed": 11}[name]
     (temp,) = setup.vault.glob("work/*/temp")  # made just before the release program starts
     lasted = setup.vault.stat().st_mtime - temp.stat().st_birthtime  # the folder changed last when the vault was closed
@@ -216,12 +239,22 @@ def test_a_run_ends_on_a_whole_number_of_steps(timed, name):
     assert len(setup.world.leaks()) == 0
 
 
+@pytest.mark.parametrize("name", STEP_SIGNALS)
+def test_the_report_leaves_the_vault_on_a_whole_step(timed, name):
+    """Before: the journal of the outbox's disk recorded the moment the paper's code was done."""
+    setup, _, appeared = timed[name]
+    (temp,) = setup.vault.glob("work/*/temp")
+    waited = appeared - temp.stat().st_birthtime
+    assert waited > 9.5
+    assert (waited + 0.5) % 10 < 2.5
+
+
 def test_it_also_stops_when_claude_starts_while_it_waits(approved):
     setup = approved
     setup.change_settings(seconds_per_minute=250)
 
     def claude_starts():
-        while not list(setup.outbox.glob("*.sig")):
+        while not list(setup.vault.glob("work/*/staged/*.sig")):
             time.sleep(0.2)
         setup.flag.touch()
 
@@ -229,6 +262,7 @@ def test_it_also_stops_when_claude_starts_while_it_waits(approved):
     begin = time.monotonic()
     assert setup.paper()[0] == 20
     assert time.monotonic() - begin < 120
+    assert not setup.outbox.exists()  # the report was ready and is still in the vault
 
 
 @pytest.mark.parametrize("value", [None, 0, 1.5, "soon"])
