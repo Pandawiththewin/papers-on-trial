@@ -1,0 +1,16 @@
+# When a reserve may take the place of a listed market paper (design spec, section 4,
+# "No replacement after the freeze", and the rows of 2027-01-01 in section 23).
+# Status: draft. This file is frozen at the protocol freeze (design spec, section 13),
+# before any real-data return is computed. After that, a change here is a
+# recorded deviation, never a silent edit.
+# In words: docs/paper-lists.md, "Replacing a paper".
+version: draft
+replace_before_the_freeze: true       # only when a listed paper proves ineligible before any of its data is run
+reasons_allowed:
+  - a series the paper needs cannot be had as free public data
+  - no full text of the paper can be obtained
+reason_is_recorded: true              # in the inputs of the list, so the list shows it under "left_out"
+next_in: the first reserve that the written rules of the list allow
+replace_after_the_freeze: false       # nothing is replaced, whatever the reason
+a_failed_rebuild_is_replaced: false   # the paper stays in the count as "not tested", with its reason
+a_result_is_a_reason: false           # how a strategy did is never a reason, before or after the freeze

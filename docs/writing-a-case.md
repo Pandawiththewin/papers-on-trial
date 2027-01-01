@@ -363,3 +363,13 @@ With `--code-only` there is a line for each file kept from the coder: `targets.y
 The battery has five parts. For a stock case: the lint; cutting the data off at a date, after which no earlier value may change; turning later data into garbage, with the same demand; each stock on its own; and made-up markets with nothing to find, where the strategy must not look profitable. For a market case the fourth part is another one: results for the paper's own years may not change when later data is removed.
 
 `frozen.yaml` holds the SHA-256 of `spec.yaml`, `signal.py`, `targets.yaml` and, in a case that has one, `paper.yaml`. That is a long number worked out from the text of a file, and any change to the text changes it. From then on `check-case` fails if one of them was changed, and names it. A frozen case is never frozen again by the command. `decisions.md` and `review.md` may still grow.
+
+## When the check on the paper's own years fails
+
+After the freeze of the case, the code runs on real data of the paper's own years, and the result is compared with the number in `targets.yaml` (`protocol/replication_bands.yaml`). For the 15 market papers of version 1 this happens if it fails (`protocol/fallback_rule.yaml`):
+
+- **Look for the cause** in totals and averages of the paper's own years only, never at a later year.
+- **The code** may change only together with a new test on made-up data that failed before the change.
+- **The rules** may change only with a correction that names the page of the paper.
+- **At most three runs** on the paper's own years, the first one included.
+- **After that** the paper is recorded as "not tested", with its reason. It stays in the count of 15, gets no outcome, and no reserve takes its place.
