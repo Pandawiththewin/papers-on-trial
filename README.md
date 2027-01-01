@@ -2,6 +2,8 @@
 
 100 published trading-strategy papers, each tested on the years the authors studied and then on the years after publication, with trading costs included.
 
+New here? [How it works](docs/how-it-works.md) explains the whole project in plain English and needs no finance background.
+
 **Status:** the design is approved (see `docs/superpowers/specs/`). The engines for stock strategies, whole-market strategies, trading costs and company accounts, and the verdict rules, are built and tested on made-up data only. No real data has been used and there are no results yet.
 
 ## The plan
@@ -51,6 +53,7 @@ Cases that declare company accounts (`cases/toy_asset_growth`, `cases/toy_earnin
 
 ## What is where
 
+- `docs/how-it-works.md`: the plain-English guide to the whole project, for a reader with no finance background.
 - `cases/`: one folder per strategy, with its rules in `spec.yaml`, its code in `signal.py`, the numbers the paper itself reports in `targets.yaml` and a record of which copy of the paper was read in `paper.yaml`. The `kind` in the spec is `stock` or `market`. `docs/writing-a-case.md` describes every file and field. So far there are toy cases and the first records of the pilot papers.
 - `docs/roles/`: the instructions given to the four kinds of AI agent that work on a paper. The librarian finds a free and legal copy. The reader writes down the paper's rules. The coder turns the rules into code without ever seeing the paper. The breaker tries to show that the code is wrong. In the pilot two readers read each paper separately, and `docs/roles/settling.md` says how their two readings become one. `protocol/disclosure.md` lists what went wrong along the way and what was seen that should not have been.
 - `pot/trial/`, `pot/portfolio/`: run and judge a stock case.
