@@ -1,5 +1,6 @@
 /**
- * Writes made-up papers into site/data/. Nothing here comes from a real paper or a real
+ * Writes made-up papers into site/demo-data/, each file marked "fake": true. Real files are in
+ * site/data/ and come from "python -m pot site-data"; this script never touches them. Nothing here comes from a real paper or a real
  * market: the returns are random numbers, shifted so that every outcome appears about
  * equally often. The same seed always writes the same files.
  *
@@ -9,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
+const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "demo-data");
 const PAPERS = 98;
 const LAST_YEAR = 2025;
 const HEADER = {
@@ -74,7 +75,7 @@ function passing(tests) {
 /** The outcome table of the design, section 12, on made-up papers. */
 function judge(papers, costScale = 1) {
   const all = papers.map((p) => {
-    const judged = p.cost ? p.gross.map((g, i) => round(g - p.cost[i] * costScale, 4)) : p.gross;
+    const judged = p.cost ? p.gross.map((g, i) => g - p.cost[i] * costScale) : p.gross;
     return {
       id: p.id, net: p.cost !== null,
       gate: stats(cut(p, p.gross, "own")).t, own: stats(cut(p, judged, "own")), post: stats(cut(p, judged, "post")),
@@ -172,26 +173,25 @@ function makePaper(number) {
     weaker: Math.max(3.9 * unit("post"), netOwn * 0.35),
   }[plan];
   const netGap = Math.abs(netOwn) * between(1.2, 2.2); // on purpose unlike anything one would expect of a real paper
-  p.cost = priced ? Array.from({ length: n.own + n.gap + n.post }, () => round(cost * between(0.6, 1.4), 4)) : null;
+  // One total per calendar year, as a real release has it; each month of a year pays the same.
+  p.blocks = priced ? Array.from({ length: (n.own + n.gap + n.post) / 12 }, () => ({ months: 12, cost: round(12 * cost * between(0.6, 1.4), 4) })) : null;
+  p.cost = p.blocks && p.blocks.flatMap((block) => Array(12).fill(block.cost / 12));
   p.gross = [
     ...noise(n.own, netOwn + cost, sd), ...noise(n.gap, netGap + cost, sd), ...noise(n.post, netPost + cost, sd),
   ].map((v) => round(Math.max(-2, Math.min(2, v)), 4));
-  if (p.cost) p.net = p.gross.map((g, i) => round(g - p.cost[i], 4));
+  if (p.cost) p.net = p.gross.map((g, i) => g - p.cost[i]);
   return p;
 }
 
-const PERCENT = (x) => `${(x * 100).toFixed(2).replace("-", "\u2212")}%`;
+/** The fixed phrases of pot/site_data.py (REASONS). A test there compares them. */
 function reasonFor(v) {
-  const costs = v.net ? "after costs" : "before costs";
-  const before = `${PERCENT(v.own.mean)} a month in the paper's own years`;
-  const after = `${PERCENT(v.post.mean)} a month after publication`;
-  if (v.weaker) return `It earned ${after}, ${costs}, which is more than luck explains, but clearly less than the ${before}.`;
-  if (v.outcome === "still_works") return `It earned ${after}, ${costs}, which is more than luck explains across all papers tested.`;
-  if (v.outcome === "faded") return `The average return, ${costs}, fell from ${before} to ${after}, a larger drop than luck explains.`;
-  if (v.outcome === "never_worked") return `Before costs, the t-statistic in the paper's own years is ${v.gate.toFixed(2).replace("-", "\u2212")}, below the 1.96 needed.`;
-  if (v.outcome === "no_profit_after_costs") return `After costs, the t-statistic in the paper's own years is ${v.own.t.toFixed(2).replace("-", "\u2212")}, below the 1.96 needed.`;
-  if (v.post.n < MIN_POST) return `Only ${v.post.n} months have passed since publication, and the rule asks for at least ${MIN_POST}.`;
-  return `The return after publication is ${PERCENT(v.post.mean)} a month, ${costs}, too noisy to tell apart from zero or from the original return.`;
+  if (v.weaker) return "The average return after publication is above zero by more than luck explains, but it is also lower than in the paper's own years by more than luck explains.";
+  if (v.outcome === "still_works") return "The average return after publication is above zero by more than luck explains.";
+  if (v.outcome === "faded") return "The average return after publication is lower than in the paper's own years by more than luck explains.";
+  if (v.outcome === "never_worked") return "In the paper's own years, before costs, the average return is too close to zero to rule out luck, in our rebuild and in the outside check.";
+  if (v.outcome === "no_profit_after_costs") return "Once trading costs are taken off, the average return in the paper's own years is too close to zero to rule out luck.";
+  if (v.post.n < MIN_POST) return "Too few months have passed since publication to test the strategy.";
+  return "The return after publication is too uncertain: it is neither clearly above zero nor clearly lower than in the paper's own years.";
 }
 
 function makeCard(p, verdict, half, double) {
@@ -223,14 +223,15 @@ function makeCard(p, verdict, half, double) {
 
   const quotes = p.net ? round(Math.min(1, (LAST_YEAR - 2001) / (LAST_YEAR - p.start.own)) * between(0.7, 0.95), 2) : 0;
   const rough = round(between(0.01, 0.06), 2), similar = round(between(0.01, 0.08), 2);
-  const paid = p.net ? average(p.cost) : 0;
   const turnover = between(0.05, 0.9);
+  const trading = () => ({ turnover_long: round(turnover * 0.9, 4), turnover_short: round(turnover * 1.1, 4), spread_paid: round(Math.min(0.2, average(p.cost) / (2 * turnover)), 4) });
   const fallback = p.evidence === "their_signal" || p.evidence === "evaluated_only";
   const withheld = p.number === 17;
   const stock = p.kind === "stock";
 
   return {
     ...HEADER,
+    state: "finished",
     id: p.id,
     title: `Demo strategy ${p.number}: a made-up ${p.word} rule`,
     authors: PEOPLE[p.number % PEOPLE.length],
@@ -239,8 +240,8 @@ function makeCard(p, verdict, half, double) {
     kind: p.kind,
     category: p.word,
     signal: stock
-      ? `A made-up ${p.word} score for each stock, drawn from a random number generator.`
-      : `A made-up ${p.word} sign for the whole market, drawn from a random number generator.`,
+      ? `made-up ${p.word} score`
+      : `made-up ${p.word} sign`,
     rules: [
       {
         id: "R1",
@@ -274,20 +275,19 @@ function makeCard(p, verdict, half, double) {
     negative_since_publication: v.post.tRobust <= -1.645,
     evidence: p.evidence,
     evidence_note: p.kind === "market" && p.number % 2 === 0 ? "One of the demo series stands for a portfolio computed by someone else." : null,
-    replication: fallback ? "fallback" : p.number % 5 === 1 ? "approximately_matched" : "matched",
+    replication: fallback ? "fallback" : p.number % 5 === 1 ? "approximately_matched" : p.number % 13 === 0 ? "not_matched" : p.number % 13 === 7 ? "not_comparable" : "matched",
     replication_note: p.evidence === "evaluated_only" ? "Demo reason: the made-up release was refused because of thin months." : null,
+    paper_ratio: fallback || p.number % 13 === 7 ? null : { mean: p.number % 5 === 1 ? 1.62 : p.number % 13 === 0 ? 2.4 : 1.07, t_stat: 0.94 },
     windows: { own: window("own"), gap: window("gap"), post: window("post") },
     retained: kept,
     sharpe_post: round((v.post.mean / v.post.sd) * Math.sqrt(12), 2),
-    series: withheld ? null : { first_month: p.start.own * 100 + 1, gross: p.gross, net: p.net ?? null },
+    series: withheld ? null : { first_month: p.start.own * 100 + 1, gross: p.gross, cost_blocks: p.blocks },
     series_note: withheld ? "Demo of a card whose monthly series may not be republished under its source's terms. The statistics are still shown." : null,
     costs: p.net
       ? {
           kind: "stock",
           shares: { closing_quotes: quotes, estimated: round(1 - quotes - rough - similar, 2), similar_stock: similar, rule_of_thumb: rough },
-          turnover_per_side: round(turnover, 2),
-          monthly_cost: round(paid, 4),
-          spread_paid: round(Math.min(0.2, paid / (2 * turnover)), 4),
+          windows: Object.fromEntries(["own", "gap", "post"].map((name) => [name, count(p, name) < MIN_MONTHS ? null : trading()])),
           half: { outcome: half.get(p.id).outcome, changes: half.get(p.id).outcome !== v.outcome },
           double: { outcome: double.get(p.id).outcome, changes: double.get(p.id).outcome !== v.outcome },
         }
@@ -301,7 +301,7 @@ function makeCard(p, verdict, half, double) {
         name,
         result: name === "null_world" && p.number === 30 ? "fail" : !stock && (name === "availability" || name === "real_data_truncation") ? "not_applicable" : "pass",
       })),
-      thin_months: stock && p.evidence !== "evaluated_only" ? ["0", "0", "0", "1-12", "13-24", "25-60", "61+"][p.number % 7] : null,
+      thin_months: stock && p.evidence !== "evaluated_only" ? [0, 0, 0, 7, 18, 40, 75][p.number % 7] : null,
       stocks_long: stock && p.evidence !== "evaluated_only" ? ["20-49", "50-99", "100-199", "200-499", "500-999", "1000+"][p.number % 6] : null,
       stocks_short: stock && p.evidence !== "evaluated_only" ? ["20-49", "50-99", "100-199", "200-499", "500-999", "1000+"][(p.number + (p.number % 2)) % 6] : null,
     },
@@ -316,7 +316,7 @@ function pooled(papers, pick) {
     const half = (Z90 * s.sd) / Math.sqrt(s.n);
     return { mean: round(s.mean, 4), low: round(s.mean - half, 4), high: round(s.mean + half, 4) };
   };
-  return { papers: papers.length, own: window("own"), gap: window("gap"), post: window("post") };
+  return { own: window("own"), gap: window("gap"), post: window("post") };
 }
 
 /** Indented JSON, with a series written as one line per year. */
@@ -341,30 +341,44 @@ const tally = Object.fromEntries(
   ["still_works", "faded", "never_worked", "no_profit_after_costs", "too_early"].map((o) => [o, cards.filter((c) => c.outcome === o).length]),
 );
 
+const priced = papers.filter((p) => p.net);
+const unfinished = [[99, "waiting_for_data"], [100, "listed"]].map(([n, state]) => ({
+  id: `demo_${String(n).padStart(3, "0")}`,
+  title: state === "listed" ? null : `Demo strategy ${n}: a made-up value rule`,
+  authors: PEOPLE[n % PEOPLE.length],
+  year: 1990 + (n % 10),
+  journal: "Journal of Invented Examples",
+  kind: "stock",
+  state,
+}));
+
 const existing = join(OUT, "scoreboard.json");
 if (existsSync(existing) && JSON.parse(readFileSync(existing, "utf8")).fake !== true) {
-  console.error("data/ does not hold demo data. Nothing was changed.");
+  console.error("demo-data/ holds files that are not marked as made up. Nothing was changed.");
   process.exit(1);
 }
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, "papers"), { recursive: true });
 for (const card of cards) write(`papers/${card.id}.json`, card);
+for (const paper of unfinished) {
+  const links = paper.state === "listed" ? { spec: null, code: null } : { spec: `cases/${paper.id}/spec.yaml`, code: `cases/${paper.id}/signal.py` };
+  write(`papers/${paper.id}.json`, { ...HEADER, ...paper, links: { ...links, review: null } });
+}
 write("scoreboard.json", {
   ...HEADER,
+  as_of: null,
   totals: {
     planned: 100,
     finished: cards.length,
     outcomes: tally,
-    pooled: { level: LEVEL, gross: pooled(papers, (p) => p.gross), net: pooled(papers.filter((p) => p.net), (p) => p.net) },
+    pooled: {
+      level: LEVEL,
+      papers: Object.fromEntries(["own", "gap", "post"].map((name) => [name, priced.filter((p) => count(p, name) > 0).length])),
+      gross: pooled(priced, (p) => p.gross),
+      net: pooled(priced, (p) => p.net),
+    },
   },
   papers: cards.map(row),
-  not_tested: [99, 100].map((n) => ({
-    id: `demo_${String(n).padStart(3, "0")}`,
-    title: `Demo strategy ${n}: a made-up value rule`,
-    authors: PEOPLE[n % PEOPLE.length],
-    year: 1990 + (n % 10),
-    kind: "stock",
-    reason: "Demo reason: the made-up data this rule needs does not exist.",
-  })),
+  unfinished,
 });
 console.log(`${cards.length} demo papers written`, tally);

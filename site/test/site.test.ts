@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScoreboardRow } from "../lib/contract.ts";
-import { fixed, monthName, names, percent, years } from "../lib/format.ts";
+import { dayName, fixed, monthName, names, paperName, percent, years } from "../lib/format.ts";
 import { parseMarkdown } from "../lib/markdown.ts";
 import { DEMO_NOTICE, WRDS_LINE, demoNotice, wrdsLine } from "../lib/notices.ts";
 import { runningTotal, ticks, yearEnds } from "../lib/series.ts";
@@ -57,6 +57,10 @@ describe("numbers as text", () => {
     expect(years(1991, 1991)).toBe("1991");
     expect(years(null, null)).toBe("none");
     expect(monthName(202512)).toBe("December 2025");
+    expect(dayName("2027-02-03")).toBe("3 February 2027");
+    const paper = { title: null, authors: ["A", "B"], year: 1999, journal: "J" };
+    expect(paperName(paper)).toBe("A and B (1999), J");
+    expect(paperName({ ...paper, title: "T" })).toBe("T, A and B (1999), J");
     expect(names(["A"])).toBe("A");
     expect(names(["A", "B", "C"])).toBe("A, B and C");
   });

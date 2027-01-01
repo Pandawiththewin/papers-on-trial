@@ -20,7 +20,8 @@ const SHAPE: Record<Outcome, React.ReactNode> = {
   too_early: <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.75" strokeDasharray="2.9 2" />,
 };
 
-export function OutcomeLabel({ outcome, tags = [] }: { outcome: Outcome; tags?: Tag[] }) {
+export function OutcomeLabel({ outcome, tags = [], provisional = false }: { outcome: Outcome; tags?: Tag[]; provisional?: boolean }) {
+  const words = [...tags.map((t) => TAG_LABEL[t]), ...(provisional ? ["provisional"] : [])];
   return (
     <span className="outcome">
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -28,7 +29,7 @@ export function OutcomeLabel({ outcome, tags = [] }: { outcome: Outcome; tags?: 
       </svg>
       <span>
         {OUTCOME_LABEL[outcome]}
-        {tags.length > 0 && <span className="tags"> {tags.map((t) => TAG_LABEL[t]).join(", ")}</span>}
+        {words.length > 0 && <span className="tags"> {words.join(", ")}</span>}
       </span>
     </span>
   );

@@ -1,11 +1,12 @@
 import { OutcomeLabel } from "@/components/Outcome";
 import { PooledChart } from "@/components/PooledChart";
 import { Scoreboard } from "@/components/Scoreboard";
+import { PageLink } from "@/components/PageLink";
 import { GLYPH_LIMIT } from "@/components/WindowGlyph";
-import { OUTCOMES } from "@/lib/contract";
-import { names, percent } from "@/lib/format";
+import { OUTCOMES, STATES } from "@/lib/contract";
+import { paperName, percent } from "@/lib/format";
 import { siteData } from "@/lib/load";
-import { COSTS_EXCLUDED, OUTCOME_MEANING } from "@/lib/words";
+import { COSTS_EXCLUDED, OUTCOME_MEANING, STATE_LABEL, STATE_MEANING } from "@/lib/words";
 
 export default function Home() {
   const { board } = siteData();
@@ -25,7 +26,11 @@ export default function Home() {
             {board.provisional && " Every outcome shown here is provisional until all of them are in."}
           </p>
         </div>
-        <PooledChart pooled={totals.pooled} fake={board.fake} />
+        {totals.pooled ? (
+          <PooledChart pooled={totals.pooled} fake={board.fake} />
+        ) : (
+          <p className="sheet">No paper has an outcome yet, so there is no average to show.</p>
+        )}
       </section>
 
       <section className="wrap band" aria-labelledby="outcomes">
@@ -62,17 +67,23 @@ export default function Home() {
             share of.
           </p>
         </div>
-        <Scoreboard papers={board.papers} />
-        {board.not_tested.length > 0 && (
+        {board.papers.length > 0 ? <Scoreboard papers={board.papers} provisional={board.provisional} /> : <p>No paper has an outcome yet.</p>}
+        {board.unfinished.length > 0 && (
           <div className="intro">
-            <h3>Not tested</h3>
-            <ul className="plain">
-              {board.not_tested.map((p) => (
-                <li key={p.id}>
-                  {p.title}, {names(p.authors)} ({p.year}). {p.reason}
-                </li>
-              ))}
-            </ul>
+            <h3>Papers without an outcome ({board.unfinished.length})</h3>
+            {STATES.filter((state) => board.unfinished.some((p) => p.state === state)).map((state) => (
+              <section key={state}>
+                <h4>{STATE_LABEL[state]}</h4>
+                <p className="small">{STATE_MEANING[state]}</p>
+                <ul className="plain">
+                  {board.unfinished.filter((p) => p.state === state).map((p) => (
+                    <li key={p.id}>
+                      <PageLink href={`/papers/${p.id}/`}>{paperName(p)}</PageLink>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>
         )}
       </section>

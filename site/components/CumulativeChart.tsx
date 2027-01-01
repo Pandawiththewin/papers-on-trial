@@ -1,9 +1,13 @@
-import type { Card } from "@/lib/contract";
+import { netReturns, type Card } from "@/lib/contract";
 import { fixed, percent } from "@/lib/format";
 import { runningTotal, ticks, yearEnds } from "@/lib/series";
 import { COSTS_EXCLUDED } from "@/lib/words";
 
-type Series = NonNullable<Card["series"]>;
+interface Series {
+  first_month: number;
+  gross: number[];
+  net: number[] | null;
+}
 
 function Plot({ card, series, width, className }: { card: Card; series: Series; width: number; className: string }) {
   const height = 400;
@@ -104,14 +108,15 @@ function Plot({ card, series, width, className }: { card: Card; series: Series; 
 }
 
 export function CumulativeChart({ card }: { card: Card }) {
-  const { series, windows } = card;
-  if (!series)
+  const { windows } = card;
+  if (!card.series)
     return (
       <section className="sheet">
         <h2>Running total of monthly returns</h2>
         <p>{card.series_note}</p>
       </section>
     );
+  const series: Series = { first_month: card.series.first_month, gross: card.series.gross, net: netReturns(card.series) };
   const ends = yearEnds(series.first_month, series.gross, series.net);
   const at = (year: number | null) => ends.find((e) => e.year === year);
   const say = (when: string, e: (typeof ends)[number] | undefined) =>
@@ -122,7 +127,8 @@ export function CumulativeChart({ card }: { card: Card }) {
         <h2>Running total of monthly returns</h2>
         <p className="small">
           Each month&apos;s return is added to the last, not compounded, so a steady strategy draws a straight line and a
-          fading one bends toward flat. The red line marks the end of the publication year.
+          fading one bends toward flat. The red line marks the end of the publication year.{" "}
+          {series.net && "Costs are known per year, so each month of a year is charged the same."}
         </p>
       </header>
       <ul className="legend">

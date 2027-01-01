@@ -1,0 +1,2405 @@
+{
+ "schema": "pot.site/1",
+ "fake": true,
+ "provisional": true,
+ "uses_wrds": false,
+ "protocol_version": "draft",
+ "data_through": 202512,
+ "as_of": null,
+ "totals": {
+  "planned": 100,
+  "finished": 98,
+  "outcomes": {
+   "still_works": 29,
+   "faded": 16,
+   "never_worked": 16,
+   "no_profit_after_costs": 11,
+   "too_early": 26
+  },
+  "pooled": {
+   "level": 0.9,
+   "papers": {
+    "own": 75,
+    "gap": 74,
+    "post": 75
+   },
+   "gross": {
+    "own": {
+     "mean": 0.0137,
+     "low": 0.0118,
+     "high": 0.0156
+    },
+    "gap": {
+     "mean": 0.0231,
+     "low": 0.0195,
+     "high": 0.0266
+    },
+    "post": {
+     "mean": 0.0056,
+     "low": 0.0046,
+     "high": 0.0067
+    }
+   },
+   "net": {
+    "own": {
+     "mean": 0.011,
+     "low": 0.009,
+     "high": 0.0129
+    },
+    "gap": {
+     "mean": 0.0204,
+     "low": 0.0167,
+     "high": 0.024
+    },
+    "post": {
+     "mean": 0.0029,
+     "low": 0.0018,
+     "high": 0.0039
+    }
+   }
+  }
+ },
+ "papers": [
+  {
+   "id": "demo_001",
+   "title": "Demo strategy 1: a made-up reversal rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1993,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": -0.0019,
+    "gap": 0.0044,
+    "post": -0.002
+   },
+   "retained": null,
+   "sharpe_post": -0.16
+  },
+  {
+   "id": "demo_002",
+   "title": "Demo strategy 2: a made-up value rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1997,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_faded"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0066,
+    "gap": null,
+    "post": 0.0024
+   },
+   "retained": 0.36,
+   "sharpe_post": 0.29
+  },
+  {
+   "id": "demo_003",
+   "title": "Demo strategy 3: a made-up risk-managed rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1973,
+   "kind": "market",
+   "category": "risk-managed",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0212,
+    "gap": 0.0427,
+    "post": 0.0074
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.82
+  },
+  {
+   "id": "demo_004",
+   "title": "Demo strategy 4: a made-up profitability rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1973,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "never_worked",
+   "tags": [
+    "before_costs"
+   ],
+   "evidence": "evaluated_only",
+   "replication": "fallback",
+   "mean": {
+    "own": -0.0006,
+    "gap": 0.001,
+    "post": 0.0005
+   },
+   "retained": null,
+   "sharpe_post": 0.04
+  },
+  {
+   "id": "demo_005",
+   "title": "Demo strategy 5: a made-up investment rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1991,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_still_works"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0038,
+    "gap": null,
+    "post": 0.0024
+   },
+   "retained": 0.63,
+   "sharpe_post": 0.31
+  },
+  {
+   "id": "demo_006",
+   "title": "Demo strategy 6: a made-up accruals rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1970,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "still_works",
+   "tags": [
+    "weaker"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0306,
+    "gap": 0.0526,
+    "post": 0.0106
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.79
+  },
+  {
+   "id": "demo_007",
+   "title": "Demo strategy 7: a made-up trading volume rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1993,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "not_comparable",
+   "mean": {
+    "own": -0.0013,
+    "gap": 0.002,
+    "post": -0.0017
+   },
+   "retained": null,
+   "sharpe_post": -0.13
+  },
+  {
+   "id": "demo_008",
+   "title": "Demo strategy 8: a made-up momentum rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 2009,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_still_works"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0289,
+    "gap": 0.0634,
+    "post": 0.0208
+   },
+   "retained": 0.72,
+   "sharpe_post": 0.3
+  },
+  {
+   "id": "demo_009",
+   "title": "Demo strategy 9: a made-up reversal rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1990,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "still_works",
+   "tags": [
+    "weaker"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0307,
+    "gap": null,
+    "post": 0.0108
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.72
+  },
+  {
+   "id": "demo_010",
+   "title": "Demo strategy 10: a made-up predictor timing rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1955,
+   "kind": "market",
+   "category": "predictor timing",
+   "outcome": "never_worked",
+   "tags": [
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0001,
+    "gap": 0.0001,
+    "post": -0.0009
+   },
+   "retained": null,
+   "sharpe_post": -0.07
+  },
+  {
+   "id": "demo_011",
+   "title": "Demo strategy 11: a made-up size rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 2000,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_still_works"
+   ],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0052,
+    "gap": 0.0081,
+    "post": 0.003
+   },
+   "retained": 0.57,
+   "sharpe_post": 0.25
+  },
+  {
+   "id": "demo_012",
+   "title": "Demo strategy 12: a made-up profitability rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1979,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "still_works",
+   "tags": [
+    "weaker"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0221,
+    "gap": 0.0276,
+    "post": 0.0077
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.83
+  },
+  {
+   "id": "demo_013",
+   "title": "Demo strategy 13: a made-up investment rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 2002,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "faded",
+   "tags": [
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "evaluated_only",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.013,
+    "gap": 0.0222,
+    "post": 0.0001
+   },
+   "retained": 0.01,
+   "sharpe_post": 0.02
+  },
+  {
+   "id": "demo_014",
+   "title": "Demo strategy 14: a made-up accruals rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 2006,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_faded"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0061,
+    "gap": 0.0093,
+    "post": 0.002
+   },
+   "retained": 0.33,
+   "sharpe_post": 0.15
+  },
+  {
+   "id": "demo_015",
+   "title": "Demo strategy 15: a made-up trading volume rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1993,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "still_works",
+   "tags": [
+    "weaker"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0409,
+    "gap": 0.0791,
+    "post": 0.0141
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.89
+  },
+  {
+   "id": "demo_016",
+   "title": "Demo strategy 16: a made-up momentum rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1967,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0154,
+    "gap": 0.024,
+    "post": -0.0013
+   },
+   "retained": -0.08,
+   "sharpe_post": -0.12
+  },
+  {
+   "id": "demo_017",
+   "title": "Demo strategy 17: a made-up portfolio momentum rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 2010,
+   "kind": "market",
+   "category": "portfolio momentum",
+   "outcome": "too_early",
+   "tags": [
+    "before_costs",
+    "leaning_still_works"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0045,
+    "gap": 0.007,
+    "post": 0.0032
+   },
+   "retained": 0.71,
+   "sharpe_post": 0.32
+  },
+  {
+   "id": "demo_018",
+   "title": "Demo strategy 18: a made-up value rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1967,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "still_works",
+   "tags": [
+    "weaker"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0287,
+    "gap": 0.0474,
+    "post": 0.0101
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.83
+  },
+  {
+   "id": "demo_019",
+   "title": "Demo strategy 19: a made-up size rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1988,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0163,
+    "gap": 0.0361,
+    "post": -0.0032
+   },
+   "retained": -0.2,
+   "sharpe_post": -0.29
+  },
+  {
+   "id": "demo_020",
+   "title": "Demo strategy 20: a made-up profitability rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1996,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_still_works"
+   ],
+   "evidence": "stock_level",
+   "replication": "not_comparable",
+   "mean": {
+    "own": 0.006,
+    "gap": 0.0119,
+    "post": 0.0043
+   },
+   "retained": 0.71,
+   "sharpe_post": 0.31
+  },
+  {
+   "id": "demo_021",
+   "title": "Demo strategy 21: a made-up investment rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1954,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "still_works",
+   "tags": [
+    "weaker"
+   ],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0348,
+    "gap": null,
+    "post": 0.0122
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.88
+  },
+  {
+   "id": "demo_022",
+   "title": "Demo strategy 22: a made-up accruals rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1993,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "faded",
+   "tags": [
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "evaluated_only",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0217,
+    "gap": 0.0296,
+    "post": -0.0025
+   },
+   "retained": -0.12,
+   "sharpe_post": -0.18
+  },
+  {
+   "id": "demo_023",
+   "title": "Demo strategy 23: a made-up trading volume rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1983,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0019,
+    "gap": 0.0041,
+    "post": -0.0001
+   },
+   "retained": null,
+   "sharpe_post": -0.01
+  },
+  {
+   "id": "demo_024",
+   "title": "Demo strategy 24: a made-up calendar rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1982,
+   "kind": "market",
+   "category": "calendar",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0378,
+    "gap": 0.0606,
+    "post": 0.0132
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.96
+  },
+  {
+   "id": "demo_025",
+   "title": "Demo strategy 25: a made-up reversal rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1976,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0148,
+    "gap": null,
+    "post": -0.0002
+   },
+   "retained": -0.02,
+   "sharpe_post": -0.02
+  },
+  {
+   "id": "demo_026",
+   "title": "Demo strategy 26: a made-up value rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1994,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.001,
+    "gap": null,
+    "post": -0.0016
+   },
+   "retained": null,
+   "sharpe_post": -0.1
+  },
+  {
+   "id": "demo_027",
+   "title": "Demo strategy 27: a made-up size rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2006,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "still_works",
+   "tags": [
+    "weaker"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0287,
+    "gap": 0.0557,
+    "post": 0.0125
+   },
+   "retained": 0.44,
+   "sharpe_post": 0.9
+  },
+  {
+   "id": "demo_028",
+   "title": "Demo strategy 28: a made-up profitability rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1991,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0206,
+    "gap": 0.0444,
+    "post": -0.0037
+   },
+   "retained": -0.18,
+   "sharpe_post": -0.24
+  },
+  {
+   "id": "demo_029",
+   "title": "Demo strategy 29: a made-up investment rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1978,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.001,
+    "gap": 0.0016,
+    "post": 0.0003
+   },
+   "retained": null,
+   "sharpe_post": 0.03
+  },
+  {
+   "id": "demo_030",
+   "title": "Demo strategy 30: a made-up accruals rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1975,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "still_works",
+   "tags": [
+    "weaker"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0228,
+    "gap": 0.0456,
+    "post": 0.008
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.72
+  },
+  {
+   "id": "demo_031",
+   "title": "Demo strategy 31: a made-up announcement rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1982,
+   "kind": "market",
+   "category": "announcement",
+   "outcome": "faded",
+   "tags": [
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0158,
+    "gap": null,
+    "post": -0.0022
+   },
+   "retained": -0.14,
+   "sharpe_post": -0.22
+  },
+  {
+   "id": "demo_032",
+   "title": "Demo strategy 32: a made-up momentum rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1967,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0002,
+    "gap": 0.0004,
+    "post": 0.0006
+   },
+   "retained": null,
+   "sharpe_post": 0.04
+  },
+  {
+   "id": "demo_033",
+   "title": "Demo strategy 33: a made-up reversal rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2020,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "too_early",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "not_comparable",
+   "mean": {
+    "own": 0.011,
+    "gap": 0.0206,
+    "post": -0.0022
+   },
+   "retained": -0.2,
+   "sharpe_post": -0.15
+  },
+  {
+   "id": "demo_034",
+   "title": "Demo strategy 34: a made-up value rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1955,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0122,
+    "gap": 0.0243,
+    "post": 0.0004
+   },
+   "retained": 0.03,
+   "sharpe_post": 0.06
+  },
+  {
+   "id": "demo_035",
+   "title": "Demo strategy 35: a made-up size rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1958,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0024,
+    "gap": null,
+    "post": -0.0007
+   },
+   "retained": null,
+   "sharpe_post": -0.06
+  },
+  {
+   "id": "demo_036",
+   "title": "Demo strategy 36: a made-up profitability rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2022,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "too_early",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0094,
+    "gap": 0.0149,
+    "post": -0.0017
+   },
+   "retained": -0.18,
+   "sharpe_post": -0.12
+  },
+  {
+   "id": "demo_037",
+   "title": "Demo strategy 37: a made-up investment rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1983,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0142,
+    "gap": 0.0266,
+    "post": 0.0001
+   },
+   "retained": 0.01,
+   "sharpe_post": 0.01
+  },
+  {
+   "id": "demo_038",
+   "title": "Demo strategy 38: a made-up trend rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1982,
+   "kind": "market",
+   "category": "trend",
+   "outcome": "never_worked",
+   "tags": [
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": -0.0006,
+    "gap": null,
+    "post": 0.0014
+   },
+   "retained": null,
+   "sharpe_post": 0.1
+  },
+  {
+   "id": "demo_039",
+   "title": "Demo strategy 39: a made-up trading volume rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2017,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "too_early",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "not_matched",
+   "mean": {
+    "own": 0.0087,
+    "gap": 0.0127,
+    "post": -0.0035
+   },
+   "retained": -0.41,
+   "sharpe_post": -0.26
+  },
+  {
+   "id": "demo_040",
+   "title": "Demo strategy 40: a made-up momentum rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1982,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "faded",
+   "tags": [
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "evaluated_only",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0198,
+    "gap": 0.0403,
+    "post": -0.0013
+   },
+   "retained": -0.06,
+   "sharpe_post": -0.1
+  },
+  {
+   "id": "demo_041",
+   "title": "Demo strategy 41: a made-up reversal rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1969,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0011,
+    "gap": 0.0013,
+    "post": 0.0009
+   },
+   "retained": null,
+   "sharpe_post": 0.09
+  },
+  {
+   "id": "demo_042",
+   "title": "Demo strategy 42: a made-up value rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2020,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "too_early",
+   "tags": [],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0113,
+    "gap": 0.0165,
+    "post": 0.0126
+   },
+   "retained": 1.11,
+   "sharpe_post": 0.81
+  },
+  {
+   "id": "demo_043",
+   "title": "Demo strategy 43: a made-up size rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1987,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "still_works",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0132,
+    "gap": null,
+    "post": 0.0118
+   },
+   "retained": 0.9,
+   "sharpe_post": 0.8
+  },
+  {
+   "id": "demo_044",
+   "title": "Demo strategy 44: a made-up profitability rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1965,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.002,
+    "gap": 0.0035,
+    "post": -0.0012
+   },
+   "retained": null,
+   "sharpe_post": -0.1
+  },
+  {
+   "id": "demo_045",
+   "title": "Demo strategy 45: a made-up risk-managed rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2019,
+   "kind": "market",
+   "category": "risk-managed",
+   "outcome": "too_early",
+   "tags": [
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0076,
+    "gap": 0.0104,
+    "post": -0.0035
+   },
+   "retained": -0.46,
+   "sharpe_post": -0.32
+  },
+  {
+   "id": "demo_046",
+   "title": "Demo strategy 46: a made-up accruals rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1982,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "still_works",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0106,
+    "gap": 0.0206,
+    "post": 0.0097
+   },
+   "retained": 0.91,
+   "sharpe_post": 0.9
+  },
+  {
+   "id": "demo_047",
+   "title": "Demo strategy 47: a made-up trading volume rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1990,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0,
+    "gap": 0.0016,
+    "post": 0.0004
+   },
+   "retained": null,
+   "sharpe_post": 0.03
+  },
+  {
+   "id": "demo_048",
+   "title": "Demo strategy 48: a made-up momentum rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2016,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "too_early",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0106,
+    "gap": 0.0132,
+    "post": 0.0007
+   },
+   "retained": 0.07,
+   "sharpe_post": 0.05
+  },
+  {
+   "id": "demo_049",
+   "title": "Demo strategy 49: a made-up reversal rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1992,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "still_works",
+   "tags": [
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "evaluated_only",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0081,
+    "gap": 0.0162,
+    "post": 0.0073
+   },
+   "retained": 0.9,
+   "sharpe_post": 0.8
+  },
+  {
+   "id": "demo_050",
+   "title": "Demo strategy 50: a made-up value rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1993,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": -0.0018,
+    "gap": 0.0047,
+    "post": -0.0007
+   },
+   "retained": null,
+   "sharpe_post": -0.08
+  },
+  {
+   "id": "demo_051",
+   "title": "Demo strategy 51: a made-up size rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2016,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "too_early",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.006,
+    "gap": 0.0126,
+    "post": -0.0018
+   },
+   "retained": -0.3,
+   "sharpe_post": -0.23
+  },
+  {
+   "id": "demo_052",
+   "title": "Demo strategy 52: a made-up predictor timing rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1996,
+   "kind": "market",
+   "category": "predictor timing",
+   "outcome": "still_works",
+   "tags": [
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "not_matched",
+   "mean": {
+    "own": 0.0131,
+    "gap": 0.0272,
+    "post": 0.0118
+   },
+   "retained": 0.9,
+   "sharpe_post": 0.79
+  },
+  {
+   "id": "demo_053",
+   "title": "Demo strategy 53: a made-up investment rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1979,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.002,
+    "gap": null,
+    "post": 0.0023
+   },
+   "retained": null,
+   "sharpe_post": 0.15
+  },
+  {
+   "id": "demo_054",
+   "title": "Demo strategy 54: a made-up accruals rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2022,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "too_early",
+   "tags": [],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0102,
+    "gap": 0.0202,
+    "post": -0.0058
+   },
+   "retained": -0.56,
+   "sharpe_post": -0.42
+  },
+  {
+   "id": "demo_055",
+   "title": "Demo strategy 55: a made-up trading volume rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1981,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "still_works",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0131,
+    "gap": null,
+    "post": 0.0116
+   },
+   "retained": 0.88,
+   "sharpe_post": 0.76
+  },
+  {
+   "id": "demo_056",
+   "title": "Demo strategy 56: a made-up momentum rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1967,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0022,
+    "gap": 0.0033,
+    "post": -0.0016
+   },
+   "retained": null,
+   "sharpe_post": -0.1
+  },
+  {
+   "id": "demo_057",
+   "title": "Demo strategy 57: a made-up reversal rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2017,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "too_early",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0055,
+    "gap": 0.0085,
+    "post": 0.0008
+   },
+   "retained": 0.14,
+   "sharpe_post": 0.09
+  },
+  {
+   "id": "demo_058",
+   "title": "Demo strategy 58: a made-up value rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1963,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "still_works",
+   "tags": [
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "evaluated_only",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.013,
+    "gap": null,
+    "post": 0.0117
+   },
+   "retained": 0.9,
+   "sharpe_post": 0.85
+  },
+  {
+   "id": "demo_059",
+   "title": "Demo strategy 59: a made-up portfolio momentum rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 2001,
+   "kind": "market",
+   "category": "portfolio momentum",
+   "outcome": "never_worked",
+   "tags": [
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "not_comparable",
+   "mean": {
+    "own": 0,
+    "gap": 0.0001,
+    "post": -0.001
+   },
+   "retained": null,
+   "sharpe_post": -0.1
+  },
+  {
+   "id": "demo_060",
+   "title": "Demo strategy 60: a made-up profitability rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2020,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "too_early",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0082,
+    "gap": 0.016,
+    "post": -0.0019
+   },
+   "retained": -0.23,
+   "sharpe_post": -0.16
+  },
+  {
+   "id": "demo_061",
+   "title": "Demo strategy 61: a made-up investment rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1991,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "still_works",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0082,
+    "gap": 0.0114,
+    "post": 0.0075
+   },
+   "retained": 0.92,
+   "sharpe_post": 0.93
+  },
+  {
+   "id": "demo_062",
+   "title": "Demo strategy 62: a made-up accruals rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1975,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": -0.0006,
+    "gap": 0.0013,
+    "post": -0.0009
+   },
+   "retained": null,
+   "sharpe_post": -0.1
+  },
+  {
+   "id": "demo_063",
+   "title": "Demo strategy 63: a made-up trading volume rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1999,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_faded"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0042,
+    "gap": 0.0068,
+    "post": 0.0017
+   },
+   "retained": 0.42,
+   "sharpe_post": 0.19
+  },
+  {
+   "id": "demo_064",
+   "title": "Demo strategy 64: a made-up momentum rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1988,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "still_works",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0121,
+    "gap": 0.02,
+    "post": 0.0108
+   },
+   "retained": 0.89,
+   "sharpe_post": 0.82
+  },
+  {
+   "id": "demo_065",
+   "title": "Demo strategy 65: a made-up reversal rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1983,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "not_matched",
+   "mean": {
+    "own": 0.0023,
+    "gap": 0.0028,
+    "post": 0.0008
+   },
+   "retained": null,
+   "sharpe_post": 0.05
+  },
+  {
+   "id": "demo_066",
+   "title": "Demo strategy 66: a made-up calendar rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2001,
+   "kind": "market",
+   "category": "calendar",
+   "outcome": "too_early",
+   "tags": [
+    "before_costs",
+    "leaning_faded"
+   ],
+   "evidence": "public_series",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0051,
+    "gap": 0.0078,
+    "post": 0.0018
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.15
+  },
+  {
+   "id": "demo_067",
+   "title": "Demo strategy 67: a made-up size rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1980,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "still_works",
+   "tags": [
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "evaluated_only",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0086,
+    "gap": null,
+    "post": 0.0077
+   },
+   "retained": 0.9,
+   "sharpe_post": 0.78
+  },
+  {
+   "id": "demo_068",
+   "title": "Demo strategy 68: a made-up profitability rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1979,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": -0.0026,
+    "gap": 0.0053,
+    "post": -0.001
+   },
+   "retained": null,
+   "sharpe_post": -0.12
+  },
+  {
+   "id": "demo_069",
+   "title": "Demo strategy 69: a made-up investment rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1999,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_faded"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0046,
+    "gap": 0.0079,
+    "post": 0.002
+   },
+   "retained": 0.45,
+   "sharpe_post": 0.21
+  },
+  {
+   "id": "demo_070",
+   "title": "Demo strategy 70: a made-up accruals rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1966,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "still_works",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0134,
+    "gap": 0.0238,
+    "post": 0.0122
+   },
+   "retained": 0.91,
+   "sharpe_post": 1.04
+  },
+  {
+   "id": "demo_071",
+   "title": "Demo strategy 71: a made-up trading volume rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1955,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": -0.0014,
+    "gap": 0.0023,
+    "post": -0.0002
+   },
+   "retained": null,
+   "sharpe_post": -0.02
+  },
+  {
+   "id": "demo_072",
+   "title": "Demo strategy 72: a made-up momentum rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2007,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_faded"
+   ],
+   "evidence": "stock_level",
+   "replication": "not_comparable",
+   "mean": {
+    "own": 0.0061,
+    "gap": 0.0086,
+    "post": 0.0018
+   },
+   "retained": 0.3,
+   "sharpe_post": 0.13
+  },
+  {
+   "id": "demo_073",
+   "title": "Demo strategy 73: a made-up announcement rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1971,
+   "kind": "market",
+   "category": "announcement",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0265,
+    "gap": 0.0407,
+    "post": 0.0093
+   },
+   "retained": 0.35,
+   "sharpe_post": 1
+  },
+  {
+   "id": "demo_074",
+   "title": "Demo strategy 74: a made-up value rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1964,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": -0.0001,
+    "gap": 0.0001,
+    "post": 0.0002
+   },
+   "retained": null,
+   "sharpe_post": 0.02
+  },
+  {
+   "id": "demo_075",
+   "title": "Demo strategy 75: a made-up size rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1998,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_still_works"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0065,
+    "gap": 0.0119,
+    "post": 0.0044
+   },
+   "retained": 0.68,
+   "sharpe_post": 0.33
+  },
+  {
+   "id": "demo_076",
+   "title": "Demo strategy 76: a made-up profitability rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1965,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "evaluated_only",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.022,
+    "gap": 0.0386,
+    "post": 0.0077
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.81
+  },
+  {
+   "id": "demo_077",
+   "title": "Demo strategy 77: a made-up investment rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1985,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "never_worked",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": -0.0004,
+    "gap": 0.0007,
+    "post": 0.0011
+   },
+   "retained": null,
+   "sharpe_post": 0.1
+  },
+  {
+   "id": "demo_078",
+   "title": "Demo strategy 78: a made-up accruals rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1996,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_still_works"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0047,
+    "gap": 0.006,
+    "post": 0.0032
+   },
+   "retained": 0.7,
+   "sharpe_post": 0.29
+  },
+  {
+   "id": "demo_079",
+   "title": "Demo strategy 79: a made-up trading volume rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1969,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0236,
+    "gap": 0.0509,
+    "post": 0.0083
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.91
+  },
+  {
+   "id": "demo_080",
+   "title": "Demo strategy 80: a made-up trend rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1988,
+   "kind": "market",
+   "category": "trend",
+   "outcome": "never_worked",
+   "tags": [
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0015,
+    "gap": 0.0023,
+    "post": 0.0016
+   },
+   "retained": null,
+   "sharpe_post": 0.11
+  },
+  {
+   "id": "demo_081",
+   "title": "Demo strategy 81: a made-up reversal rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2010,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_faded"
+   ],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0067,
+    "gap": 0.0141,
+    "post": 0.0028
+   },
+   "retained": 0.42,
+   "sharpe_post": 0.18
+  },
+  {
+   "id": "demo_082",
+   "title": "Demo strategy 82: a made-up value rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1971,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "robust"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0182,
+    "gap": 0.0299,
+    "post": 0.0064
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.77
+  },
+  {
+   "id": "demo_083",
+   "title": "Demo strategy 83: a made-up size rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1975,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0137,
+    "gap": 0.0195,
+    "post": -0.0003
+   },
+   "retained": -0.02,
+   "sharpe_post": -0.03
+  },
+  {
+   "id": "demo_084",
+   "title": "Demo strategy 84: a made-up profitability rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 2010,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "too_early",
+   "tags": [
+    "leaning_still_works"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0037,
+    "gap": 0.0055,
+    "post": 0.0027
+   },
+   "retained": 0.73,
+   "sharpe_post": 0.34
+  },
+  {
+   "id": "demo_085",
+   "title": "Demo strategy 85: a made-up investment rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1969,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "evaluated_only",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0187,
+    "gap": null,
+    "post": 0.0065
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.72
+  },
+  {
+   "id": "demo_086",
+   "title": "Demo strategy 86: a made-up accruals rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1966,
+   "kind": "stock",
+   "category": "accruals",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0254,
+    "gap": 0.0534,
+    "post": -0.0039
+   },
+   "retained": -0.15,
+   "sharpe_post": -0.28
+  },
+  {
+   "id": "demo_087",
+   "title": "Demo strategy 87: a made-up risk-managed rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1996,
+   "kind": "market",
+   "category": "risk-managed",
+   "outcome": "too_early",
+   "tags": [
+    "before_costs",
+    "leaning_still_works"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0049,
+    "gap": 0.0088,
+    "post": 0.003
+   },
+   "retained": 0.61,
+   "sharpe_post": 0.26
+  },
+  {
+   "id": "demo_088",
+   "title": "Demo strategy 88: a made-up momentum rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 2000,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0217,
+    "gap": 0.0311,
+    "post": 0.0079
+   },
+   "retained": 0.36,
+   "sharpe_post": 0.78
+  },
+  {
+   "id": "demo_089",
+   "title": "Demo strategy 89: a made-up reversal rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1984,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0191,
+    "gap": 0.0354,
+    "post": 0.0004
+   },
+   "retained": 0.02,
+   "sharpe_post": 0.04
+  },
+  {
+   "id": "demo_090",
+   "title": "Demo strategy 90: a made-up value rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1974,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0014,
+    "gap": 0,
+    "post": -0.0013
+   },
+   "retained": null,
+   "sharpe_post": -0.12
+  },
+  {
+   "id": "demo_091",
+   "title": "Demo strategy 91: a made-up size rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1957,
+   "kind": "stock",
+   "category": "size",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0269,
+    "gap": null,
+    "post": 0.0094
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.97
+  },
+  {
+   "id": "demo_092",
+   "title": "Demo strategy 92: a made-up profitability rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1982,
+   "kind": "stock",
+   "category": "profitability",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0213,
+    "gap": 0.0402,
+    "post": -0.0002
+   },
+   "retained": -0.01,
+   "sharpe_post": -0.01
+  },
+  {
+   "id": "demo_093",
+   "title": "Demo strategy 93: a made-up investment rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1972,
+   "kind": "stock",
+   "category": "investment",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.001,
+    "gap": 0.0027,
+    "post": -0.0033
+   },
+   "retained": null,
+   "sharpe_post": -0.26
+  },
+  {
+   "id": "demo_094",
+   "title": "Demo strategy 94: a made-up predictor timing rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1975,
+   "kind": "market",
+   "category": "predictor timing",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "robust",
+    "before_costs"
+   ],
+   "evidence": "public_series",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0309,
+    "gap": 0.0601,
+    "post": 0.0108
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.74
+  },
+  {
+   "id": "demo_095",
+   "title": "Demo strategy 95: a made-up trading volume rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1958,
+   "kind": "stock",
+   "category": "trading volume",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0164,
+    "gap": 0.0313,
+    "post": -0.0032
+   },
+   "retained": -0.19,
+   "sharpe_post": -0.34
+  },
+  {
+   "id": "demo_096",
+   "title": "Demo strategy 96: a made-up momentum rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1975,
+   "kind": "stock",
+   "category": "momentum",
+   "outcome": "no_profit_after_costs",
+   "tags": [],
+   "evidence": "stock_level",
+   "replication": "approximately_matched",
+   "mean": {
+    "own": 0.0002,
+    "gap": 0.0006,
+    "post": -0.001
+   },
+   "retained": null,
+   "sharpe_post": -0.09
+  },
+  {
+   "id": "demo_097",
+   "title": "Demo strategy 97: a made-up reversal rule",
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1981,
+   "kind": "stock",
+   "category": "reversal",
+   "outcome": "still_works",
+   "tags": [
+    "weaker",
+    "robust"
+   ],
+   "evidence": "stock_level",
+   "replication": "matched",
+   "mean": {
+    "own": 0.0293,
+    "gap": null,
+    "post": 0.0101
+   },
+   "retained": 0.35,
+   "sharpe_post": 0.89
+  },
+  {
+   "id": "demo_098",
+   "title": "Demo strategy 98: a made-up value rule",
+   "authors": [
+    "D. Madeup",
+    "E. Invented",
+    "F. Nobody"
+   ],
+   "year": 1983,
+   "kind": "stock",
+   "category": "value",
+   "outcome": "faded",
+   "tags": [
+    "robust"
+   ],
+   "evidence": "their_signal",
+   "replication": "fallback",
+   "mean": {
+    "own": 0.0202,
+    "gap": 0.0429,
+    "post": -0.0031
+   },
+   "retained": -0.15,
+   "sharpe_post": -0.22
+  }
+ ],
+ "unfinished": [
+  {
+   "id": "demo_099",
+   "title": "Demo strategy 99: a made-up value rule",
+   "authors": [
+    "A. Example",
+    "B. Sample"
+   ],
+   "year": 1999,
+   "journal": "Journal of Invented Examples",
+   "kind": "stock",
+   "state": "waiting_for_data"
+  },
+  {
+   "id": "demo_100",
+   "title": null,
+   "authors": [
+    "C. Placeholder"
+   ],
+   "year": 1990,
+   "journal": "Journal of Invented Examples",
+   "kind": "stock",
+   "state": "listed"
+  }
+ ]
+}

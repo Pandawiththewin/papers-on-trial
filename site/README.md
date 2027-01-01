@@ -1,11 +1,13 @@
 # The website
 
-A static site (Next.js, exported as plain files) that shows the scoreboard and a card per paper. It reads only the files in `data/`, which are described in `DATA.md`. At the moment they are made up, and every page says so; the notice goes away only when the files themselves say `"fake": false`.
+A static site (Next.js, exported as plain files) that shows the scoreboard and a card per paper. It reads only the files in `data/`, which are described in `DATA.md`. `python -m pot site-data`, run in the main folder of the repository, writes them from what the project publishes. So far no paper has a result, and the site says how far each has come.
+
+For building the site there is also made-up data in `demo-data/`. Every one of its files says so, and so does every page made from it.
 
 Requires Node 22 or later. Run everything in this folder.
 
     npm ci               install
-    npm run data         write the demo data again (always the same numbers)
+    npm run demo-data    write the demo data again (always the same numbers)
     npm test             run the tests
     npm run build        check every data file and write the site to out/
     npm run typecheck    check the types
@@ -13,11 +15,13 @@ Requires Node 22 or later. Run everything in this folder.
 
 `npm run dev` shows changes while you edit.
 
+To see the site with the demo data, set `SITE_DATA=demo` for `npm run dev` or `npm run build`, for example `SITE_DATA=demo npm run dev`. In PowerShell: `$env:SITE_DATA = "demo"; npm run dev`, and `Remove-Item Env:SITE_DATA` to go back.
+
 To serve the site from a folder of a domain, set `SITE_BASE_PATH` for both the build and the preview, for example `SITE_BASE_PATH=/papers-on-trial npm run build`. In PowerShell: `$env:SITE_BASE_PATH = "/papers-on-trial"; npm run build`.
 
 In Git Bash on Windows, also set `MSYS2_ENV_CONV_EXCL=SITE_BASE_PATH`, or the value is rewritten into a Windows path.
 
-`npm run data` deletes the demo files and writes them again. It refuses to run if the scoreboard is not marked as made up.
+`npm run demo-data` deletes the files in `demo-data/` and writes them again. It refuses to run if the scoreboard there is not marked as made up, and it never touches `data/`.
 
 Nothing here publishes the site. Publishing is a separate step that the owner decides on.
 

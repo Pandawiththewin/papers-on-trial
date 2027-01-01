@@ -12,8 +12,14 @@ export function fixed(value: number | null, decimals = 2): string {
 export const percent = (value: number | null, decimals = 2) => (value === null ? NONE : `${fixed(value * 100, decimals)}%`);
 
 /** 197507 -> "July 1975" */
-export const monthName = (month: number) =>
-  `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][(month % 100) - 1]} ${Math.floor(month / 100)}`;
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const monthName = (month: number) => `${MONTHS[(month % 100) - 1]} ${Math.floor(month / 100)}`;
+
+/** "2027-02-03" -> "3 February 2027" */
+export function dayName(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return `${date} ${MONTHS[month - 1]} ${year}`;
+}
 
 export function years(first: number | null, last: number | null): string {
   if (first === null || last === null) return "none";
@@ -23,3 +29,7 @@ export function years(first: number | null, last: number | null): string {
 /** "A", "A and B", "A, B and C" */
 export const names = (people: string[]) =>
   people.length < 2 ? (people[0] ?? "") : `${people.slice(0, -1).join(", ")} and ${people.at(-1)}`;
+
+/** A paper's title may be missing until its rules are written down. */
+export const paperName = (p: { title: string | null; authors: string[]; year: number; journal: string }) =>
+  `${p.title ? `${p.title}, ` : ""}${names(p.authors)} (${p.year}), ${p.journal}`;

@@ -1,0 +1,23 @@
+{
+ "authors": [
+  "Balvers",
+  "Wu"
+ ],
+ "data_through": 202512,
+ "fake": false,
+ "id": "balvers2006",
+ "journal": "JEmpFin",
+ "kind": "market",
+ "links": {
+  "code": null,
+  "review": null,
+  "spec": null
+ },
+ "protocol_version": "draft",
+ "provisional": true,
+ "schema": "pot.site/1",
+ "state": "listed",
+ "title": null,
+ "uses_wrds": false,
+ "year": 2006
+}

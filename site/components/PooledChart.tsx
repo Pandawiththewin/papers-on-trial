@@ -1,23 +1,20 @@
-import type { Scoreboard } from "@/lib/contract";
-import { WINDOWS } from "@/lib/contract";
-import { percent } from "@/lib/format";
+import { WINDOWS, type Interval, type Pooled } from "@/lib/contract";
+import { NONE, percent } from "@/lib/format";
 import { ticks } from "@/lib/series";
 import { COSTS_EXCLUDED, WINDOW_LABEL } from "@/lib/words";
-
-type Pooled = Scoreboard["totals"]["pooled"];
 
 const SHORT = { own: ["The paper's", "own years"], gap: ["Gap up to", "publication"], post: ["After", "publication"] };
 
 function Plot({ pooled, fake, width, className }: { pooled: Pooled; fake: boolean; width: number; className: string }) {
   const height = 330;
   const box = { left: 46, right: width - 6, top: 18, bottom: height - 44 };
-  const all = [pooled.gross, pooled.net].flatMap((row) => (row ? WINDOWS.flatMap((w) => [row[w].low, row[w].high]) : []));
+  const all = [pooled.gross, pooled.net].flatMap((row) => WINDOWS.flatMap((w) => (row[w] ? [row[w].low, row[w].high] : [])));
   const marks = ticks(Math.min(...all), Math.max(...all));
   const [low, high] = [marks[0], marks.at(-1)!];
   const y = (v: number) => box.bottom - ((v - low) / (high - low)) * (box.bottom - box.top);
   const band = (box.right - box.left) / 3;
   const series = [
-    { row: pooled.gross, name: "gross", shift: pooled.net ? -band * 0.2 : 0 },
+    { row: pooled.gross, name: "gross", shift: -band * 0.2 },
     { row: pooled.net, name: "net", shift: band * 0.2 },
   ];
   return (
@@ -44,19 +41,21 @@ function Plot({ pooled, fake, width, className }: { pooled: Pooled; fake: boolea
               <tspan x={middle}>{SHORT[w][0]}</tspan>
               <tspan x={middle} dy="15">{SHORT[w][1]}</tspan>
             </text>
-            {series.map(({ row, name, shift }) =>
-              row ? (
+            {series.map(({ row, name, shift }) => {
+              const value: Interval | null = row[w];
+              if (value === null) return null;
+              return (
                 <g key={name}>
-                  <title>{`${WINDOW_LABEL[w]}, ${name === "gross" ? "before" : "after"} costs: ${percent(row[w].mean)}, interval ${percent(row[w].low)} to ${percent(row[w].high)}`}</title>
-                  <path className={`${name} whisker`} d={`M${middle + shift} ${y(row[w].low)}V${y(row[w].high)}`} />
-                  <circle className={`dot-${name}`} cx={middle + shift} cy={y(row[w].mean)} r="6" />
-                  <rect className="hit" x={middle + shift - 14} y={y(row[w].high) - 20} width="28" height={y(row[w].low) - y(row[w].high) + 28} />
-                  <text className="strong" x={middle + shift} y={y(row[w].high) - 7} textAnchor="middle">
-                    {percent(row[w].mean)}
+                  <title>{`${WINDOW_LABEL[w]}, ${name === "gross" ? "before" : "after"} costs: ${percent(value.mean)}, interval ${percent(value.low)} to ${percent(value.high)}`}</title>
+                  <path className={`${name} whisker`} d={`M${middle + shift} ${y(value.low)}V${y(value.high)}`} />
+                  <circle className={`dot-${name}`} cx={middle + shift} cy={y(value.mean)} r="6" />
+                  <rect className="hit" x={middle + shift - 14} y={y(value.high) - 20} width="28" height={y(value.low) - y(value.high) + 28} />
+                  <text className="strong" x={middle + shift} y={y(value.high) - 7} textAnchor="middle">
+                    {percent(value.mean)}
                   </text>
                 </g>
-              ) : null,
-            )}
+              );
+            })}
           </g>
         );
       })}
@@ -75,14 +74,12 @@ export function PooledChart({ pooled, fake }: { pooled: Pooled; fake: boolean })
       <ul className="legend">
         <li>
           <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="gross whisker" d="M0 7H28" /><circle className="dot-gross" cx="14" cy="7" r="5" /></svg>
-          Before costs ({pooled.gross.papers} papers)
+          Before costs
         </li>
-        {pooled.net && (
-          <li>
-            <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="net whisker" d="M0 7H28" /><circle className="dot-net" cx="14" cy="7" r="6" /></svg>
-            After costs ({pooled.net.papers} papers)
-          </li>
-        )}
+        <li>
+          <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="net whisker" d="M0 7H28" /><circle className="dot-net" cx="14" cy="7" r="6" /></svg>
+          After costs
+        </li>
         <li>
           <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="published" d="M14 0V14" /></svg>
           Publication
@@ -91,7 +88,11 @@ export function PooledChart({ pooled, fake }: { pooled: Pooled; fake: boolean })
       <Plot pooled={pooled} fake={fake} width={540} className="wide" />
       <Plot pooled={pooled} fake={fake} width={320} className="narrow" />
       <figcaption className="small">
-        {COSTS_EXCLUDED} The two groups differ because some papers have no series after costs.
+        The same papers are averaged before and after costs: {pooled.papers.own} in their own years, {pooled.papers.gap} in the
+        gap and {pooled.papers.post} after publication. Papers judged before costs and
+        papers without an outcome are left out. The second group includes rebuilds that missed the bar in the paper&apos;s own
+        years, so the average in those years may look better than it would with them.{" "}
+        {COSTS_EXCLUDED}
       </figcaption>
       <details>
         <summary>The same numbers as a table</summary>
@@ -100,23 +101,22 @@ export function PooledChart({ pooled, fake }: { pooled: Pooled; fake: boolean })
             <thead>
               <tr>
                 <th scope="col">Years</th>
+                <th scope="col" className="num">Papers</th>
                 <th scope="col" className="num">Before costs</th>
                 <th scope="col" className="num">{level} interval</th>
-                {pooled.net && <th scope="col" className="num">After costs</th>}
-                {pooled.net && <th scope="col" className="num">{level} interval</th>}
+                <th scope="col" className="num">After costs</th>
+                <th scope="col" className="num">{level} interval</th>
               </tr>
             </thead>
             <tbody>
               {WINDOWS.map((w) => (
                 <tr key={w}>
                   <th scope="row">{WINDOW_LABEL[w]}</th>
-                  {[pooled.gross, pooled.net].map(
-                    (row, i) =>
-                      row && [
-                        <td key={`${i}m`} className="num">{percent(row[w].mean)}</td>,
-                        <td key={`${i}i`} className="num">{percent(row[w].low)} to {percent(row[w].high)}</td>,
-                      ],
-                  )}
+                  <td className="num">{pooled.papers[w]}</td>
+                  {[pooled.gross[w], pooled.net[w]].map((value, i) => [
+                    <td key={`${i}m`} className="num">{percent(value?.mean ?? null)}</td>,
+                    <td key={`${i}i`} className="num">{value ? `${percent(value.low)} to ${percent(value.high)}` : NONE}</td>,
+                  ])}
                 </tr>
               ))}
             </tbody>

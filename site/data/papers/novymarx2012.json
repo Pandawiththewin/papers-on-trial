@@ -1,0 +1,22 @@
+{
+ "authors": [
+  "Novy-Marx"
+ ],
+ "data_through": 202512,
+ "fake": false,
+ "id": "novymarx2012",
+ "journal": "JFE",
+ "kind": "stock",
+ "links": {
+  "code": null,
+  "review": null,
+  "spec": null
+ },
+ "protocol_version": "draft",
+ "provisional": true,
+ "schema": "pot.site/1",
+ "state": "listed",
+ "title": null,
+ "uses_wrds": false,
+ "year": 2012
+}
