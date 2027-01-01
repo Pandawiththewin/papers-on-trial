@@ -1,0 +1,23 @@
+paper,authors_corrected,openalex_id,reason
+Asquith Pathak and Ritter 2005,"Asquith, Pathak, and Ritter",,comma missing in OSAP's author text
+Avramov et al 2007,,W3125807918,two Avramov papers fit; this title is about momentum and credit rating (signal Mom6mJunk)
+Baik and Ahn 2007,,W186083216,"OSAP gives the journal only as 'Other', so the journal could not be compared; title is about changes in order backlog (signal OrderBacklogChg)"
+"Bali, Engle and Murray 2015",,W2531889810,"a book, so no journal to compare; same three authors, OpenAlex type 'book', dated 2016 there"
+Ball et al. 2016,,W3125500648,two Ball papers fit; same year as OSAP and about cash-based profitability (signal CBOperProf); the other one (2015) is the source of OperProfRD
+Barber et al. 2001,,W3124625647,two Barber papers fit; this title is about analyst recommendations
+"Bazdresch, Belo and Lin 2014","Belo, Lin and Bazdresch",,same three authors in another order in OpenAlex
+Chan and Ko 2006,Kot and Chan,,"OSAP has 'Chan and Ko', OpenAlex 'Kot' and 'Chan'; title is about contrarian strategies improving momentum (signal MomRev)"
+Chandrashekar and Rao 2009,,W2132608841,"working paper, found as an SSRN preprint; title is about the productivity of corporate cash (signal CashProd)"
+"Chen, Hong and Stein 2002",,W3123342491,two papers by these authors fit; this title is about breadth of ownership (signal DelBreadth)
+Fama and French 2006,,W1985349674,two papers by these authors fit; this title is about profitability (signal OperProf)
+"Gou, Lev and Shi 2006","Guo, Lev and Shi",W3121960889,name misspelled in OSAP; OpenAlex holds the article twice and the record with the far larger count was taken (the other one is W4243245982)
+Grinblatt and Moskowitz 1999,Moskowitz and Grinblatt,,authors in another order in the journal
+Hartzmark and Salomon 2013,Hartzmark and Solomon,,name misspelled in OSAP
+"Hirschleifer, Hsu and Li 2013","Hirshleifer, Hsu and Li",,name misspelled in OSAP
+Hirshleifer et al. 2004,,W3123284902,two Hirshleifer papers fit; this title is about bloated balance sheets (signal NOA)
+Jegadeesh 1990,,W2131177033,two Jegadeesh papers fit; same year as OSAP and about predictable security returns (signal STreversal)
+Novy-Marx 2012,,W2095729751,two Novy-Marx papers fit; this title is about momentum (signal IntMom)
+Novy-Marx 2013,,W2002882686,two Novy-Marx papers fit; this title is about gross profitability (signal GP)
+Zhang 2006,,W3123993840,two Zhang papers fit; this title is about information uncertainty (signal FirmAgeMom)
+"DeMiguel, Garlappi, and Uppal 2009",,W2163969674,same authors and title; OpenAlex gives the online year 2007
+McConnell and Xu 2008,,W1902761261,two articles by these authors fit; this is the original and the other (2009) is a later extension under the same title

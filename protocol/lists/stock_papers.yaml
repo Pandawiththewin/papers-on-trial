@@ -1,0 +1,1767 @@
+# The stock-picking papers.
+# Written by tools/paper_lists/make_lists.py from written rules (design, section 4). Do not edit by hand: change an input and run it again.
+# Status: draft, for review. Nothing here is frozen.
+status: draft
+citations_from: OpenAlex
+pulled_on: '2026-12-31'
+counts:
+  osap_entries: 141
+  papers: 140
+  papers_matched: 138
+  in_pool_after_main_signal_rule: 107
+  without_a_certain_match: 1
+  left_after_the_year_rule: 102
+  listed: 85
+  reserves: 17
+  flagged_papers_in_list: 16
+  flagged_papers_in_first_ten_reserves: 2
+  needs_in_list:
+    annual accounts: 46
+    quarterly accounts: 6
+    daily data: 11
+    none of these: 23
+    pending: 1
+  full_daily_stock_file_in_list:
+    'no': 74
+    'yes': 11
+  flags_in_list:
+    main signal needs a human look: 3
+    'main signal pending: no abstract': 6
+    match made by hand: 7
+  flags_in_first_ten_reserves:
+    match made by hand: 2
+papers:
+- rank: 1
+  id: fama1992
+  authors: Fama and French
+  year: 1992
+  journal: JF
+  doi: 10.1111/j.1540-6261.1992.tb04398.x
+  openalex_id: W2166215547
+  citations: 22327
+  main_signal: BMdec
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 2
+  id: fama1973
+  authors: Fama and MacBeth
+  year: 1973
+  journal: JPE
+  doi: 10.1086/260061
+  openalex_id: W2104795328
+  citations: 15870
+  main_signal: Beta
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Fama-French monthly factors; CRSP equal-weighted index (recompute from CRSP stock file)
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 3
+  id: jegadeesh1993
+  authors: Jegadeesh and Titman
+  year: 1993
+  journal: JF
+  doi: 10.1111/j.1540-6261.1993.tb04702.x
+  openalex_id: W2125520394
+  citations: 14432
+  main_signal: Mom12m
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - main signal needs a human look
+  data_warning: null
+  data_note: null
+- rank: 4
+  id: amihud2002
+  authors: Amihud
+  year: 2002
+  journal: JFM
+  doi: 10.1016/s1386-4181(01)00024-6
+  openalex_id: W3121401171
+  citations: 11471
+  main_signal: Illiquidity
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 5
+  id: debondt1985
+  authors: De Bondt and Thaler
+  year: 1985
+  journal: JF
+  doi: 10.1111/j.1540-6261.1985.tb05004.x
+  openalex_id: W2144487825
+  citations: 10262
+  main_signal: LRreversal
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 6
+  id: banz1981
+  authors: Banz
+  year: 1981
+  journal: JFE
+  doi: 10.1016/0304-405x(81)90018-0
+  openalex_id: W2116347131
+  citations: 8325
+  main_signal: Size
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 7
+  id: amihud1986
+  authors: Amihud and Mendelson
+  year: 1986
+  journal: JFE
+  doi: 10.1016/0304-405x(86)90065-6
+  openalex_id: W2046519558
+  citations: 6015
+  main_signal: BidAskSpread
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: null
+  flags: []
+  data_warning: OSAP estimates the spread from daily high and low prices; the paper used printed quotes
+  data_note: null
+- rank: 8
+  id: lakonishok1994
+  authors: Lakonishok, Shleifer, Vishny
+  year: 1994
+  journal: JF
+  doi: 10.1111/j.1540-6261.1994.tb04772.x
+  openalex_id: W1967872601
+  citations: 5920
+  main_signal: CF
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - main signal needs a human look
+  data_warning: null
+  data_note: null
+- rank: 9
+  id: pastor2003
+  authors: Pastor and Stambaugh
+  year: 2003
+  journal: JPE
+  doi: 10.1086/374184
+  openalex_id: W3021190191
+  citations: 5816
+  main_signal: BetaLiquidityPS
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Fama-French monthly factors; Pastor-Stambaugh liquidity factor (public txt)
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 10
+  id: sloan1996
+  authors: Sloan
+  year: 1996
+  journal: AR
+  doi: 10.2308/tar-9608042309
+  openalex_id: W1596216439
+  citations: 5661
+  main_signal: Accruals
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 11
+  id: ang2006b
+  authors: Ang et al.
+  year: 2006
+  journal: JF
+  doi: 10.1111/j.1540-6261.2006.00836.x
+  openalex_id: W2113208252
+  citations: 5110
+  main_signal: IdioVol3F
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: Fama-French daily factors
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 12
+  id: ritter1991
+  authors: Ritter
+  year: 1991
+  journal: JF
+  doi: 10.1111/j.1540-6261.1991.tb03743.x
+  openalex_id: W2148198877
+  citations: 4867
+  main_signal: IndIPO
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Ritter IPO dates (public xlsx)
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 13
+  id: basu1977
+  authors: Basu
+  year: 1977
+  journal: JF
+  doi: 10.1111/j.1540-6261.1977.tb01979.x
+  openalex_id: W2104964789
+  citations: 4001
+  main_signal: EP
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 14
+  id: hong2009
+  authors: Hong and Kacperczyk
+  year: 2009
+  journal: JFE
+  doi: 10.1016/j.jfineco.2008.09.001
+  openalex_id: W3123009431
+  citations: 3488
+  main_signal: sinAlgo
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Compustat segments
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 15
+  id: jegadeesh1990
+  authors: Jegadeesh
+  year: 1990
+  journal: JF
+  doi: 10.1111/j.1540-6261.1990.tb05110.x
+  openalex_id: W2131177033
+  citations: 3217
+  main_signal: STreversal
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 16
+  id: harvey2000
+  authors: Harvey and Siddique
+  year: 2000
+  journal: JF
+  doi: 10.1111/0022-1082.00247
+  openalex_id: W2124601071
+  citations: 3077
+  main_signal: Coskewness
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Fama-French monthly factors
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 17
+  id: novymarx2013
+  authors: Novy-Marx
+  year: 2013
+  journal: JFE
+  doi: 10.1016/j.jfineco.2013.01.003
+  openalex_id: W2002882686
+  citations: 2609
+  main_signal: GP
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 18
+  id: chan1996
+  authors: Chan, Jegadeesh and Lakonishok
+  year: 1996
+  journal: JF
+  doi: 10.1111/j.1540-6261.1996.tb05222.x
+  openalex_id: W4246390368
+  citations: 2284
+  main_signal: AnnouncementReturn
+  needs:
+  - quarterly accounts
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: Fama-French daily factors
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 19
+  id: chan2001
+  authors: Chan, Lakonishok and Sougiannis
+  year: 2001
+  journal: JF
+  doi: 10.1111/0022-1082.00411
+  openalex_id: W3123059183
+  citations: 2192
+  main_signal: RD
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 20
+  id: moskowitz1999
+  authors: Moskowitz and Grinblatt
+  year: 1999
+  journal: JF
+  doi: 10.1111/0022-1082.00146
+  openalex_id: W1998677466
+  citations: 2112
+  main_signal: IndMom
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 21
+  id: zhang2006
+  authors: Zhang
+  year: 2006
+  journal: JF
+  doi: 10.1111/j.1540-6261.2006.00831.x
+  openalex_id: W3123993840
+  citations: 2021
+  main_signal: FirmAgeMom
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 22
+  id: bhandari1988
+  authors: Bhandari
+  year: 1988
+  journal: JF
+  doi: 10.1111/j.1540-6261.1988.tb03952.x
+  openalex_id: W1992700566
+  citations: 1934
+  main_signal: Leverage
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 23
+  id: bali2011
+  authors: Bali, Cakici, and Whitelaw
+  year: 2011
+  journal: JFE
+  doi: 10.1016/j.jfineco.2010.08.014
+  openalex_id: W3122225907
+  citations: 1877
+  main_signal: MaxRet
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 24
+  id: titman2004
+  authors: Titman, Wei and Xie
+  year: 2004
+  journal: JFQA
+  doi: 10.1017/s0022109000003173
+  openalex_id: W3021302892
+  citations: 1839
+  main_signal: Investment
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 25
+  id: lee2000
+  authors: Lee and Swaminathan
+  year: 2000
+  journal: JF
+  doi: 10.1111/0022-1082.00280
+  openalex_id: W3123852583
+  citations: 1814
+  main_signal: MomVol
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: OSAP uses monthly volume; the paper used daily volume
+  data_note: null
+- rank: 26
+  id: cooper2008
+  authors: Cooper, Gulen and Schill
+  year: 2008
+  journal: JF
+  doi: 10.1111/j.1540-6261.2008.01370.x
+  openalex_id: W3124591263
+  citations: 1796
+  main_signal: AssetGrowth
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 27
+  id: richardson2005
+  authors: Richardson et al.
+  year: 2005
+  journal: JAE
+  doi: 10.1016/j.jacceco.2005.04.005
+  openalex_id: W2084956342
+  citations: 1771
+  main_signal: pending
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - 'main signal pending: no abstract'
+  data_warning: null
+  data_note: null
+- rank: 28
+  id: piotroski2000
+  authors: Piotroski
+  year: 2000
+  journal: JAR
+  doi: 10.2307/2672906
+  openalex_id: W2043464706
+  citations: 1689
+  main_signal: PS
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 29
+  id: litzenberger1979
+  authors: Litzenberger and Ramaswamy
+  year: 1979
+  journal: JFE
+  doi: 10.1016/0304-405x(79)90012-6
+  openalex_id: W1596347046
+  citations: 1645
+  main_signal: DivYieldST
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: CRSP distributions
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 30
+  id: brennan1998
+  authors: Brennan, Chordia, Subra
+  year: 1998
+  journal: JFE
+  doi: 10.1016/s0304-405x(98)00028-2
+  openalex_id: W1560849420
+  citations: 1604
+  main_signal: DolVol
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 31
+  id: datar1998
+  authors: Datar, Naik and Radcliffe
+  year: 1998
+  journal: JFM
+  doi: 10.1016/s1386-4181(97)00004-9
+  openalex_id: W2047485150
+  citations: 1569
+  main_signal: ShareVol
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 32
+  id: cohen2008
+  authors: Cohen and Frazzini
+  year: 2008
+  journal: JF
+  doi: 10.1111/j.1540-6261.2008.01379.x
+  openalex_id: W2164320228
+  citations: 1513
+  main_signal: CustomerMomentum
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Compustat customer segments
+  flags: []
+  data_warning: 'conditional: the Compustat customer file still has to be confirmed in the subscription'
+  data_note: null
+- rank: 33
+  id: ang2006a
+  authors: Ang, Chen and Xing
+  year: 2006
+  journal: RFS
+  doi: 10.1093/rfs/hhj035
+  openalex_id: W4254389086
+  citations: 1355
+  main_signal: CoskewACX
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: Fama-French daily factors
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 34
+  id: haugen1996
+  authors: Haugen and Baker
+  year: 1996
+  journal: JFE
+  doi: 10.1016/0304-405x(95)00868-f
+  openalex_id: W2093260403
+  citations: 1348
+  main_signal: pending
+  needs: pending
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - 'main signal pending: no abstract'
+  data_warning: null
+  data_note: null
+- rank: 35
+  id: xie2001
+  authors: Xie
+  year: 2001
+  journal: AR
+  doi: 10.2308/accr.2001.76.3.357
+  openalex_id: W1990806291
+  citations: 1302
+  main_signal: AbnormalAccruals
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 36
+  id: michaely1995
+  authors: Michaely, Thaler and Womack
+  year: 1995
+  journal: JF
+  doi: 10.1111/j.1540-6261.1995.tb04796.x
+  openalex_id: W2890913069
+  citations: 1272
+  main_signal: DivInit
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: CRSP distributions
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 37
+  id: fama2006
+  authors: Fama and French
+  year: 2006
+  journal: JFE
+  doi: 10.1016/j.jfineco.2005.09.009
+  openalex_id: W1985349674
+  citations: 1219
+  main_signal: OperProf
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 38
+  id: hou2005
+  authors: Hou and Moskowitz
+  year: 2005
+  journal: RFS
+  doi: 10.1093/rfs/hhi023
+  openalex_id: W3123842350
+  citations: 1163
+  main_signal: PriceDelayRsq
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: Fama-French daily factors
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 39
+  id: dichev1998
+  authors: Dichev
+  year: 1998
+  journal: JF
+  doi: 10.1111/0022-1082.00046
+  openalex_id: W2051986033
+  citations: 1161
+  main_signal: OScore
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: FRED GNP deflator
+  flags: []
+  data_warning: null
+  data_note: uses the GNP deflator, taken from the agency that publishes it (BEA)
+- rank: 40
+  id: daniel2006
+  authors: Daniel and Titman
+  year: 2006
+  journal: JF
+  doi: 10.1111/j.1540-6261.2006.00884.x
+  openalex_id: W3122109202
+  citations: 1154
+  main_signal: IntanBM
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 41
+  id: eisfeldt2013
+  authors: Eisfeldt and Papanikolaou
+  year: 2013
+  journal: JF
+  doi: 10.1111/jofi.12034
+  openalex_id: W2119742456
+  citations: 1141
+  main_signal: OrgCap
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: FRED GNP deflator
+  flags: []
+  data_warning: null
+  data_note: uses the GNP deflator, taken from the agency that publishes it (BEA)
+- rank: 42
+  id: liu2006
+  authors: Liu
+  year: 2006
+  journal: JFE
+  doi: 10.1016/j.jfineco.2005.10.001
+  openalex_id: W2025710885
+  citations: 1121
+  main_signal: pending
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: null
+  flags:
+  - 'main signal pending: no abstract'
+  data_warning: null
+  data_note: null
+- rank: 43
+  id: foster1984
+  authors: Foster, Olsen and Shevlin
+  year: 1984
+  journal: AR
+  doi: 10.2308/tar-4483133
+  openalex_id: W16136587
+  citations: 1087
+  main_signal: EarningsSurprise
+  needs:
+  - quarterly accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 44
+  id: eberhart2004
+  authors: Eberhart, Maxwell and Siddique
+  year: 2004
+  journal: JF
+  doi: 10.1111/j.1540-6261.2004.00644.x
+  openalex_id: W2068518739
+  citations: 1066
+  main_signal: SurpriseRD
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 45
+  id: chordia2001
+  authors: Chordia, Subra, Anshuman
+  year: 2001
+  journal: JFE
+  doi: 10.1016/s0304-405x(00)00080-5
+  openalex_id: W2019810426
+  citations: 1050
+  main_signal: pending
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - 'main signal pending: no abstract'
+  data_warning: null
+  data_note: null
+- rank: 46
+  id: hou2006
+  authors: Hou and Robinson
+  year: 2006
+  journal: JF
+  doi: 10.1111/j.1540-6261.2006.00893.x
+  openalex_id: W2163759112
+  citations: 1041
+  main_signal: Herf
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 47
+  id: george2004
+  authors: George and Hwang
+  year: 2004
+  journal: JF
+  doi: 10.1111/j.1540-6261.2004.00695.x
+  openalex_id: W2118172567
+  citations: 950
+  main_signal: High52
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 48
+  id: kelly2014
+  authors: Kelly and Jiang
+  year: 2014
+  journal: RFS
+  doi: 10.1093/rfs/hhu039
+  openalex_id: W3124049593
+  citations: 929
+  main_signal: BetaTailRisk
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 49
+  id: fairfield2003
+  authors: Fairfield, Whisenant and Yohn
+  year: 2003
+  journal: AR
+  doi: 10.2308/accr.2003.78.1.353
+  openalex_id: W1994228146
+  citations: 893
+  main_signal: GrLTNOA
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 50
+  id: hirshleifer2004
+  authors: Hirshleifer, Hou, Teoh, Zhang
+  year: 2004
+  journal: JAE
+  doi: 10.1016/j.jacceco.2004.10.002
+  openalex_id: W3123284902
+  citations: 880
+  main_signal: NOA
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 51
+  id: soliman2008
+  authors: Soliman
+  year: 2008
+  journal: AR
+  doi: 10.2308/accr.2008.83.3.823
+  openalex_id: W3124908438
+  citations: 816
+  main_signal: ChAssetTurnover
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 52
+  id: abarbanell1998
+  authors: Abarbanell and Bushee
+  year: 1998
+  journal: AR
+  doi: 10.2308/tar-274315
+  openalex_id: W7133552608
+  citations: 743
+  main_signal: GrSaleToGrInv
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 53
+  id: hou2007
+  authors: Hou
+  year: 2007
+  journal: RFS
+  doi: 10.1093/revfin/hhm003
+  openalex_id: W3125297504
+  citations: 723
+  main_signal: IndRetBig
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 54
+  id: pontiff2008
+  authors: Pontiff and Woodgate
+  year: 2008
+  journal: JF
+  doi: 10.1111/j.1540-6261.2008.01335.x
+  openalex_id: W2142043708
+  citations: 689
+  main_signal: ShareIss1Y
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 55
+  id: boudoukh2007
+  authors: Boudoukh et al.
+  year: 2007
+  journal: JF
+  doi: 10.1111/j.1540-6261.2007.01226.x
+  openalex_id: W3023246137
+  citations: 636
+  main_signal: PayoutYield
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 56
+  id: menzly2010
+  authors: Menzly and Ozbas
+  year: 2010
+  journal: JF
+  doi: 10.1111/j.1540-6261.2010.01578.x
+  openalex_id: W2063977782
+  citations: 636
+  main_signal: iomom_supp
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: BEA input-output tables (public)
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 57
+  id: bradshaw2006
+  authors: Bradshaw, Richardson, Sloan
+  year: 2006
+  journal: JAE
+  doi: 10.1016/j.jacceco.2006.03.004
+  openalex_id: W1995172097
+  citations: 632
+  main_signal: pending
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - 'main signal pending: no abstract'
+  data_warning: null
+  data_note: null
+- rank: 58
+  id: lev2004
+  authors: Lev and Nissim
+  year: 2004
+  journal: AR
+  doi: 10.2308/accr.2004.79.4.1039
+  openalex_id: W2039479473
+  citations: 617
+  main_signal: Tax
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 59
+  id: novymarx2012
+  authors: Novy-Marx
+  year: 2012
+  journal: JFE
+  doi: 10.1016/j.jfineco.2011.05.003
+  openalex_id: W2095729751
+  citations: 609
+  main_signal: IntMom
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 60
+  id: li2011
+  authors: Li
+  year: 2011
+  journal: RFS
+  doi: 10.1093/rfs/hhr043
+  openalex_id: W3122815320
+  citations: 603
+  main_signal: RDcap
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 61
+  id: thomas2002
+  authors: Thomas and Zhang
+  year: 2002
+  journal: RAS
+  doi: 10.1023/a:1020221918065
+  openalex_id: W1547479954
+  citations: 569
+  main_signal: ChInv
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 62
+  id: ali2003
+  authors: Ali, Hwang, and Trombley
+  year: 2003
+  journal: JFE
+  doi: 10.1016/s0304-405x(03)00116-8
+  openalex_id: W3123642520
+  citations: 557
+  main_signal: IdioVolAHT
+  needs:
+  - daily data
+  needs_full_daily_stock_file: 'yes'
+  other_inputs: Fama-French daily factors
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 63
+  id: lou2014
+  authors: Lou
+  year: 2014
+  journal: RFS
+  doi: 10.1093/rfs/hhu019
+  openalex_id: W1830887833
+  citations: 553
+  main_signal: GrAdExp
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 64
+  id: lyandres2008
+  authors: Lyandres, Sun and Zhang
+  year: 2008
+  journal: RFS
+  doi: 10.1093/rfs/hhm058
+  openalex_id: W2082920079
+  citations: 548
+  main_signal: InvestPPEInv
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 65
+  id: cohen2012
+  authors: Cohen and Lou
+  year: 2012
+  journal: JFE
+  doi: 10.1016/j.jfineco.2011.08.006
+  openalex_id: W4229911693
+  citations: 536
+  main_signal: retConglomerate
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Compustat segments
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 66
+  id: mohanram2005
+  authors: Mohanram
+  year: 2005
+  journal: RAS
+  doi: 10.1007/s11142-005-1526-4
+  openalex_id: W3124580969
+  citations: 459
+  main_signal: MS
+  needs:
+  - annual accounts
+  - quarterly accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 67
+  id: desai2004
+  authors: Desai, Rajgopal, Venkatachalam
+  year: 2004
+  journal: AR
+  doi: 10.2308/accr.2004.79.2.355
+  openalex_id: W3123252495
+  citations: 451
+  main_signal: cfp
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 68
+  id: spiess1999
+  authors: Spiess and Affleck-Graves
+  year: 1999
+  journal: JFE
+  doi: 10.1016/s0304-405x(99)00031-8
+  openalex_id: W3122680622
+  citations: 444
+  main_signal: DebtIssuance
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 69
+  id: penman2007
+  authors: Penman, Richardson and Tuna
+  year: 2007
+  journal: JAR
+  doi: 10.1111/j.1475-679x.2007.00240.x
+  openalex_id: W3121500857
+  citations: 431
+  main_signal: EBM
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - main signal needs a human look
+  data_warning: null
+  data_note: null
+- rank: 70
+  id: cohen2013
+  authors: Cohen, Diether and Malloy
+  year: 2013
+  journal: RFS
+  doi: 10.1093/rfs/hhs183
+  openalex_id: W4244304946
+  citations: 426
+  main_signal: RDAbility
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 71
+  id: belo2014b
+  authors: Belo, Lin and Bazdresch
+  year: 2014
+  journal: JPE
+  doi: 10.1086/674549
+  openalex_id: W3122781175
+  citations: 425
+  main_signal: hire
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 72
+  id: novymarx2011
+  authors: Novy-Marx
+  year: 2011
+  journal: ROF
+  doi: 10.1093/rof/rfq019
+  openalex_id: W4250903965
+  citations: 421
+  main_signal: OPLeverage
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 73
+  id: anderson2006
+  authors: Anderson and Garcia-Feijoo
+  year: 2006
+  journal: JF
+  doi: 10.1111/j.1540-6261.2006.00833.x
+  openalex_id: W2105963030
+  citations: 417
+  main_signal: grcapx
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 74
+  id: palazzo2012
+  authors: Palazzo
+  year: 2012
+  journal: JFE
+  doi: 10.1016/j.jfineco.2011.12.009
+  openalex_id: W2056917813
+  citations: 401
+  main_signal: Cash
+  needs:
+  - quarterly accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 75
+  id: jegadeesh2006
+  authors: Jegadeesh and Livnat
+  year: 2006
+  journal: JAE
+  doi: 10.1016/j.jacceco.2005.10.003
+  openalex_id: W2089642230
+  citations: 382
+  main_signal: RevenueSurprise
+  needs:
+  - quarterly accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 76
+  id: heston2008
+  authors: Heston and Sadka
+  year: 2008
+  journal: JFE
+  doi: 10.1016/j.jfineco.2007.02.003
+  openalex_id: W2083015905
+  citations: 363
+  main_signal: pending
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - 'main signal pending: no abstract'
+  data_warning: null
+  data_note: null
+- rank: 77
+  id: dechow2004
+  authors: Dechow, Sloan and Soliman
+  year: 2004
+  journal: RAS
+  doi: 10.1023/b:rast.0000028186.44328.3f
+  openalex_id: W2144965980
+  citations: 350
+  main_signal: EquityDuration
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 78
+  id: barbee1996
+  authors: Barbee, Mukherji and Raines
+  year: 1996
+  journal: FAJ
+  doi: 10.2469/faj.v52.n2.1980
+  openalex_id: W1756905108
+  citations: 316
+  main_signal: SP
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 79
+  id: blitz2011
+  authors: Blitz, Huij and Martens
+  year: 2011
+  journal: JEmpFin
+  doi: 10.1016/j.jempfin.2011.01.003
+  openalex_id: W4240163899
+  citations: 283
+  main_signal: ResidualMomentum
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Fama-French monthly factors
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 80
+  id: dharan1995
+  authors: Dharan and Ikenberry
+  year: 1995
+  journal: JF
+  doi: 10.1111/j.1540-6261.1995.tb05188.x
+  openalex_id: W2039733215
+  citations: 257
+  main_signal: ExchSwitch
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 81
+  id: balakrishnan2010
+  authors: Balakrishnan, Bartov and Faurel
+  year: 2010
+  journal: JAE
+  doi: 10.1016/j.jacceco.2009.12.002
+  openalex_id: W3124596119
+  citations: 256
+  main_signal: roaq
+  needs:
+  - quarterly accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 82
+  id: franzoni2006
+  authors: Franzoni and Marin
+  year: 2006
+  journal: JF
+  doi: 10.1111/j.1540-6261.2006.00859.x
+  openalex_id: W2559297797
+  citations: 252
+  main_signal: FR
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Compustat pensions
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 83
+  id: belo2014a
+  authors: Belo, Lin and Vitorino
+  year: 2014
+  journal: RED
+  doi: 10.1016/j.red.2013.05.001
+  openalex_id: W3123548941
+  citations: 251
+  main_signal: BrandInvest
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 84
+  id: rajgopal2003
+  authors: Rajgopal, Shevlin, Venkatachalam
+  year: 2003
+  journal: RAS
+  doi: 10.1023/a:1027364031775
+  openalex_id: W3124763333
+  citations: 221
+  main_signal: OrderBacklog
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 85
+  id: loughran2011
+  authors: Loughran and Wellman
+  year: 2011
+  journal: JFQA
+  doi: 10.1017/s0022109011000445
+  openalex_id: W3124450427
+  citations: 212
+  main_signal: EntMult
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+reserves:
+- rank: 86
+  id: guo2006
+  authors: Guo, Lev and Shi
+  year: 2006
+  journal: JBFA
+  doi: 10.1111/j.1468-5957.2006.00610.x
+  openalex_id: W3121960889
+  citations: 194
+  main_signal: RDIPO
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Ritter IPO dates (public xlsx)
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 87
+  id: tuzel2010
+  authors: Tuzel
+  year: 2010
+  journal: RFS
+  doi: 10.1093/rfs/hhq006
+  openalex_id: W3125776891
+  citations: 192
+  main_signal: realestate
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 88
+  id: hahn2009
+  authors: Hahn and Lee
+  year: 2009
+  journal: JF
+  doi: 10.1111/j.1540-6261.2009.01452.x
+  openalex_id: W3122332765
+  citations: 184
+  main_signal: tang
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 89
+  id: hafzalla2011
+  authors: Hafzalla, Lundholm, Van Winkle
+  year: 2011
+  journal: AR
+  doi: 10.2308/accr.00000011
+  openalex_id: W4242286729
+  citations: 161
+  main_signal: PctAcc
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 90
+  id: belo2012
+  authors: Belo and Lin
+  year: 2012
+  journal: RFS
+  doi: 10.1093/rfs/hhr069
+  openalex_id: W3123855484
+  citations: 160
+  main_signal: InvGrowth
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: FRED GNP deflator
+  flags: []
+  data_warning: null
+  data_note: uses the GNP deflator, taken from the agency that publishes it (BEA)
+- rank: 91
+  id: blume1973
+  authors: Blume and Husic
+  year: 1973
+  journal: JF
+  doi: 10.1111/j.1540-6261.1973.tb01772.x
+  openalex_id: W2058295213
+  citations: 143
+  main_signal: Price
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 92
+  id: thomas2011
+  authors: Thomas and Zhang
+  year: 2011
+  journal: JAR
+  doi: 10.1111/j.1475-679x.2011.00409.x
+  openalex_id: W2323670465
+  citations: 140
+  main_signal: ChTax
+  needs:
+  - annual accounts
+  - quarterly accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 93
+  id: hartzmark2013
+  authors: Hartzmark and Solomon
+  year: 2013
+  journal: JFE
+  doi: 10.1016/j.jfineco.2013.02.015
+  openalex_id: W3121259292
+  citations: 138
+  main_signal: DivSeason
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: CRSP distributions
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 94
+  id: nguyen2009
+  authors: Nguyen and Swanson
+  year: 2009
+  journal: JFQA
+  doi: 10.1017/s0022109009090012
+  openalex_id: W2045045730
+  citations: 110
+  main_signal: Frontier
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 95
+  id: lockwood2010
+  authors: Lockwood and Prombutr
+  year: 2010
+  journal: JFR
+  doi: 10.1111/j.1475-6803.2010.01281.x
+  openalex_id: W2148894694
+  citations: 93
+  main_signal: ChEQ
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 96
+  id: bartov2004
+  authors: Bartov and Kim
+  year: 2004
+  journal: RFQA
+  doi: 10.1023/b:requ.0000049321.34133.95
+  openalex_id: W2081315524
+  citations: 75
+  main_signal: AccrualsBM
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 97
+  id: chandrashekar2009
+  authors: Chandrashekar and Rao
+  year: 2009
+  journal: WP
+  doi: 10.2139/ssrn.1334162
+  openalex_id: W2132608841
+  citations: 61
+  main_signal: CashProd
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 98
+  id: landsman2011
+  authors: Landsman et al.
+  year: 2011
+  journal: AR
+  doi: 10.2308/accr.00000014
+  openalex_id: W3123862024
+  citations: 58
+  main_signal: RDS
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: Compustat pensions
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 99
+  id: prakash2013
+  authors: Prakash and Sinha
+  year: 2013
+  journal: CAR
+  doi: 10.1111/j.1911-3846.2012.01164.x
+  openalex_id: W2325155834
+  citations: 57
+  main_signal: DelDRC
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 100
+  id: alwathainani2009
+  authors: Alwathainani
+  year: 2009
+  journal: BAR
+  doi: 10.1016/j.bar.2009.08.001
+  openalex_id: W2034864589
+  citations: 49
+  main_signal: EarningsConsistency
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags: []
+  data_warning: null
+  data_note: null
+- rank: 101
+  id: baik2007
+  authors: Baik and Ahn
+  year: 2007
+  journal: Other
+  doi: 10.35152/snusjb.2007.13.2.005
+  openalex_id: W186083216
+  citations: 17
+  main_signal: OrderBacklogChg
+  needs:
+  - annual accounts
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+- rank: 102
+  id: kot2006
+  authors: Kot and Chan
+  year: 2006
+  journal: JOIM
+  doi: null
+  openalex_id: W3121968815
+  citations: 9
+  main_signal: MomRev
+  needs:
+  - none of these
+  needs_full_daily_stock_file: 'no'
+  other_inputs: null
+  flags:
+  - match made by hand
+  data_warning: null
+  data_note: null
+left_out:
+- paper: An, Ang, Bali, Cakici 2014
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Asquith Pathak and Ritter 2005
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Bali and Hovakimian 2009
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Bali, Engle and Murray 2015
+  reason: published after 2015 (OSAP 2015, OpenAlex 2016)
+- paper: Barry and Brown 1984
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Barth and Hutton 2004
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Cen, Wei, and Zhang 2006
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Chen, Hong and Stein 2002
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Cremers and Nair 2005
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Cusatis, Miles and Woolridge 1993
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Da and Warachka 2011
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Dichev and Piotroski 2001
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Diether, Malloy and Scherbina 2002
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Doyle, Lundholm and Soliman 2003
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Drake, Rees and Swanson 2011
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Easley, Hvidkjaer and O'Hara 2002
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Elgers, Lo and Pfeiffer 2001
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Frankel and Lee 1998
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Frazzini and Pedersen 2014
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Gompers, Ishii and Metrick 2003
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Han, Zhou, Zhu 2016
+  reason: published after 2015 (OSAP 2016, OpenAlex 2016)
+- paper: Hawkins, Chamberlin, Daniel 1984
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Hirschleifer, Hsu and Li 2013
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Ikenberry, Lakonishok, Vermaelen 1995
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Johnson and So 2012
+  reason: no signal is both rebuildable and graded good or fair
+- paper: La Porta 1996
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Loh and Warachka 2012
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Nagel 2005
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Scherbina 2008
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Stattman 1980
+  reason: no certain record in OpenAlex or Crossref, so it cannot be ranked
+  main_signal: BM
+- paper: Valta 2016
+  reason: published after 2015 (OSAP 2016, OpenAlex 2016)
+- paper: Xing, Zhang and Zhao 2010
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Yan 2011
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Avramov et al 2007
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Ball et al. 2016
+  reason: published after 2015 (OSAP 2016, OpenAlex 2016)
+- paper: Barber et al. 2001
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Dechow et al. 2001
+  reason: no signal is both rebuildable and graded good or fair
+- paper: Jegadeesh et al. 2004
+  reason: no signal is both rebuildable and graded good or fair
