@@ -114,6 +114,22 @@ def test_judge_synth_on_a_case_with_accounts(capsys, case, world, expected):
 
 
 @pytest.mark.parametrize("case", [GROWTH, YIELD])
+def test_judge_synth_with_costs_on_a_case_with_accounts(capsys, monkeypatch, case):
+    monkeypatch.setattr(cli, "make_world", partial(make_world, n_stocks=80))
+    for world, expected in (("lasting", "Still works"), ("fading", "Faded")):
+        _, before = printed(capsys, "judge-synth", case, "--world", world)
+        code, after = printed(capsys, "judge-synth", case, "--world", world, "--costs")
+        assert code == 0
+        assert after[0].startswith(f"verdict: {expected}") and "before costs" not in after[0]
+        assert [line.split(" mean")[0] for line in after[1:3]] == [line.split(" mean")[0] for line in before[1:3]]
+        means = [[float(re.search(r"mean_monthly=(\S+)", line)[1]) for line in lines[1:3]] for lines in (before, after)]
+        cost = float(re.fullmatch(r"cost a month: (\d+\.\d+)%", after[4])[1]) / 100
+        assert all(0.5 * cost < gross - net < 2 * cost for gross, net in zip(*means))
+        assert after[3].startswith("turnover a month, one way: long ") and after[7].startswith("at half cost: ")
+        assert after[8:] == [EFFECT]
+
+
+@pytest.mark.parametrize("case", [GROWTH, YIELD])
 def test_battery_on_a_case_with_accounts(capsys, small_world, monkeypatch, case):
     monkeypatch.setattr(battery, "check_null_world", partial(check_null_world, n_stocks=60, n_months=120))
     code, lines = printed(capsys, "battery", case)
