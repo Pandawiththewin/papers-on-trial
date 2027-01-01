@@ -1,0 +1,24 @@
+paper_id: toy_scaled_factor
+title: Toy volatility-scaled factor on synthetic data
+kind: market
+calendar: daily
+series:
+  - {name: fac, lag: 0}
+traded: fac
+benchmark: fac
+judged: alpha
+sample:
+  start_year: 1965
+  end_year: 1975
+publication_year: 1976
+sign: 1
+rules:
+  - id: R1
+    text: At each month end, set next month's weight to a target variance divided by the variance of the last 22 daily returns.
+    source: synthetic example, no paper
+    basis: stated
+  - id: R2
+    text: Compare with holding the same factor unscaled.
+    source: synthetic example, no paper
+    basis: stated
+ambiguities: []
