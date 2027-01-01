@@ -1,0 +1,23 @@
+paper_id: toy_trend
+title: Toy ten-month moving-average strategy on synthetic data
+kind: market
+calendar: monthly
+series:
+  - {name: mkt, lag: 0}
+  - {name: rf, lag: 0}
+judged: timing
+sample:
+  start_year: 1965
+  end_year: 1975
+publication_year: 1976
+sign: 1
+rules:
+  - id: R1
+    text: At each month end, hold the market for the next month if its total-return index is above its ten-month average.
+    source: synthetic example, no paper
+    basis: stated
+  - id: R2
+    text: Hold Treasury bills otherwise.
+    source: synthetic example, no paper
+    basis: stated
+ambiguities: []

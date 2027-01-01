@@ -1,7 +1,11 @@
-"""The release program: one real-data run, from the licensed file to a signed report.
+"""The release program: real-data runs, from the licensed file to signed reports.
 
 The launcher starts it inside the vault, from the exported commit, after checking
-its hashes. Nothing here prints: the exit code is all the launcher learns.
+its hashes. Nothing here prints: the exit code is all the launcher learns. It is
+started once per run to "stage" a report, which stays in the vault, and once at the
+end to "send" the reports of all runs together.
+
+stage
 
   prepare    put the run on record, read the ledger, refuse early if nothing may leave, lint the case
   load       read the licensed file; in check mode cut it at the paper's last sample year
@@ -10,14 +14,20 @@ its hashes. Nothing here prints: the exit code is all the launcher learns.
   portfolio  form portfolios with the shared engine (no per-paper code from here on)
   gate       apply the release rules, compare with earlier releases, write the ledger
              (from "signal" on, a failure leaves as the stage and one fixed word)
-  then sign, scan, copy to the outbox, and scan the outbox and the repository
+  then sign the report and scan it
+send
+  wait until a whole number of steps has passed since the first run started, so that
+  no file outside the vault is written at a moment the paper's code can choose;
+  then copy to the outbox, and scan the outbox and the repository
 """
 
+import math
 import os
 import secrets
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -32,8 +42,6 @@ EXIT_NOTHING_LEFT = 13
 class RunConfig:
     vault: Path
     source: Path  # the exported commit, inside the vault
-    outbox: Path
-    repository: Path  # scanned, never written
     paper_id: str
     mode: str
     run_id: str
@@ -214,10 +222,10 @@ def _other_report(config: RunConfig, status: str, body: dict) -> bytes:
     return to_bytes({**base_report(identity, rules, status), **body})
 
 
-def _marks(config: RunConfig):
+def _marks(vault: Path):
     from pot.synth.canary import TAG_FILE, marks_from_text
 
-    path = config.vault / "gate" / TAG_FILE
+    path = vault / "gate" / TAG_FILE
     return marks_from_text(path.read_text(encoding="ascii")) if path.exists() else None
 
 
@@ -249,37 +257,67 @@ def sweep_outbox(outbox: Path, quarantine: Path, signers: Path) -> int:
     return len(strangers)
 
 
-def _send(config: RunConfig, data: bytes) -> bool:
-    """Sign, scan and copy to the outbox. Returns whether every scan was clean."""
-    from pot.vault.dates import hide_time
+def _stage(config: RunConfig, data: bytes) -> bool:
+    """Sign the report and scan it. It stays in the vault. Returns whether the scan was clean."""
     from pot.vault.report import from_bytes
-    from pot.vault.scan import scan_file, scan_tree
+    from pot.vault.scan import scan_file
     from pot.vault.sign import sign_file
 
-    marks = _marks(config)
     run_id = from_bytes(data)["run_id"]  # an older one when a sealed report is sent again
     staged = config.work / "staged" / f"{run_id}.json"
     staged.parent.mkdir()
     staged.write_bytes(data)
-    signature = sign_file(staged, config.vault / "gate" / "signing_key")
-    if scan_file(staged, staged.name, marks):
-        return False
-    config.outbox.mkdir(parents=True, exist_ok=True)
-    strangers = sweep_outbox(config.outbox, config.work / "quarantine", config.vault / "gate" / "release_signers")
-    sent = [config.outbox / path.name for path in (staged, signature)]
+    sign_file(staged, config.vault / "gate" / "signing_key")
+    return not scan_file(staged, staged.name, _marks(config.vault))
+
+
+def wait_for_step(started: float, step: float, clock=time.time, sleep=time.sleep) -> None:
+    """Return when a whole number of steps, at least one, has passed since the start. Both are in seconds."""
+    passed = max(clock() - started, 0.0)
+    end = started + step * max(math.ceil(passed / step), 1)
+    while (left := end - clock()) > 0:
+        sleep(min(left, 1.0))
+
+
+def _send(vault: Path, outbox: Path, repository: Path, started: float, step: float, run_ids) -> bool:
+    """Copy the staged reports of these runs to the outbox. Returns whether every report and scan was clean."""
+    from pot.vault.dates import hide_time
+    from pot.vault.scan import scan_tree
+    from pot.vault.sign import signature_path
+
+    marks, signers = _marks(vault), vault / "gate" / "release_signers"
+    staged = [path for run_id in run_ids for path in sorted((vault / "work" / run_id / "staged").glob("*.json"))]
+    signed = [path for path in staged if _is_signed_report(path, signers)]
+    wait_for_step(started, step)  # nothing outside the vault is written before this
+    outbox.mkdir(parents=True, exist_ok=True)
+    strangers = sweep_outbox(outbox, vault / "work" / run_ids[0] / "quarantine", signers)
+    files = [file for path in signed for file in (path, signature_path(path))]
     try:
-        for path, target in zip((staged, signature), sent):
-            shutil.copyfile(path, target)
-        return strangers == 0 and not scan_tree(config.outbox, marks) and not scan_tree(config.repository, marks)
+        for file in files:
+            shutil.copyfile(file, outbox / file.name)
+        clean = strangers == 0 and signed == staged
+        return clean and not scan_tree(outbox, marks) and not scan_tree(repository, marks)
     finally:  # last, because the scan reads the files
-        for target in sent:
-            if target.exists():
-                hide_time(target, run_id)
-        hide_time(config.outbox, config.run_id)
+        for file in files:
+            if (outbox / file.name).exists():
+                hide_time(outbox / file.name, file.name.partition(".")[0])
+        hide_time(outbox, run_ids[0])
+
+
+def send(vault: Path, outbox: Path, repository: Path, started: float, step: float, run_ids) -> int:
+    """The end of a session. Returns an exit code; never raises and never prints."""
+    try:
+        from pot.vault import crash
+
+        crash.no_crash_reports()
+        return EXIT_RELEASED if _send(vault, outbox, repository, started, step, run_ids) else EXIT_SCAN_FINDING
+    except Exception as error:
+        _keep_traceback(vault / "work" / run_ids[0], error)
+        return EXIT_NOTHING_LEFT
 
 
 def run_vault(config: RunConfig) -> int:
-    """One run. Returns an exit code; never raises and never prints."""
+    """One run, up to the staged report. Returns an exit code; never raises and never prints."""
     try:
         from pot.vault import crash
 
@@ -301,19 +339,19 @@ def run_vault(config: RunConfig) -> int:
             else:  # the paper's code may have chosen this error
                 body = {"stage": stage, "error_class": AFTER_PAPER_CODE}
             data, code = _other_report(config, ERROR, {"error": body}), EXIT_ERROR_REPORT
-            _keep_traceback(config, error)
-        return code if _send(config, data) else EXIT_SCAN_FINDING
+            _keep_traceback(config.work, error)
+        return code if _stage(config, data) else EXIT_SCAN_FINDING
     except Exception as error:
-        _keep_traceback(config, error)
+        _keep_traceback(config.work, error)
         return EXIT_NOTHING_LEFT
 
 
-def _keep_traceback(config: RunConfig, error: BaseException) -> None:
+def _keep_traceback(folder: Path, error: BaseException) -> None:
     """The full error, for the owner's eyes only, in the vault."""
     import traceback
 
     try:
-        with open(config.work / "error.log", "a", encoding="utf-8") as log:
+        with open(folder / "error.log", "a", encoding="utf-8") as log:
             traceback.print_exception(error, file=log)
     except OSError:
         pass
@@ -330,12 +368,17 @@ def _only_the_engine_is_importable(source: Path) -> bool:
 
 
 def main(arguments) -> int:
-    """run.py VAULT SOURCE OUTBOX REPOSITORY PAPER MODE RUN_ID COMMIT WALL_SHA256"""
-    vault, source, outbox, repository = (Path(argument).resolve() for argument in arguments[:4])
-    config = RunConfig(vault, source, outbox, repository, *arguments[4:9])
-    config.work.mkdir(parents=True, exist_ok=True)
+    """run.py stage VAULT SOURCE PAPER MODE RUN_ID COMMIT WALL_SHA256
+    run.py send VAULT SOURCE OUTBOX REPOSITORY STARTED STEP RUN_ID...
+
+    STARTED is in milliseconds since 1970 (UTC) and STEP in seconds. RUN_IDs are the runs of this session.
+    """
+    action = arguments[0]
+    vault, source = (Path(argument).resolve() for argument in arguments[1:3])
+    work = vault / "work" / (arguments[5] if action == "stage" else arguments[7])
+    work.mkdir(parents=True, exist_ok=True)
     # From here on this process has no console to print to, whatever goes wrong.
-    log = os.open(config.work / "run.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND)
+    log = os.open(work / f"{action}.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND)
     os.dup2(log, 1)
     os.dup2(log, 2)
     if not _only_the_engine_is_importable(source):
@@ -345,7 +388,10 @@ def main(arguments) -> int:
 
     if Path(pot.__file__).resolve().parent != source / "pot":
         return EXIT_NOTHING_LEFT  # another copy of the engine would run instead of the checked one
-    return run_vault(config)
+    if action == "stage":
+        return run_vault(RunConfig(vault, source, *arguments[3:8]))
+    outbox, repository = (Path(argument).resolve() for argument in arguments[3:5])
+    return send(vault, outbox, repository, int(arguments[5]) / 1000, float(arguments[6]), arguments[7:])
 
 
 if __name__ == "__main__":

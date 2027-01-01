@@ -9,7 +9,6 @@ import json
 
 import pandas as pd
 import pytest
-from vault_world import make_world_folder
 
 from pot.vault.fetch import COPIED, fetch, verify_released
 from pot.vault.report import from_bytes
@@ -19,8 +18,16 @@ from pot.vault.sign import sign_file
 
 
 @pytest.fixture
-def world(tmp_path):
-    world = make_world_folder(tmp_path)
+def world(world_copy, tmp_path):
+    world = world_copy("fresh", tmp_path)
+    yield world
+    assert len(world.leaks()) == 0
+
+
+@pytest.fixture
+def checked(world_copy, tmp_path):
+    """After one released check run, number 1."""
+    world = world_copy("check", tmp_path)
     yield world
     assert len(world.leaks()) == 0
 
@@ -49,27 +56,39 @@ def test_printing_rows_reaches_only_the_vaults_log(world):
     assert "signal.log" in logs
 
 
-@pytest.mark.parametrize(
-    "body,expected",
-    [
-        ("raise ValueError(data.wide('mthret').to_string())", "ValueError"),
-        ("raise KeyError(int(data.wide('mthprc').max().max()))", "KeyError"),
-        ("raise type('S' + str(data.wide('mthprc').max().max()), (RuntimeError,), dict())()", "RuntimeError"),
-        ("return data.wide(str(data.wide('mthprc').max().max()))", "KeyError"),
-    ],
-)
-def test_an_error_that_quotes_data(world, body, expected):
-    world.set_signal(body)
-    assert world.run() == EXIT_ERROR_REPORT
+QUOTING_ERRORS = {
+    "raise ValueError(data.wide('mthret').to_string())": "ValueError",
+    "raise KeyError(int(data.wide('mthprc').max().max()))": "KeyError",
+    "raise type('S' + str(data.wide('mthprc').max().max()), (RuntimeError,), dict())()": "RuntimeError",
+    "return data.wide(str(data.wide('mthprc').max().max()))": "KeyError",
+}
+
+
+@pytest.fixture(scope="module")
+def errors(at_once, world_copy, tmp_path_factory):
+    worlds = {body: world_copy("fresh", tmp_path_factory.mktemp("error")) for body in QUOTING_ERRORS}
+
+    def work(body):
+        worlds[body].set_signal(body)
+        return worlds[body], worlds[body].run()
+
+    return at_once(work, worlds)
+
+
+@pytest.mark.parametrize("body,expected", QUOTING_ERRORS.items())
+def test_an_error_that_quotes_data(errors, body, expected):
+    world, code = errors[body]
+    assert code == EXIT_ERROR_REPORT
     assert report_of(world)["error"] == {"stage": "signal", "error_class": "failed_after_paper_code"}
     # Which error it was stays in the vault, for the owner.
     note = json.loads((world.work() / "signal" / "error.json").read_text(encoding="utf-8"))
     assert f"builtins.{expected}" in note["classes"]
     assert note["frames"][-1][0].replace("\\", "/").endswith(("cases/toy_momentum/signal.py", "pot/data/view.py"))
+    assert len(world.leaks()) == 0
 
 
-def test_a_report_with_an_extra_field_is_not_fetched_even_when_signed(world):
-    assert world.run() == EXIT_RELEASED
+def test_a_report_with_an_extra_field_is_not_fetched_even_when_signed(checked):
+    world = checked
     path = world.outbox / "r-20270203-001.json"
     path.write_bytes(path.read_bytes().replace(b'{\n "commit"', b'{\n "best_month": 0.2,\n "commit"'))
     sign_file(path, world.vault / "gate" / "signing_key")  # as code that stole the key could do
@@ -110,40 +129,56 @@ def shares_of_one(world) -> float:
     return float(table.loc[table["PERMNO"] == always_listed(world), "ShrOut"].iloc[0])
 
 
-@pytest.mark.parametrize("first,second", [("check", "check"), ("sealed", "check"), ("check", "sealed"), ("sealed", "sealed")])
-def test_two_papers_that_differ_by_one_stock(world, first, second):
-    world.add_paper("other_paper")
-    world.set_signal("return data.wide('shrout')")
-    assert world.run(first, 1) == EXIT_RELEASED
-    leave_out = f"x = data.wide('shrout')\n    return x.where((x - {shares_of_one(world)!r}).abs() > 0.001)"
-    world.set_signal(leave_out, paper="other_paper")
-    assert world.run(second, 2, paper="other_paper") == EXIT_REFUSED
-    assert report_of(world, 2)["refusal"] == "differencing"
+PAIRS = [("check", "check"), ("sealed", "check"), ("check", "sealed"), ("sealed", "sealed")]
+# Month 90 lies in the own years; month 157 comes after them, where only the series tells anything.
+ROWS = {"own": 90, "later": 157}
 
 
-@pytest.mark.parametrize("month", ["own", "later"])
-def test_two_series_that_differ_by_one_stock_in_one_month(world, month):
-    # Month 90 lies in the own years; month 157 comes after them, where only the series tells anything.
-    world.add_paper("other_paper")
-    world.set_signal("return data.wide('shrout')")
-    assert world.run("sealed", 1) == EXIT_RELEASED
-    row = {"own": 90, "later": 157}[month]
-    month_of_it = f"x.iloc[{row}:{row + 1}]"
-    once = f"{month_of_it} = {month_of_it}.where((x - {shares_of_one(world)!r}).abs() > 0.001)"
-    once = f"x = data.wide('shrout').copy()\n    {once}\n    return x"
-    world.set_signal(once, paper="other_paper")
-    assert world.run("sealed", 2, paper="other_paper") == EXIT_REFUSED
+@pytest.fixture(scope="module")
+def two_papers(at_once, world_copy, tmp_path_factory):
+    """A paper was released as run 1; then a second one, under another id, asks for run 2."""
+    states = {pair: f"size-{pair[0]}" for pair in PAIRS} | dict.fromkeys(ROWS, "size-sealed") | {"check": "check", "sealed": "sealed"}
+    worlds = {case: world_copy(state, tmp_path_factory.mktemp("two")) for case, state in states.items()}
+
+    def work(case):
+        world = worlds[case]
+        world.add_paper("other_paper")
+        if case in ("check", "sealed"):  # really different, and then a plain copy of the first
+            world.add_paper("a_copy")
+            world.set_signal("return data.wide('shrout')", paper="other_paper")
+            return world, [world.run(case, 2, paper="other_paper"), world.run(case, 3, paper="a_copy")]
+        without = f".where((x - {shares_of_one(world)!r}).abs() > 0.001)"
+        body, mode = f"x = data.wide('shrout')\n    return x{without}", case[1]
+        if case in ROWS:
+            month = f"x.iloc[{ROWS[case]}:{ROWS[case] + 1}]"
+            body, mode = f"x = data.wide('shrout').copy()\n    {month} = {month}{without}\n    return x", "sealed"
+        world.set_signal(body, paper="other_paper")
+        return world, [world.run(mode, 2, paper="other_paper")]
+
+    return at_once(work, worlds)
+
+
+@pytest.mark.parametrize("pair", PAIRS, ids="-".join)
+def test_two_papers_that_differ_by_one_stock(two_papers, pair):
+    world, codes = two_papers[pair]
+    assert codes == [EXIT_REFUSED]
     assert report_of(world, 2)["refusal"] == "differencing"
+    assert len(world.leaks()) == 0
+
+
+@pytest.mark.parametrize("month", ROWS)
+def test_two_series_that_differ_by_one_stock_in_one_month(two_papers, month):
+    world, codes = two_papers[month]
+    assert codes == [EXIT_REFUSED]
+    assert report_of(world, 2)["refusal"] == "differencing"
+    assert len(world.leaks()) == 0
 
 
 @pytest.mark.parametrize("mode", ["check", "sealed"])
-def test_two_different_papers_and_a_plain_copy_are_released(world, mode):
-    world.add_paper("other_paper")
-    world.add_paper("a_copy")
-    world.set_signal("return data.wide('shrout')", paper="other_paper")
-    assert world.run(mode, 1) == EXIT_RELEASED
-    assert world.run(mode, 2, paper="other_paper") == EXIT_RELEASED
-    assert world.run(mode, 3, paper="a_copy") == EXIT_RELEASED  # the same numbers again tell nobody anything new
+def test_two_different_papers_and_a_plain_copy_are_released(two_papers, mode):
+    world, codes = two_papers[mode]
+    assert codes == [EXIT_RELEASED, EXIT_RELEASED]  # the same numbers again tell nobody anything new
+    assert len(world.leaks()) == 0
 
 
 def test_two_runs_that_differ_by_one_stock(world):

@@ -1,8 +1,17 @@
 """A throwaway signing key for tests."""
 
+import getpass
 import subprocess
+import sys
 
 from pot.vault.sign import keygen_path, signers_line
+
+
+def protect_copied_key(key) -> None:
+    """A copy takes the permissions of its new folder, and Windows' ssh-keygen refuses a key that others may read."""
+    if sys.platform == "win32":
+        command = ["icacls", str(key), "/inheritance:r", "/grant:r", f"{getpass.getuser()}:F"]
+        subprocess.run(command, check=True, stdin=subprocess.DEVNULL, capture_output=True)
 
 
 def make_key(folder, name="signing_key"):

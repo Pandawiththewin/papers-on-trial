@@ -1,0 +1,18 @@
+# Rules for bringing company accounts to monthly stock data (design spec, section 9).
+# Status: draft. This file is frozen at the protocol freeze (design spec, section 13),
+# before any real-data portfolio return is computed. After that, a change here is a
+# recorded deviation, never a silent edit.
+# The age of a value in a month is the number of months since its fiscal period ended.
+version: draft
+link_tiers: [1, 2]                  # the fixed order: 1 = full identifier, tried alone first; 2 = also the issuer part, tried only if 1 alone misses a validation floor
+accounts_window_months: 28          # a company can be linked in a month if one of its periods ended at most this many months before; the June rule needs 28
+fixed_lag_months: 6                 # annual values are usable from this many months after the fiscal year end
+fixed_lag_max_age_months: 17        # and never at a greater age than this: 12 months of use at a lag of 6, as in the public reference
+announcement_lag_months: 0          # a quarter is usable this many months after the month it was announced in; 0 means at the end of that month
+quarterly_fallback_lag_months: 3    # lag for a quarter without an announcement date; a fourth quarter can come out later than this
+quarterly_max_age_months: 8         # greatest age of a quarterly value: the most the public reference ever allows
+restated_delay_months: 12           # checks only: a restated row is taken to exist from the next year's report
+validation_after_year: 1975         # the comparison with the reference signal uses later years only
+validation_min_coverage: 0.90       # share of the reference's stock-months that we must also have
+validation_min_agreement: 0.97      # share of the common stock-months that must agree
+validation_tolerance: 0.0001        # agree means: differ by at most this share of the reference value

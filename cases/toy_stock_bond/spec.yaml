@@ -1,0 +1,25 @@
+paper_id: toy_stock_bond
+title: Toy stock-and-bond switching strategy on synthetic data
+kind: market
+calendar: monthly
+series:
+  - {name: mkt, lag: 0}
+  - {name: bond, lag: 0}
+traded: [mkt, bond]
+benchmark: {mkt: 0.6, bond: 0.4}
+judged: alpha
+sample:
+  start_year: 1965
+  end_year: 1975
+publication_year: 1976
+sign: 1
+rules:
+  - id: R1
+    text: At each month end, put everything in stocks or in bonds, whichever earned more over the last ten months.
+    source: synthetic example, no paper
+    basis: stated
+  - id: R2
+    text: Compare with a fixed mix of 60% stocks and 40% bonds.
+    source: synthetic example, no paper
+    basis: stated
+ambiguities: []

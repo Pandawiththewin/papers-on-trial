@@ -36,7 +36,9 @@ owner closes Claude, starts the installed launcher, types the drive password
     run.py     lint case -> read file -> child process: compute_signal -> again on cut data (look-ahead check)
                -> again on random halves of the stocks (each stock on its own)
                -> engine forms portfolios -> release gate -> compare with all papers' earlier releases -> ledger
-               -> sign -> scan -> outbox -> scan outbox and repository
+               -> sign -> scan. The report stays in the vault
+             (the same for every further line of a batch file)
+    run.py     wait for a whole number of steps since the start -> outbox -> scan outbox and repository
   launcher   lock the drive, also on error or when Claude appears
 owner starts Claude
   pot fetch  signature -> schema -> recompute the statistics -> copy to results/released/
@@ -57,7 +59,7 @@ All numbers are in `protocol/release_rules.yaml`.
 | t-statistics | one decimal in check mode, two in sealed mode (there they follow from the released series anyway) |
 | Stock counts | own years only, averaged, one of six bands from 20-49 to 1000+ |
 | Month counts | check mode: released and left out at the start, each rounded to a multiple of 12. Sealed mode: what the series shows. Never a count per reason |
-| Times | run ids and file times show the day of the run and nothing finer. The drive is locked a whole number of minutes after the run started; one run of the signal code may take 20 minutes |
+| Times | run ids and file times show the day of the run and nothing finer. Nothing is written outside the vault, and the drive is not locked, before a multiple of `run_whole_minutes` has passed since the run or batch started; one run of the signal code may take 20 minutes |
 | Each stock on its own | tested in every run on three random splits of the stocks; any difference refuses the release (`not_stock_by_stock`) |
 | Statistics over fewer than 20 released months | not given |
 | Minimum, maximum, best or worst month, names, stock numbers, free text | no field exists |
@@ -91,7 +93,8 @@ The signing key lives in the vault. `pot fetch` checks the signature against the
 - **Where a series starts.** With exactly 20 stocks a side, one stock that leaves itself out delays the start of the whole series. On fake data six bits of its return were read from a sealed start month. A longer record gives up to about nine bits, once per paper. A check report shows the start only to the year, about three bits.
 - **How a run ends.** A run that has seen the data can end in ten ways: released, refused for one of five reasons, or failed at one of four stages. Code written for it can choose among them by any stock's data, which is a little over three bits per run. `max_runs_per_paper` (12, counting every run whatever its outcome) bounds the total at about 40 bits; it does not make it zero.
 - **Averaging.** Several check releases, each different enough to pass, can average rounding error down. The cap of six per paper (twice the three own-years runs the design allows) limits this.
-- **How long a run took.** The drive is locked a whole number of minutes after the run started. With ten runs of the signal code of at most 20 minutes each, that number is below about 200, so it still carries up to between seven and eight bits per run. A larger `run_whole_minutes` makes it less: with 30 it is under three bits. The rounding covers the lock and the vault's file, and not everything: the report is copied to the outbox when it is ready, and Windows' journal of file changes on `C:`, which an administrator can read, records that moment much more finely. To the second that is up to about 14 bits per run, for a program that looks there.
+- **How long a run or batch took.** The reports leave, and the drive is locked, a multiple of `run_whole_minutes` after the start. With steps of 5 minutes and ten runs of the signal code of at most 20 minutes each, that is one of about 40 numbers: a little over five bits per run (under eight with steps of 1, under three with steps of 30). A batch shows one such number for all its runs together.
+- **Traces on the PC itself.** The vault's disk file lies on `C:` and can be read by any administrator, also while it is locked. Its contents are encrypted, but an expanding disk file grows with what is written into it, and two copies of the file show which parts have changed. Windows also keeps statistics of how much processor time and disk traffic each program used. A paper's code can steer all of these, so for a program that looks there they may carry tens of bits per run. None of this was tried. The owner's guide asks for a disk file of fixed size, which closes the first of them.
 - **Copied cases.** A copy of a case under a new paper id starts again with no runs on record, so it gets 12 more endings. It gains nothing from its releases: they are compared with those of the first paper, and may only be the same portfolio again or a really different one. The paper ids will be fixed by the frozen paper list (a later part), and the release program will then refuse any id outside it.
 - **Honest papers refused for being alike.** Comparing sealed series month by month is strict. Two honest papers whose portfolios differ in only a few stocks in one single month, or whose difference is mostly one very large company, are refused as `differencing`. How often that happens on real data is not known.
 - **Look-ahead cheating at months the check did not cut.** That is a wrong-result risk, not a leak. The battery on synthetic data is the main defence.
@@ -5705,6 +5708,11 @@ The code blocks above are the plan as it was built. A review of the result found
 | Each stock on its own: the signal is recomputed on random halves of the stocks under exchanged numbers (`separation_halves`; refusal `not_stock_by_stock`), in the release program and in the battery, with seven planted signals. The lint flags `axis=1`, `.columns`, columns by position and stock numbers. Before, one stock could turn or blank a month for all | `separate.py`, `planted.py`, `lint.py`, battery `run.py`, vault `run.py`, `release_rules.yaml`, `rules.py`, `report.py` |
 | A release is compared with the earlier releases of every paper, two sealed series month by month, and with the sign turned. The ledger keeps all published months of a sealed release and not only the own years | `differencing.py`, `ledger.py`, `release.py`, `run.py` |
 | The drive stays open until a multiple of `run_whole_minutes` since the run started. `child_timeout_minutes` is 20 and was 240 | `open-vault.ps1`, `release_rules.yaml`, `docs/owner-setup.md` |
+| The release program is started in two parts: "stage" makes one signed report inside the vault, "send" waits for a whole step and then copies all reports of the session to the outbox. Before, a report was copied as soon as it was ready, and the disk's file journal recorded the moment | `run.py`, `open-vault.ps1`, `canary.py` |
+| `-Batch` runs a list of papers in one session. Every run counts like a single one, the code is checked again between runs, and all reports leave together at the end. A batch that cannot go on also waits for a whole step before it locks the drive; only Claude starting locks it at once | `open-vault.ps1`, `docs/owner-setup.md` |
+| The lock file covers every file under `protocol/` | `open-vault.ps1` |
+| The lint accepts `x.columns` as the value of `columns=` or `index=` | `lint.py` |
+| The engine builds one holdings table instead of one per month, with identical output. Fake vaults in the tests are built once and copied | `longshort.py`, `tests/conftest.py` |
 | Tests with row-like text have named ids, and the drill word is joined with `join`, because pytest's cache and compiled files are scanned as well | `test_vault_scan.py`, `test_wall_guard.py`, `wall_guard.py` |
 
 ## After the last task

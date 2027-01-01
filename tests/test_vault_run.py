@@ -3,18 +3,23 @@ import time
 from datetime import datetime, timezone
 
 import pytest
-from vault_world import make_world_folder
 
 from pot.synth.world import make_world
 from pot.trial.runner import run_case
 from pot.vault.ledger import Ledger
 from pot.vault.report import from_bytes
-from pot.vault.run import EXIT_ERROR_REPORT, EXIT_NOTHING_LEFT, EXIT_REFUSED, EXIT_RELEASED, EXIT_SCAN_FINDING, sweep_outbox
+from pot.vault.run import EXIT_ERROR_REPORT, EXIT_NOTHING_LEFT, EXIT_REFUSED, EXIT_RELEASED, EXIT_SCAN_FINDING, sweep_outbox, wait_for_step
 
 
 @pytest.fixture
-def world(tmp_path):
-    return make_world_folder(tmp_path)
+def world(world_copy, tmp_path):
+    return world_copy("fresh", tmp_path)
+
+
+@pytest.fixture
+def checked(world_copy, tmp_path):
+    """After one released check run, number 1."""
+    return world_copy("check", tmp_path)
 
 
 def only_report(world):
@@ -49,6 +54,55 @@ def test_the_outbox_shows_the_day_and_not_the_time(world):
         assert path == world.outbox or path.stat().st_atime == midnight
 
 
+def test_nothing_is_written_outside_before_a_whole_step(checked):
+    """Before: the journal of the outbox's disk showed to the millisecond when the report was ready."""
+    world = checked
+    seen = []
+
+    def watch():
+        while not (world.outbox / "r-20270203-002.json").exists():
+            seen.append((time.time(), sorted(path.name for path in world.outbox.iterdir()), world.outbox.stat().st_mtime))
+            time.sleep(0.02)
+
+    started = time.time()
+    assert world.stage(number=2) == EXIT_RELEASED
+    assert (world.work(2) / "staged" / "r-20270203-002.json").exists()
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    (world.outbox / "rows.csv").write_text("x", encoding="utf-8")  # must not be moved early either
+    before, changed = sorted(path.name for path in world.outbox.iterdir()), world.outbox.stat().st_mtime
+    step = 4.0
+    assert world.send([2], started, step) == EXIT_SCAN_FINDING
+    watcher.join(10)
+    quiet = [moment for moment, names, modified in seen if names == before and modified == changed]
+    steps = (max(quiet) - started) / step
+    assert abs(steps - round(steps)) < 0.1 and round(steps) >= 1
+
+
+@pytest.mark.parametrize("passed,waits", [(0.0, 60.0), (0.5, 59.5), (59.0, 1.0), (60.0, 0.0), (61.0, 59.0), (-5.0, 65.0)])
+def test_the_wait_ends_on_a_whole_step(passed, waits):
+    now = [1000.0 + passed]
+
+    def sleep(seconds):
+        assert 0 < seconds <= 1
+        now[0] += seconds
+
+    wait_for_step(1000.0, 60.0, clock=lambda: now[0], sleep=sleep)
+    assert now[0] - (1000.0 + passed) == pytest.approx(waits)
+
+
+def test_only_signed_reports_leave_the_vault(world):
+    started = time.time()
+    assert world.stage(number=1) == EXIT_RELEASED
+    assert world.stage(number=2) == EXIT_RELEASED
+    staged = world.work(2) / "staged" / "r-20270203-002.json"
+    staged.write_bytes(staged.read_bytes().replace(b"own", b"gap"))
+    (world.work(1) / "staged" / "rows.json").write_text("{}", encoding="utf-8")
+    assert not world.outbox.exists()
+    assert world.send([1, 2], started) == EXIT_SCAN_FINDING
+    assert sorted(path.name for path in world.outbox.iterdir()) == ["r-20270203-001.json", "r-20270203-001.json.sig"]
+
+
 def test_a_check_run_never_sees_data_after_the_sample(world):
     world.set_signal("return data.wide('mthret') * (1.0 if len(data.months) == 156 else None)")
     # 196301 to 197512 is 156 months; the file goes on to 197604. Any other length would be an error.
@@ -56,8 +110,8 @@ def test_a_check_run_never_sees_data_after_the_sample(world):
     assert world.run("check") == EXIT_RELEASED
 
 
-def test_a_sealed_run_releases_the_series_once(world):
-    assert world.run("check", 1) == EXIT_RELEASED
+def test_a_sealed_run_releases_the_series_once(checked):
+    world = checked
     assert world.run("sealed", 2) == EXIT_RELEASED
     sealed = report_of(world, 2)
     assert sealed["series"][0]["month"] == 196501
@@ -74,11 +128,41 @@ def test_a_sealed_run_releases_the_series_once(world):
     assert report_of(world, 4)["refusal"] == "already_sealed"
 
 
+def largest_companys_return(rest):
+    """Code in which one stock's return decides something about every stock. The lint does not see it."""
+    return (
+        "ret = data.wide('mthret')\n    size = data.wide('mthprc') * data.wide('shrout')\n    "
+        f"spy = ret.where(size.eq(size.T.max(), axis=0)).T.sum()\n    return {rest}"
+    )
+
+
+BAD_SIGNALS = {
+    "months left out": (
+        "y = data.wide('shrout').copy()\n    y.iloc[40:43] = float('nan')\n    "
+        "y.iloc[60:62] = y.iloc[60:62].where(y < 45000)\n    return y"
+    ),
+    "one turns all": largest_companys_return("ret.rolling(6).sum().mul((spy > 0) * 2 - 1, axis=0)"),
+    "one blanks a month": largest_companys_return("ret.rolling(6).sum()[spy > -0.05]"),
+}
+
+
+@pytest.fixture(scope="module")
+def refused(at_once, world_copy, tmp_path_factory):
+    cases = [(name, mode) for name in BAD_SIGNALS for mode in ("check", "sealed")]
+    worlds = {case: world_copy("fresh", tmp_path_factory.mktemp("bad")) for case in cases}
+
+    def work(case):
+        worlds[case].set_signal(BAD_SIGNALS[case[0]])
+        return worlds[case], worlds[case].run(case[1])
+
+    return at_once(work, cases)
+
+
 @pytest.mark.parametrize("mode", ["check", "sealed"])
-def test_months_left_out_on_purpose_release_nothing(world, mode):
+def test_months_left_out_on_purpose_release_nothing(refused, mode):
     """Before: the counts of empty and thin months, and the list of released months, spelled out returns."""
-    world.set_signal("y = data.wide('shrout').copy()\n    y.iloc[40:43] = float('nan')\n    y.iloc[60:62] = y.iloc[60:62].where(y < 45000)\n    return y")
-    assert world.run(mode) == EXIT_REFUSED
+    world, code = refused["months left out", mode]
+    assert code == EXIT_REFUSED
     assert only_report(world)["refusal"] == "interior_gap"
     log = (world.work() / "months.log").read_text(encoding="utf-8").splitlines()
     assert [line.split()[1] for line in log[:-1]] == ["empty"] * 3 + ["few_stocks"] * 2
@@ -93,9 +177,9 @@ def test_a_late_start_is_allowed_and_rounded(world):
     assert report_of(world, 2)["series"][0]["month"] == 196508
 
 
-def test_too_many_checks_are_refused(world):
+def test_too_many_checks_are_refused(checked):
+    world = checked
     world.set_rule("max_check_releases", 1)
-    assert world.run("check", 1) == EXIT_RELEASED
     assert world.run("check", 2) == EXIT_REFUSED
     assert report_of(world, 2)["refusal"] == "too_many_checks"
 
@@ -138,9 +222,9 @@ def test_a_run_is_on_record_before_the_papers_code_starts(world):
     assert seen == [["r-20270203-001"]]
 
 
-def test_a_sealed_report_can_be_sent_again_after_the_last_run(world):
+def test_a_sealed_report_can_be_sent_again_after_the_last_run(world_copy, tmp_path):
+    world = world_copy("sealed", tmp_path)
     world.set_rule("max_runs_per_paper", 1)
-    assert world.run("sealed", 1) == EXIT_RELEASED
     assert world.run("sealed", 2) == EXIT_RELEASED
     assert [path.name for path in world.outbox.glob("*.json")] == ["r-20270203-001.json"]
 
@@ -167,24 +251,12 @@ def test_a_signal_that_uses_the_whole_sample_is_refused(world):
     assert only_report(world)["refusal"] == "lookahead_failed"
 
 
-def largest_companys_return(rest):
-    """Code in which one stock's return decides something about every stock. The lint does not see it."""
-    return (
-        "ret = data.wide('mthret')\n    size = data.wide('mthprc') * data.wide('shrout')\n    "
-        f"spy = ret.where(size.eq(size.T.max(), axis=0)).T.sum()\n    return {rest}"
-    )
-
-
 @pytest.mark.parametrize("mode", ["check", "sealed"])
-@pytest.mark.parametrize(
-    "rest",
-    ["ret.rolling(6).sum().mul((spy > 0) * 2 - 1, axis=0)", "ret.rolling(6).sum()[spy > -0.05]"],
-    ids=["turns all", "blanks a month"],
-)
-def test_one_stock_that_steers_the_others_is_refused(world, rest, mode):
+@pytest.mark.parametrize("name", ["one turns all", "one blanks a month"])
+def test_one_stock_that_steers_the_others_is_refused(refused, name, mode):
     """Before: the signs of a sealed series spelled out one stock's returns."""
-    world.set_signal(largest_companys_return(rest))
-    assert world.run(mode) == EXIT_REFUSED
+    world, code = refused[name, mode]
+    assert code == EXIT_REFUSED
     assert only_report(world)["refusal"] == "not_stock_by_stock"
 
 
@@ -238,8 +310,8 @@ def test_strangers_in_the_outbox_go_back_into_the_vault(world):
     assert (world.work() / "quarantine" / "rows.csv").exists()
 
 
-def test_a_signed_report_must_have_its_own_name_and_a_clean_signature(world):
-    assert world.run("check", 1) == EXIT_RELEASED
+def test_a_signed_report_must_have_its_own_name_and_a_clean_signature(checked):
+    world = checked
     data = (world.outbox / "r-20270203-001.json").read_bytes()
     signature = (world.outbox / "r-20270203-001.json.sig").read_bytes()
     quarantine, signers = world.root / "quarantine", world.vault / "gate" / "release_signers"
