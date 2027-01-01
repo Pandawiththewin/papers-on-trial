@@ -13,12 +13,15 @@ from site_world import PARAMS, REPO, STOCKS, WITH_OUTCOME, listed, make_site_wor
 from vault_keys import protect_copied_key
 
 from pot import site_contract, site_data
+from pot.battery.run import BatteryReport
 from pot.cli import main
 from pot.site_data import REASONS, SiteDataError, build_site_data, listed_papers, to_bytes
+from pot.stats.se import series_stats
 from pot.stats.verdict import judge
-from pot.trial.check_case import FROZEN, file_hash
+from pot.trial.check_case import FROZEN, freeze_case
 from pot.trial.judge import strategy_stats
 from pot.trial.spec import load_spec
+from pot.trial.targets import load_targets
 from pot.vault.fetch import monthly_returns
 from pot.vault.report import from_bytes
 
@@ -91,6 +94,8 @@ def test_the_outcomes_are_those_of_the_verdict_rules(made, files):
         assert card(files, paper)["outcome"] == outcome == verdicts[paper].outcome
         assert card(files, paper)["reason"] == REASONS[outcome, verdicts[paper].reason]
     assert "robust" in card(files, "made_lasting")["tags"]
+    shares = card(files, "made_lasting")["costs"]["shares"]
+    assert len(set(shares.values())) == 4  # so that no two can be mixed up unseen
 
 
 def test_half_and_double_cost_judge_all_papers_together(made, files):
@@ -109,7 +114,9 @@ def test_a_card_repeats_the_numbers_of_the_release(made, files):
         assert found["series"]["gross"] == [row["ret"] for row in report["series"]]
         assert found["series"]["cost_blocks"] == [{"months": b["months"], "cost": b["cost"]} for b in report["costs"]["blocks"]]
         assert found["costs"]["windows"] == report["costs"]["windows"]
-        assert found["costs"]["shares"] == {"closing_quotes": 1.0, "estimated": 0.0, "similar_stock": 0.0, "rule_of_thumb": 0.0}
+        shares = report["costs"]["sources"]
+        assert found["costs"]["shares"] == {"closing_quotes": shares["quotes"], "estimated": shares["estimated"],
+                                            "similar_stock": shares["filled"], "rule_of_thumb": shares["table"]}  # fmt: skip
         for name, t_name in (("own", "t_plain"), ("gap", "t_robust"), ("post", "t_robust")):
             window = report["windows"][name]
             assert found["windows"][name]["gross"] == {"mean": window["mean"], "t_stat": window[t_name]}
@@ -127,6 +134,73 @@ def test_the_windows_after_costs(files):
         assert windows[name]["net"]["mean"] == pytest.approx(windows[name]["gross"]["mean"] - 0.001, abs=1e-4)
 
 
+def test_each_t_statistic_is_of_the_right_kind(made, files):
+    """The paper's own years show the plain one, as the 1.96 rule uses it, and the later windows the robust one."""
+    report, windows = from_bytes(made.result("made_lasting").read_bytes()), card(files, "made_lasting")["windows"]
+    after = monthly_returns(report)
+    for name, kind, months in (("own", "t_plain", after["yyyymm"] <= 197512), ("post", "t_robust", after["yyyymm"] > 197612)):
+        assert report["windows"][name]["t_plain"] != report["windows"][name]["t_robust"]
+        expected = getattr(series_stats(after["ret_ls"][months].to_numpy(), PARAMS.newey_west_lags), kind)
+        assert windows[name]["net"]["t_stat"] == round(expected, 2)
+    # The toy case's made-up t-statistic is in its targets file.
+    printed = load_targets(made.case("made_lasting") / "targets.yaml", "made_lasting").primary.t_statistic
+    own = report["windows"]["own"]["t_plain"]
+    assert card(files, "made_lasting")["paper_ratio"]["t_stat"] == pytest.approx(own / printed, abs=0.01)
+
+
+def replaced(world, paper, **plan):
+    """The card of one paper after its release is replaced by another."""
+    shutil.rmtree(world.result(paper).parent)
+    world.release(paper, 9, **plan)
+    return card(build(world), paper)
+
+
+def test_a_strategy_that_works_but_earns_less_is_weaker(world):
+    found = replaced(world, "made_lasting", own=0.02, gap=0.01, post=0.008)
+    assert (found["outcome"], found["tags"]) == ("still_works", ["weaker", "robust"])
+    assert found["reason"] == REASONS["still_works", "weaker"]
+
+
+def remade(world, old, new, **plan):
+    """The card of a paper whose spec had other years from the start."""
+    shutil.rmtree(world.result("made_lasting").parent)
+    shutil.rmtree(world.case("made_lasting"))
+    world.add_case("made_lasting", freeze=False)
+    world.change(world.case("made_lasting") / "spec.yaml", old, new)
+    freeze_case(world.case("made_lasting"), lambda case: BatteryReport(()))
+    world.release("made_lasting", 9, **plan)
+    return card(build(world), "made_lasting")
+
+
+def test_other_costs_keep_the_adjustment_for_luck(world):
+    """Near the line a paper passes when it is judged alone, and not when it is judged with the others."""
+    found = replaced(world, "made_lasting", own=0.009, gap=0.0, post=0.00205)
+    alone = verdict_by_hand(world, ["made_lasting"], 0.5)["made_lasting"].outcome
+    together = verdict_by_hand(world, WITH_OUTCOME, 0.5)["made_lasting"].outcome
+    assert found["costs"]["half"]["outcome"] == together != alone
+
+
+@pytest.mark.parametrize("own, post, leaning", [(0.0055, 0.002, "faded"), (0.005, 0.0033, "still_works")])
+def test_an_unclear_record_says_which_way_it_leans(world, own, post, leaning):
+    found = remade(world, "publication_year: 1976", "publication_year: 2010", own=own, gap=0.0, post=post)
+    assert (found["outcome"], found["tags"]) == ("too_early", [f"leaning_{leaning}"])
+    assert found["reason"] == REASONS["too_early", "inconclusive"]
+    assert found["year"] == 2010  # the year in the rules, where the list has another
+
+
+def test_a_share_kept_is_not_shown_without_the_return_it_rests_on(world):
+    found = remade(world, "publication_year: 1976", "publication_year: 2024", **STOCKS["made_lasting"])
+    assert found["windows"]["post"]["months"] == 12
+    assert (found["retained"], found["sharpe_post"], found["windows"]["post"]["net"]["mean"]) == (None, None, None)
+
+
+def test_too_few_own_months_for_the_stricter_check(world):
+    """21 months are enough for the averages and too few for the bootstrap, so a decline cannot be robust."""
+    found = remade(world, "end_year: 1975", "end_year: 1966", own=0.03, gap=0.0, post=0.0, thin=3)
+    assert found["windows"]["own"]["months"] == 21
+    assert (found["outcome"], found["tags"]) == ("faded", [])
+
+
 def test_the_sharpe_ratio_and_the_share_kept(made, files):
     for paper in WITH_OUTCOME:
         after = monthly_returns(from_bytes(made.result(paper).read_bytes()))
@@ -142,9 +216,10 @@ def test_the_sharpe_ratio_and_the_share_kept(made, files):
 def test_the_comparison_with_the_papers_own_number(files):
     # The toy case's made-up target is 0.009 a month. 0.012 is 1.33 times that, 0.014 is 1.56 times.
     found = card(files, "made_lasting")
-    assert (found["replication"], found["paper_ratio"]["mean"]) == ("approximately_matched", 1.33)
-    assert found["replication_note"].startswith("Judged on the mean and the t-statistic: within 0.50 to 2.00")
-    assert card(files, "made_fading")["paper_ratio"]["mean"] == 1.56
+    assert (found["replication"], found["paper_ratio"]["mean"]) == ("matched", 1.33)
+    assert found["replication_note"].startswith("Judged on the mean and the t-statistic: within ")
+    assert card(files, "made_recent")["replication"] == "approximately_matched"  # its t-statistic is further off
+    assert card(files, "made_fading")["replication"] == "not_matched"
 
 
 def test_months_left_out_at_the_start_are_counted(world):
@@ -211,14 +286,15 @@ def test_papers_the_rules_judge_by_an_outside_series_get_no_outcome(made, files)
 
 
 def test_labels_are_provisional_until_all_papers_have_an_outcome(world, monkeypatch):
-    for paper in ("made_failed", "made_thin"):
-        shutil.rmtree(world.result(paper).parent)
+    """A paper that has a release but no outcome yet still counts as missing."""
+    shutil.rmtree(world.result("made_thin").parent)
     finished = [listed(0, id=paper) for paper in WITH_OUTCOME]
-    for waiting, provisional in (([], False), ([listed(1)], True)):
+    for waiting, provisional in (([listed(0, id="made_failed")], True), ([], False)):
         write_lists(world.repository, finished + waiting, [])
         monkeypatch.setattr(site_data, "PLANNED", len(finished + waiting))
         files = build(world)
         assert {content["provisional"] for content in files.values()} == {provisional}
+        shutil.rmtree(world.result("made_failed").parent, ignore_errors=True)
 
 
 def test_no_release_at_all(world):

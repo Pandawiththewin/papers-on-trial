@@ -28,7 +28,7 @@ REPO = Path(__file__).resolve().parents[1]
 RULES, PARAMS = load_rules(), load_params()
 # Invented averages of the three windows, before costs: own years 1965 to 1975, gap 1976, after publication from 1977.
 STOCKS = {
-    "made_lasting": {"own": 0.012, "gap": 0.011, "post": 0.011},
+    "made_lasting": {"own": 0.012, "gap": 0.011, "post": 0.011, "linked": True, "mixed": True},
     "made_fading": {"own": 0.014, "gap": 0.004, "post": 0.0},
     "made_costly": {"own": 0.010, "gap": 0.0, "post": 0.0, "cost": 0.0085},
     "made_recent": {"own": 0.012, "gap": 0.006, "post": 0.006, "year": 2018},
@@ -88,6 +88,8 @@ class SiteWorld:
         rng = np.random.default_rng(number)
         months = month_range(196501, plan.get("last", PARAMS.data_end))
         noise = rng.normal(0.0, 0.02, len(months))
+        if plan.get("linked"):  # each month leans on the one before, so the two kinds of t-statistic differ
+            noise = noise + np.roll(noise, 1)
         mean = [plan["own"] if month < 197600 else plan["gap" if month // 100 <= spec.publication_year else "post"] for month in months]
         returns = dict(zip(months, noise + mean))
         published = spec.publication_year * 100 + 12
@@ -101,6 +103,9 @@ class SiteWorld:
         monthly, holdings = engine_tables(sides, returns)
         cost = plan.get("cost", 0.001)  # a month
         charged = even_costs(monthly, holdings, trade=0.02, half_spread=cost / (0.02 * 85))
+        if plan.get("mixed"):  # three sources of half-spreads, with different shares
+            charged.source.iloc[:, 40:65] = "estimated"
+            charged.source.iloc[:, 65:] = "filled"
         who = RunIdentity(paper, f"r-202702{number:02d}-001", "a" * 40, "b" * 64, "sealed")
         return build_release(spec, monthly, holdings, who, RULES, PARAMS, months[-1], charged).report
 
