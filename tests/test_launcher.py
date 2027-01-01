@@ -34,7 +34,8 @@ class Setup:
 
     def build(self):
         shutil.copytree(REPO / "pot", self.repository / "pot", ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copy(self.world.source / "protocol" / "release_rules.yaml", self.repository / "protocol")
+        for name in ("release_rules.yaml", "cost_rules.yaml"):
+            shutil.copy(self.world.source / "protocol" / name, self.repository / "protocol")
         (self.repository / "tools").mkdir()
         shutil.copy(REPO / "tools" / "open-vault.ps1", self.repository / "tools")
         (self.repository / ".gitattributes").write_text("* text=auto eol=lf\n", encoding="utf-8")

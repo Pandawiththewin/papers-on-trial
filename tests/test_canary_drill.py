@@ -38,7 +38,8 @@ def report_of(world, number=1):
 
 def test_the_scanner_would_see_a_leak(world):
     """A positive control: without it, "no canary found" could mean "the scanner is blind"."""
-    assert len(scan_tree(world.vault / "raw", world.marks, canaries_only=True)) == 1
+    found = {finding.path for finding in scan_tree(world.vault / "raw", world.marks, canaries_only=True)}
+    assert found == {"crsp_monthly.csv", "crsp_daily.csv", "public_signals.csv", "price_level.csv"}
 
 
 def test_an_honest_paper_goes_all_the_way(world):

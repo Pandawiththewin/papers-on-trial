@@ -12,10 +12,12 @@ before
 stage
 
   prepare    put the run on record, read the ledger, refuse early if nothing may leave, lint the case
-  load       read the licensed file; in check mode cut it at the paper's last sample year
+  load       read the licensed file; in check mode cut it at the paper's last sample year;
+             in sealed mode also read the files for trading costs, or the spreads saved from them
   signal     run the paper's code in its own process
   lookahead  run it again on data cut at random months; the past must not change
-  portfolio  form portfolios with the shared engine (no per-paper code from here on)
+  portfolio  form portfolios with the shared engine (no per-paper code from here on);
+             in sealed mode charge them trading costs
   gate       apply the release rules, compare with earlier releases, write the ledger
              (from "signal" on, a failure leaves as the stage and one fixed word)
   then sign the report and scan it
@@ -162,15 +164,18 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     """Everything up to the report's bytes. progress["stage"] says where an error happened."""
     from pot.battery.lint import lint_case
     from pot.battery.separate import check_can_be_halved
+    from pot.costs.rules import load_cost_rules
     from pot.stats.params import load_params
-    from pot.trial.runner import case_portfolio
+    from pot.trial.runner import CaseRun, case_portfolio, charge_costs
     from pot.trial.spec import load_spec
-    from pot.vault.differencing import Release, exposes_a_stock
+    from pot.vault.costs import Charged, CostConcentrated
+    from pot.vault.differencing import Release, costs_expose_a_stock, exposes_a_stock
     from pot.vault.inputs import load_crsp_monthly
     from pot.vault.ledger import Ledger
     from pot.vault.release import InteriorGap, RunIdentity, build_release, month_log
     from pot.vault.report import SEALED
     from pot.vault.rules import load_rules
+    from pot.vault.spreads import spread_table
 
     rules = load_rules(config.source / "protocol" / "release_rules.yaml")
     params = load_params(config.source / "protocol" / "verdict_rules.yaml")
@@ -197,6 +202,9 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     last = params.data_end if config.mode == SEALED else spec.sample_end_year * 100 + 12
     panel = panel[panel["yyyymm"] <= last].reset_index(drop=True)
     check_can_be_halved(panel)  # a fact about the file, so it is reported as one, before the paper's code runs
+    if config.mode == SEALED:
+        cost_rules = load_cost_rules(config.source / "protocol" / "cost_rules.yaml")
+        spreads = spread_table(config.vault, config.source, panel, cost_rules)
 
     progress["stage"] = "signal"
     signal = _run_signal(config, "signal", panel, rules.child_timeout_minutes)
@@ -208,6 +216,12 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     monthly, holdings = case_portfolio(spec, panel, signal)
     if monthly.empty:
         raise Refused("no_releasable_months")
+    charged = None
+    if config.mode == SEALED:  # the whole record, before the gate leaves out any month
+        charged = Charged(charge_costs(CaseRun(spec, monthly, holdings), panel, spreads, cost_rules), spreads.source)
+        dropped = ", ".join(f"{name} {count}" for name, count in spreads.dropped_rows.items()) or "see the run that built the table"
+        note = f"input rows of other stocks or months: {dropped}\nheld without a return: {charged.result.n_missing_price_ret}\n"
+        (config.work / "costs.log").write_text(note, encoding="ascii")
 
     progress["stage"] = "gate"
     identity = RunIdentity(config.paper_id, config.run_id, config.commit, config.wall_sha256, config.mode)
@@ -215,16 +229,21 @@ def _produce(config: RunConfig, progress: dict) -> bytes:
     log = month_log(spec, holdings, config.mode, rules, params, last_month)
     (config.work / "months.log").write_text(log, encoding="ascii")
     try:
-        result = build_release(spec, monthly, holdings, identity, rules, params, last_month)
+        result = build_release(spec, monthly, holdings, identity, rules, params, last_month, charged)
     except InteriorGap:
         raise Refused("interior_gap") from None
+    except CostConcentrated:
+        raise Refused("cost_concentrated") from None
     if not result.own_months:  # not one of the paper's own months
         raise Refused("no_releasable_months")
     release = Release(result.cells, result.precision, monthly=config.mode == SEALED)
     # Of every paper, not only this one: a reader can subtract any two reports.
-    if exposes_a_stock(release, [entry.release for entry in ledger.all_entries()], rules):
+    earlier = ledger.all_entries()
+    if exposes_a_stock(release, [entry.release for entry in earlier], rules):
         raise Refused("differencing")
-    return ledger.add(result.report, release)
+    if result.costs and costs_expose_a_stock(result.costs, [entry.costs for entry in earlier if entry.costs], rules):
+        raise Refused("differencing")
+    return ledger.add(result.report, release, result.costs)
 
 
 def _other_report(config: RunConfig, status: str, body: dict) -> bytes:

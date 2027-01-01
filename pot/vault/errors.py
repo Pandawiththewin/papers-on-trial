@@ -33,6 +33,7 @@ OTHER_CLASSES = {
     "pandas.errors.MergeError": "MergeError",
     "pandas.errors.ParserError": "ParserError",
     "pot.battery.separate.CannotBeHalved": "CannotBeHalved",
+    "pot.costs.quotes.QuoteError": "QuoteError",
     "pot.data.contract.ContractError": "ContractError",
     "pot.trial.spec.SpecError": "SpecError",
     "pot.vault.release.GateError": "GateError",

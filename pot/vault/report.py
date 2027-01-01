@@ -9,6 +9,7 @@ runs them again before copying it. Error messages name a field, never a value.
 import json
 import math
 import re
+from itertools import groupby
 
 from pot.vault.dates import midnight
 from pot.vault.errors import AFTER_PAPER_CODE, ERROR_CLASSES, FRAME_BANDS, NO_HALVES, UNKNOWN
@@ -19,6 +20,7 @@ RELEASED, REFUSED, ERROR = "released", "refused", "error"
 REFUSALS = (
     "already_sealed",
     "case_code_rejected",
+    "cost_concentrated",
     "differencing",
     "interior_gap",
     "lookahead_failed",
@@ -86,9 +88,11 @@ def _count(maximum: int, multiple: int = 1):
     return check
 
 
-def _number(decimals: int, limit: float):
+def _number(decimals: int, limit: float, lowest: float | None = None):
+    lowest = -limit if lowest is None else lowest
+
     def check(value, where):
-        _need(type(value) is float and math.isfinite(value) and abs(value) <= limit, where)
+        _need(type(value) is float and math.isfinite(value) and lowest <= value <= limit, where)
         _need(round(value, decimals) == value, where)
         _need(value != 0.0 or math.copysign(1.0, value) > 0, where)  # the sign of a zero could say something
 
@@ -143,6 +147,16 @@ CHECK_WINDOW = _object(
     **STATISTICS,
 )
 SEALED_WINDOW = _object(calendar_months=_count(2400), released_months=_count(2400), **STATISTICS)
+# Trading costs, in sealed mode only: totals per block of months, and averages over each window.
+COST_WINDOWS = ("own", "gap", "post")
+TURNOVER = _number(4, 10.0, lowest=0.0)
+SHARE = _number(2, 1.0, lowest=0.0)
+COST_AVERAGES = _object(turnover_long=TURNOVER, turnover_short=TURNOVER, spread_paid=_or_none(_number(4, 1.0, lowest=0.0)))
+COSTS = _object(
+    blocks=_list_of(_object(first_month=_month, months=_count(2400), cost=_number(4, 1000.0, lowest=0.0)), 2400),
+    windows=_object(**{name: _or_none(COST_AVERAGES) for name in COST_WINDOWS}),
+    sources=_or_none(_object(quotes=SHARE, estimated=SHARE, filled=SHARE, table=SHARE)),
+)
 IDENTITY = {
     "schema": _word(SCHEMA),
     "status": _word(RELEASED, REFUSED, ERROR),
@@ -166,6 +180,7 @@ BODIES = {
         **RESULT,
         windows=_object(own=SEALED_WINDOW, gap=SEALED_WINDOW, post=SEALED_WINDOW),
         series=_list_of(_object(month=_month, ret=RETURN), 2400),
+        costs=COSTS,
     ),
     REFUSED: _object(**IDENTITY, refusal=_word(*REFUSALS)),
     (ERROR, "early"): _object(
@@ -197,6 +212,47 @@ def _body(report: dict, status: str, mode: str):
     return BODIES[status]
 
 
+def released_by_window(report: dict) -> dict[str, list[int]]:
+    """The months of a sealed report's series, window by window. The counts must add up to the series."""
+    months, found = [row["month"] for row in report["series"]], {}
+    for name in COST_WINDOWS:
+        count = report["windows"][name]["released_months"]
+        found[name], months = months[:count], months[count:]
+    return found
+
+
+def block_months(report: dict) -> list[tuple[int, ...]]:
+    """The months of each cost block of a valid sealed report: the blocks cover the series one after the other."""
+    months, found = [row["month"] for row in report["series"]], []
+    for block in report["costs"]["blocks"]:
+        found.append(tuple(months[: block["months"]]))
+        months = months[block["months"] :]
+    return found
+
+
+def _validate_costs(report: dict) -> None:
+    """The blocks are the calendar years of each window's released months, or the window as a whole."""
+    costs = report["costs"]
+    blocks = [(block["first_month"], block["months"]) for block in costs["blocks"]]
+    for released in released_by_window(report).values():
+        years = [list(year) for _, year in groupby(released, key=lambda month: month // 100)]
+        expected = [(year[0], len(year)) for year in years]
+        if blocks[: len(expected)] != expected:
+            expected = [(released[0], len(released))]
+        _need(blocks[: len(expected)] == expected, "costs.blocks")
+        blocks = blocks[len(expected) :]
+    _need(not blocks, "costs.blocks")
+    averages = [window for window in costs["windows"].values() if window is not None]
+    for window in averages:
+        idle = window["turnover_long"] == window["turnover_short"] == 0.0
+        _need(window["spread_paid"] is not None or idle, "costs.windows")
+    if costs["sources"] is None:  # nothing was traded
+        _need(all(block["cost"] == 0.0 for block in costs["blocks"]), "costs.sources")
+        _need(all(window["spread_paid"] is None for window in averages), "costs.sources")
+    else:  # four rounded shares may miss one by half a hundredth each
+        _need(abs(sum(costs["sources"].values()) - 1.0) <= 0.02 + 1e-9, "costs.sources")
+
+
 def validate(report) -> None:
     """Raise ReportError unless the report fits the schema and its counts add up."""
     _need(isinstance(report, dict), "report")
@@ -217,6 +273,7 @@ def validate(report) -> None:
         _need(all(a < b for a, b in zip(months, months[1:])), "series")
         released = sum(window["released_months"] for window in report["windows"].values())
         _need(released == len(months), "series")
+        _validate_costs(report)
 
 
 def to_bytes(report) -> bytes:

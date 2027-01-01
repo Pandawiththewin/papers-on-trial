@@ -1,19 +1,38 @@
-"""Outside the vault: check reports in the outbox and copy good ones into results/released/."""
+"""Outside the vault: check reports in the outbox and copy good ones into results/released/. Read them there."""
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
+
+import pandas as pd
 
 from pot.stats.params import VerdictParams, load_params
 from pot.trial.spec import SpecError, load_spec
 from pot.vault.dates import hide_time
 from pot.vault.release import GateError, recheck
-from pot.vault.report import MAX_BYTES, RELEASED, SEALED, ReportError, from_bytes
+from pot.vault.report import MAX_BYTES, RELEASED, SEALED, ReportError, block_months, from_bytes
 from pot.vault.rules import ReleaseRules, load_rules
 from pot.vault.sign import signature_path, verify_bytes
 
 SIGNERS = Path("protocol") / "release_signers"
 RELEASED_FOLDER = Path("results") / "released"
 COPIED, ALREADY_THERE = "copied", "already there"
+
+
+def monthly_returns(report: dict, scale: float = 1.0) -> pd.DataFrame:
+    """The months of a fetched sealed report as the judge takes them (pot.trial.judge): yyyymm and ret_ls, after costs.
+
+    A month's cost is defined as its block's total divided by the block's months: when in the block the
+    costs arose is not known outside the vault. scale multiplies the costs; 0 gives the returns before costs.
+    """
+    if (report["status"], report["mode"]) != (RELEASED, SEALED):
+        raise ValueError("only a released sealed report holds monthly returns")
+    if not 0.0 <= scale < math.inf:
+        raise ValueError("scale must be finite and not negative")
+    cost = {month: block["cost"] / block["months"]
+            for block, months in zip(report["costs"]["blocks"], block_months(report)) for month in months}  # fmt: skip
+    rows = [(row["month"], row["ret"] - scale * cost[row["month"]]) for row in report["series"]]
+    return pd.DataFrame(rows, columns=["yyyymm", "ret_ls"])
 
 
 @dataclass(frozen=True)

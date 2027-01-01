@@ -17,6 +17,12 @@ CHECK_WINDOW = {"calendar_months": 132, "released_months": 120, "leading_months"
 SEALED_WINDOW = {"calendar_months": 3, "released_months": 2, **STATISTICS}
 EMPTY_WINDOW = {"calendar_months": 0, "released_months": 0, "mean": None, "t_plain": None, "t_robust": None}
 
+COSTS = {
+    "blocks": [{"first_month": 196501, "months": 2, "cost": 0.0115}],
+    "windows": {"own": {"turnover_long": 0.25, "turnover_short": 0.33, "spread_paid": 0.0099}, "gap": None, "post": None},
+    "sources": {"quotes": 0.25, "estimated": 0.5, "filled": 0.2, "table": 0.05},
+}
+
 
 def check_report():
     windows = {"own": copy.deepcopy(CHECK_WINDOW)}
@@ -26,7 +32,7 @@ def check_report():
 def sealed_report():
     windows = {"own": copy.deepcopy(SEALED_WINDOW), "gap": dict(EMPTY_WINDOW), "post": dict(EMPTY_WINDOW)}
     series = [{"month": 196501, "ret": 0.0123}, {"month": 196502, "ret": -0.02}]
-    return {**check_report(), "mode": "sealed", "windows": windows, "series": series}
+    return {**check_report(), "mode": "sealed", "windows": windows, "series": series, "costs": copy.deepcopy(COSTS)}
 
 
 def refused_report():

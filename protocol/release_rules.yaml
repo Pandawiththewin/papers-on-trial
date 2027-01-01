@@ -2,13 +2,15 @@
 # Status: draft. Frozen together with verdict_rules.yaml. The launcher also checks
 # this file's hash against the owner's lock file before every real run.
 version: draft
-min_stocks: 20                  # stocks with a return, on each side, every month
-min_effective: 10               # effective number of stocks: 1 / (sum of squared weights)
-max_weight: 0.40                # largest share of one stock in a side
+min_stocks: 20                  # stocks with a return, on each side, every month; also stocks behind each cost number
+min_effective: 10               # effective number of stocks: 1 / (sum of squared weights); the same for shares of a cost number
+max_weight: 0.40                # largest share of one stock in a side, and in a cost number
 return_decimals: 4              # monthly and mean returns
 t_decimals_check: 1             # t-statistics in check mode
 t_decimals_sealed: 2            # t-statistics in sealed mode, computed from the released months
-min_months_for_statistics: 20   # no mean or t-statistic over fewer released months than this
+cost_decimals: 4                # sealed mode: average turnover and average spread paid. Cost totals are rounded like returns
+source_share_decimals: 2        # sealed mode: shares of trading by where the spread came from
+min_months_for_statistics: 20   # no mean, t-statistic, turnover or spread paid over fewer released months than this
 max_interior_gap_months: 0      # months that may be missing after the first released month; more refuse the whole release
 check_month_multiple: 12        # month counts in check mode are rounded to a multiple of this
 max_thin_share: 0.20            # above this share of lost sample months a paper is "too thin"

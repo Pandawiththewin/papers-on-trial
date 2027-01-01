@@ -15,6 +15,8 @@ from pot.stats.params import VerdictParams
 from pot.stats.se import series_stats
 from pot.stats.windows import GAP, IN_SAMPLE, POST_PUB, window_labels
 from pot.trial.spec import CaseSpec
+from pot.vault.costs import Charged, costs_follow, release_costs
+from pot.vault.differencing import CostRelease
 from pot.vault.report import CHECK, RELEASED, SCHEMA, SEALED, STOCK_BANDS, validate
 from pot.vault.rules import ReleaseRules
 
@@ -56,6 +58,7 @@ class GateResult:
     cells: pd.DataFrame  # yyyymm, permno, weight (long positive, short negative) for every month the report tells about
     precision: float  # how finely the released own-years mean is known
     own_months: int  # released months in the paper's own years
+    costs: CostRelease | None  # what a sealed report tells about costs, by stock: for the ledger as well
 
 
 def base_report(identity: RunIdentity, rules: ReleaseRules, status: str) -> dict:
@@ -228,17 +231,24 @@ def build_release(
     rules: ReleaseRules,
     params: VerdictParams,
     last_month: int,
+    charged: Charged | None = None,
 ) -> GateResult:
     """Apply the monthly release rules and compute the report from the months that pass.
 
     last_month is the last month of the data the run was given. It must come from
     the data and not from the strategy's results, which the paper's code can shorten.
-    Raises InteriorGap when a month is missing after the first released one.
+    charged holds the trading costs of the whole record. Sealed mode needs it, and check mode says nothing about costs.
+    Raises InteriorGap when a month is missing after the first released one, and CostConcentrated when
+    a few stocks make up most of the costs.
     The caller must still check the result against the earlier releases of all papers
     (pot.vault.differencing) before the report leaves.
     """
     if identity.mode not in (CHECK, SEALED) or identity.paper_id != spec.paper_id:
         raise GateError("the run does not match the case")
+    if (charged is not None) != (identity.mode == SEALED):
+        raise GateError("costs belong to a sealed run, and only there")
+    if charged is not None and set(charged.result.monthly["yyyymm"]) != set(monthly["yyyymm"]):
+        raise GateError("the costs and the returns cover different months")
     _check_engine(monthly, holdings)
     reasons = month_reasons(holdings, rules).reindex(monthly["yyyymm"]).to_numpy()
     calendar = _months(spec, identity.mode, params.data_end, last_month)
@@ -275,11 +285,15 @@ def build_release(
         "stocks_long": _stock_band(own, "long"),
         "stocks_short": _stock_band(own, "short"),
     }
+    cost_release = None
     if identity.mode == SEALED:
+        by_window = {name: [int(month) for month in released["yyyymm"][released_window == WINDOW_NAMES[name]]] for name in names}
+        report["costs"], cost_release = release_costs(charged, by_window, rules)
         report["series"] = [{"month": int(month), "ret": float(ret)} for month, ret in zip(released["yyyymm"], released["ret"])]
     validate(report)
     cells = signed_cells(holdings[holdings["yyyymm"].isin(released["yyyymm"])]).reset_index(drop=True)
-    return GateResult(report=report, cells=cells, precision=_precision(own_values, rules, params), own_months=len(own))
+    precision = _precision(own_values, rules, params)
+    return GateResult(report=report, cells=cells, precision=precision, own_months=len(own), costs=cost_release)
 
 
 def _precision(values, rules: ReleaseRules, params: VerdictParams) -> float:
@@ -324,3 +338,5 @@ def recheck(report: dict, spec: CaseSpec, rules: ReleaseRules, params: VerdictPa
         expected = {"released_months": len(values), **window_statistics(values, SEALED, rules, params)}
         if any(window[key] != value for key, value in expected.items()):
             raise GateError("the statistics do not follow from the released months")
+    if not costs_follow(report, rules):
+        raise GateError("the averages of the costs do not follow from their totals")
