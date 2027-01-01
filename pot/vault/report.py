@@ -90,6 +90,7 @@ def _number(decimals: int, limit: float):
     def check(value, where):
         _need(type(value) is float and math.isfinite(value) and abs(value) <= limit, where)
         _need(round(value, decimals) == value, where)
+        _need(value != 0.0 or math.copysign(1.0, value) > 0, where)  # the sign of a zero could say something
 
     return check
 
