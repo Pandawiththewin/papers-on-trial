@@ -12,6 +12,7 @@ from pot.costs.table import SpreadInputs, build_spread_table
 from pot.costs.turnover import cost_summary
 from pot.market import commands as market_commands
 from pot.protocol.commands import add_commands as add_protocol_commands
+from pot.public.commands import add_public_data_command
 from pot.stats.params import load_params
 from pot.stats.se import series_stats
 from pot.stats.verdict import judge, label
@@ -213,6 +214,7 @@ def main(argv=None) -> int:
     compare.add_argument("case_dir")
     compare.set_defaults(handler=lambda args: run_compare_readings(args.case_dir))
     add_protocol_commands(commands)
+    add_public_data_command(commands)
 
     get = commands.add_parser("fetch", help="check signed reports in the outbox and copy them to results/released")
     get.add_argument("outbox")
