@@ -15,6 +15,7 @@ from pot.vault.scan import scan_tree
 
 REPO = Path(__file__).resolve().parents[1]
 PAPER = "toy_momentum"
+QUOTES_FROM = 197501  # the made-up files end in 1976, so closing quotes have to start early
 
 
 @dataclass
@@ -89,8 +90,8 @@ class World:
             assert old in text
             path.write_text(text.replace(old, new), encoding="utf-8")
 
-    def set_rule(self, name: str, value) -> None:
-        path = self.source / "protocol" / "release_rules.yaml"
+    def set_rule(self, name: str, value, file: str = "release_rules") -> None:
+        path = self.source / "protocol" / f"{file}.yaml"
         text, changed = re.subn(rf"(?m)^{name}: \S+", f"{name}: {value}", path.read_text(encoding="utf-8"))
         assert changed == 1
         path.write_text(text, encoding="utf-8")
@@ -104,7 +105,7 @@ class World:
 def make_world_folder(root: Path, n_stocks: int = 250, n_months: int = 160) -> World:
     """250 stocks from 1963 on: the toy case has at least 20 a side in all its own years, 1965 to 1975."""
     world = World(root, new_marks())
-    write_canary_vault(world.vault, world.marks, n_stocks=n_stocks, n_months=n_months)
+    write_canary_vault(world.vault, world.marks, quotes_from=QUOTES_FROM, n_stocks=n_stocks, n_months=n_months)
     ignore = shutil.ignore_patterns("__pycache__")
     for target in (world.source, world.repository):
         for folder in ("protocol", f"cases/{PAPER}"):
@@ -113,6 +114,7 @@ def make_world_folder(root: Path, n_stocks: int = 250, n_months: int = 160) -> W
     key, signers = make_key(world.vault / "gate")
     signers.rename(world.vault / "gate" / "release_signers")
     shutil.copy(world.vault / "gate" / "release_signers", world.repository / "protocol" / "release_signers")
+    world.set_rule("quote_era_start", QUOTES_FROM, "cost_rules")
     world.set_rule("lookahead_cuts", 1)  # each cut is one more run of the paper's code
     world.set_rule("separation_halves", 1)  # and each random split two more
     return world

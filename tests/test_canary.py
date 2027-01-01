@@ -2,7 +2,18 @@ import pandas as pd
 import pytest
 
 from pot.data.contract import MONTHLY_COLUMNS
-from pot.synth.canary import CANARY_WORD, canary_table, marks_from_text, marks_to_text, new_marks, write_canary_vault
+from pot.synth.canary import (
+    CANARY_WORD,
+    DAILY_FILE,
+    PRICES_FILE,
+    SIGNALS_FILE,
+    canary_cost_tables,
+    canary_table,
+    marks_from_text,
+    marks_to_text,
+    new_marks,
+    write_canary_vault,
+)
 
 
 def test_every_identifier_and_value_is_marked():
@@ -19,6 +30,27 @@ def test_the_layout_is_the_real_one():
     assert "mthcaldt" in lower
     assert table["MthCalDt"].str.fullmatch(r"\d{4}-\d{2}-\d{2}").all()
     assert (pd.to_datetime(table["MthCalDt"]).dt.is_month_end).all()
+
+
+def test_every_value_in_the_cost_files_is_marked_too():
+    marks = new_marks()
+    options = {"n_stocks": 30, "n_months": 24, "premium_sd": 0.02}
+    tables = canary_cost_tables(marks, quotes_from=196406, **options)
+    marked = {
+        DAILY_FILE: ["PERMNO", "DlyPrc", "DlyBid", "DlyAsk", "Ticker"],
+        SIGNALS_FILE: ["permno", "BidAskSpread", "RealizedVol", "IdioVol3F"],
+        PRICES_FILE: ["price_level"],
+    }
+    assert set(tables) == set(marked)
+    for name, columns in marked.items():
+        for column in columns:
+            text = tables[name][column].astype(str)
+            assert text[text != ""].str.contains(marks.pattern()).all(), (name, column)
+    stocks = set(canary_table(marks, **options)["PERMNO"])
+    assert set(tables[DAILY_FILE]["PERMNO"]) <= stocks and set(tables[SIGNALS_FILE]["permno"]) <= stocks
+    assert tables[DAILY_FILE]["DlyCalDt"].min() == "1964-06-01"
+    # The made-up file ends before quotes are used: it is there and has no rows.
+    assert len(canary_cost_tables(marks, **options)[DAILY_FILE]) == 0
 
 
 def test_marks_are_fresh_each_time_and_can_be_saved():
