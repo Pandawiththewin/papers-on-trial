@@ -37,6 +37,9 @@ secrets/
 node_modules/
 .next/
 out/
+site/node_modules
+site/.next
+site/out
 
 # Build agents' private checkouts and settings
 .claude/
