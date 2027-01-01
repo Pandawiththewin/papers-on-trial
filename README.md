@@ -28,6 +28,8 @@ Requires Python 3.12 or later.
     .venv/Scripts/python.exe -m pot battery cases/toy_momentum
     .venv/Scripts/python.exe -m pot judge-synth cases/toy_trend --world fading
     .venv/Scripts/python.exe -m pot check-case cases/toy_momentum
+    .venv/Scripts/python.exe -m pot freeze-protocol --check
+    .venv/Scripts/python.exe -m pot verify-protocol
     .venv/Scripts/python.exe -m pot verify-released
     .venv/Scripts/python.exe -m pot scan .
 
@@ -38,6 +40,8 @@ The same three commands work on whole-market cases, which decide how much of a m
 Cases that declare company accounts (`cases/toy_asset_growth`, `cases/toy_earnings_yield`) work with the same three commands. They run on a made-up world where low asset growth and a high earnings yield are followed by high returns, and `run-synth` and `judge-synth` name that effect in their last line. For any stock case, `judge-synth --costs` judges the returns after trading costs on made-up spreads, and prints turnover, cost, where the spreads came from, and the verdict at half and double cost.
 
 `check-case` checks all files of a case (the rules, the paper's own numbers, the notes on decisions, the code, the look-ahead battery), prints PASS or FAIL with a reason for each, and exits non-zero if any fails; `--quick` leaves out the battery. `freeze-case` runs the same checks in full and, if they pass, records the fingerprints of the rules, the code and the paper's numbers in `frozen.yaml`; after that, `check-case` fails if one of them changes.
+
+`freeze-protocol --check` lists what still blocks the freeze of the project's own rules, and exits non-zero while anything does. `freeze-protocol --version v1.0` writes the frozen file once nothing blocks it, and `verify-protocol` checks that the frozen rules have not changed since.
 
 `verify-released` re-checks the signature and the statistics of every report in `results/released/`. `scan` looks for licensed-looking content in a folder and prints rule names and counts; a file is identified by a short hash, because its name could hold data too. On macOS or Linux use `.venv/bin/python`.
 
@@ -50,7 +54,8 @@ Cases that declare company accounts (`cases/toy_asset_growth`, `cases/toy_earnin
 - `pot/costs/`: the cost engine, which estimates what each stock trade costs and takes it off the return. `judge-synth --costs` uses it on made-up data.
 - `pot/fundamentals/`: the accounting engine, which links company accounts to stocks and decides from which month a number could have been known. The two toy cases with accounts use it.
 - `pot/battery/`, `pot/stats/`, `pot/synth/`, `pot/vault/`: the look-ahead checks, the statistics and verdicts, the made-up data, and the wall around licensed data.
-- `protocol/`: the rules, kept apart from the code: `verdict_rules.yaml`, `cost_rules.yaml` (trading costs), `market_rules.yaml` (whole-market strategies), `fundamentals_rules.yaml` (company accounts) and `release_rules.yaml` (what may leave the vault). They are drafts until the protocol is frozen.
+- `protocol/`: the rules, kept apart from the code: `verdict_rules.yaml`, `cost_rules.yaml` (trading costs), `market_rules.yaml` (whole-market strategies), `fundamentals_rules.yaml` (company accounts) and `release_rules.yaml` (what may leave the vault). They are drafts until the protocol is frozen. `freeze_set.yaml` lists what the freeze will hold.
+- `pot/protocol/`, `DEVIATIONS.md`: the freeze of the rules and the record of every change made after it.
 - `protocol/lists/`: the lists of stock and market papers and the inputs they were made from. They are a draft for review, not the final 100; `docs/paper-lists.md` says how they were made.
 
 Code is licensed GPL-2.0-only (see `LICENSE`); text is CC BY 4.0.
@@ -63,7 +68,7 @@ This guards against accidents and careless code, not against code written to lea
 
 ## Ground rules
 
-- The verdict rules are fixed before any results are seen.
+- The verdict rules are fixed before any results are seen. Nothing is frozen yet. The freeze will store a fingerprint of every rule file, of both paper lists and of the code that gives the verdicts in `protocol/FROZEN-v1.0.yaml`, and it will be published before the first run that computes a return from real data. After that, only the numbers named in the calibration clause of `protocol/freeze_set.yaml` may change, once, in version 1.1. Any other change needs an entry in `DEVIATIONS.md`, or `verify-protocol` fails; the public tests run it on every change.
 - Every paper is labelled with its level of evidence. A strategy is never called "rebuilt" if the returns were computed by someone else.
 - Testing 100 strategies at once means some will look good by luck, and the analysis has to account for that.
 - Raw datasets and copies of the papers are not stored here.

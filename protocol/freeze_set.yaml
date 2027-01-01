@@ -1,0 +1,86 @@
+# What the freeze of the rules holds (design spec, section 13), and the only numbers that may change after it.
+# Status: draft. The owner approves this list before the freeze. From then on it is frozen too.
+# Read by python -m pot freeze-protocol and python -m pot verify-protocol.
+# A path that ends in / is a folder: every file in it is held, and a file added to it later counts as a change.
+# A file may stand in more than one part. This file is always held, so it is not listed.
+# An entry under "open" is something section 13 names and no file holds yet. Each one blocks the freeze.
+version: draft
+
+parts:
+  verdict_rules_and_statistics:
+    why: These files turn a strategy's monthly returns into its label, so a change here could change a verdict.
+    files:
+      - protocol/verdict_rules.yaml
+      - pot/stats/
+      - pot/trial/judge.py
+      - pot/trial/sensitivity.py      # the label at half and at double cost
+      - pot/market/judge.py
+      - pot/market/engine.py          # which return of a whole-market strategy is judged, and the slope fixed in the paper's own years
+
+  window_definitions:
+    why: They decide which months count as the paper's own years, the gap and the years after publication.
+    files:
+      - pot/stats/windows.py
+      - protocol/verdict_rules.yaml   # data_end, the last month used
+
+  paper_lists:
+    why: The papers, their main signals and the order of the reserves must be fixed before anyone knows how they did.
+    files:
+      - protocol/lists/               # both lists, and the inputs they were made from
+
+  cost_model:
+    why: The cost of trading decides between "still works" and "no profit after costs".
+    files:
+      - protocol/cost_rules.yaml
+      - pot/costs/
+
+  gates:
+    why: A gate decides whether a rebuild, a link, a market paper or a release is accepted, and so which result is judged.
+    files:
+      - protocol/replication_bands.yaml
+      - pot/trial/anchor.py
+      - protocol/fundamentals_rules.yaml
+      - pot/fundamentals/rules.py
+      - pot/fundamentals/validate.py
+      - protocol/market_rules.yaml
+      - pot/market/rules.py
+      - pot/market/activity.py
+      - protocol/release_rules.yaml
+    open:
+      - the check of the cost model against published figures (design, section 11) has no file with its tolerances
+
+  fallback_rule:
+    why: It says what is judged when our own rebuild fails, so it must not be chosen after seeing which papers fail.
+    files: []
+    open:
+      - the fallback rule stands only in the design's text (sections 7 and 12), and no rule file or code holds it
+
+  disclosure:
+    why: It says what had already been seen when the rules were fixed, so that a reader can judge how blind they were.
+    files:
+      - protocol/disclosure.md
+
+# Headings the disclosure must have, each with its text filled in. A heading may go on after these words.
+disclosure_must_have:
+  - Seen while the paper lists were drafted
+  - Seen while the reading step was tried
+  - Seen during the design research
+
+# The calibration clause: between version 1.0 and version 1.1 these numbers may change, and nothing else.
+calibration:
+  why: These numbers can only be set sensibly once the engine has met real data from the papers' own years.
+  keys:
+    - file: protocol/replication_bands.yaml       # the replication bands
+      keys:
+        - paper_number.pass_ratio
+        - paper_number.marginal_ratio
+        - public_series.pass_correlation
+        - public_series.pass_mean_ratio
+        - public_series.marginal_correlation
+        - public_series.marginal_mean_ratio
+    - file: protocol/fundamentals_rules.yaml      # the link floors
+      keys:
+        - validation_min_coverage
+        - validation_min_agreement
+  open:
+    - the cost-validation tolerances have no file and no keys yet

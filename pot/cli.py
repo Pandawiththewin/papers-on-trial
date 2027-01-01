@@ -10,6 +10,7 @@ from pot.costs.rules import load_cost_rules
 from pot.costs.table import SpreadInputs, build_spread_table
 from pot.costs.turnover import cost_summary
 from pot.market import commands as market_commands
+from pot.protocol.commands import add_commands as add_protocol_commands
 from pot.stats.params import load_params
 from pot.stats.se import series_stats
 from pot.stats.verdict import judge, label
@@ -203,6 +204,8 @@ def main(argv=None) -> int:
     freeze = commands.add_parser("freeze-case", help="record the hashes of a case that passes check-case, in frozen.yaml")
     freeze.add_argument("case_dir")
     freeze.set_defaults(handler=_freeze_case)
+
+    add_protocol_commands(commands)
 
     get = commands.add_parser("fetch", help="check signed reports in the outbox and copy them to results/released")
     get.add_argument("outbox")
