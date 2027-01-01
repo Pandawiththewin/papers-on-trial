@@ -169,3 +169,21 @@ def test_every_stock_that_may_trade_gets_a_spread_in_a_made_up_market():
     assert set(table.source.where(present)[early].stack().dropna()) == {"estimated", "filled"}
     assert set(table.source.where(present)[~early].stack().dropna()) == {"quotes", "filled"}
     assert set(table.source.where(~present).stack().dropna()) == {"table"}
+
+
+def test_later_data_never_moves_an_earlier_spread():
+    """The caps on the estimates are pooled over months. Months of the quote era must not count."""
+    panel = make_world(seed=14, n_stocks=60, n_months=48, start=199906)
+    quote_era = panel["yyyymm"] >= RULES.quote_era_start
+    panel.loc[quote_era, "mthvol"] /= 1000.0  # so the later estimates of both kinds are far above the earlier ones
+    public = make_public_signals(panel, 15)
+    public.loc[public["yyyymm"] >= RULES.quote_era_start, "BidAskSpread"] = 0.3
+    level = make_price_level(month_range(199906, 200305))
+    daily = make_daily_quotes(panel[quote_era], seed=16).daily
+
+    full = build_spread_table(panel, SpreadInputs(daily, public, level), RULES)
+    cut = build_spread_table(panel[~quote_era], SpreadInputs(None, public, level), RULES)
+    assert (cut.source == "estimated").to_numpy().sum() > 500
+    for name in ("half", "source"):
+        early = getattr(full, name).loc[cut.half.index, cut.half.columns]
+        pd.testing.assert_frame_equal(early, getattr(cut, name), check_exact=True)

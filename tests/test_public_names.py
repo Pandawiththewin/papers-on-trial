@@ -4,8 +4,6 @@ import ast
 from pathlib import Path
 
 POT = Path(__file__).resolve().parents[1] / "pot"
-# Known and waiting to be given public names. This may only shrink.
-LEFT = {("fundamentals/planted.py", "_align")}
 
 
 def private(name):
@@ -35,4 +33,4 @@ def test_no_module_imports_a_private_name():
     found = {
         (path.relative_to(POT).as_posix(), name) for path in files for name in private_imports(path.read_text(encoding="utf-8"))
     }
-    assert found == LEFT
+    assert found == set()

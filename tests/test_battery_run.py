@@ -88,5 +88,5 @@ def test_a_signal_that_edits_its_data_cannot_reach_the_engine(tmp_path):
     report = battery.run_battery(write_case(source, CASE, tmp_path), panel, null_world=False)
     pd.testing.assert_frame_equal(panel, PANEL)
     assert "private-access at line 2" in report.lines()[0]
-    assert "poison: pass (0 of 36" in report.lines()[2]
+    assert "poison: pass (0 of 72" in report.lines()[2]
     assert not report.passed, "the lint finding alone fails the battery"

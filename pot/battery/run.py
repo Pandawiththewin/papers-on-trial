@@ -103,7 +103,7 @@ def run_battery(
         check_result(
             "lint",
             lambda: lint_case(case_dir),
-            lambda r: ", ".join(f"{f.rule} at line {f.line}" for f in r.findings) or "no findings",
+            lambda r: ", ".join(f.text() for f in r.findings) or "no findings",
         ),
         check_result(
             "truncation",

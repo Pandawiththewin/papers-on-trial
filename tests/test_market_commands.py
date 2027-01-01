@@ -22,7 +22,7 @@ TOYS = {
 STOCK_BATTERY = [
     "lint: pass (no findings)",
     "truncation: pass (0 of 12 cuts failed, 0 cells changed)",
-    "poison: pass (0 of 36 cut and column pairs failed, 0 cells changed, 962 rows compared)",
+    "poison: pass (0 of 72 cut and column pairs failed, 0 cells changed, 1934 rows compared)",
     "each stock on its own: pass (0 of 6 runs failed, 0 cells changed)",
     "null world: skipped",
     "battery: pass",

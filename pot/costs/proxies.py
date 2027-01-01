@@ -89,12 +89,16 @@ def proxy_spread(
 
     Each member loses its excluded stock-months first and is then capped at
     its pooled quantile. A mean still above rules.max_spread is set to it.
+    There is no estimate from rules.quote_era_start on, where closing quotes
+    take over. So those months do not count in the quantile, and newer data
+    never moves an older spread.
     """
     check_same_labels(hl=hl, realized_vol=realized_vol, volume=volume, price=price, exchange=exchange)
     check_decimal("hl", hl, rules.max_spread)
     vov = volume_volatility_spread(realized_vol, volume, price, exchange, price_level, rules)
+    before_quotes = hl.index[hl.index < rules.quote_era_start]
     members = [
-        winsorise(apply_exclusions(table, measure, exchange, rules), rules.winsor_quantile)
+        winsorise(apply_exclusions(table, measure, exchange, rules).loc[before_quotes], rules.winsor_quantile).reindex(hl.index)
         for measure, table in (("hl", hl), ("vov", vov))
     ]
     count = members[0].notna().astype(int) + members[1].notna().astype(int)
