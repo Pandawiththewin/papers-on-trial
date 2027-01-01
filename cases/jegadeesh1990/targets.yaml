@@ -1,0 +1,152 @@
+# The numbers the paper reports for strategy S1, the sort on last month's return. The coder never sees this file.
+# P1 is the equal-weighted tenth of the stocks with the lowest return in the formation month, P10 the tenth with the highest.
+# Every return is an abnormal return, the intercept of a regression. The paper gives no plain return for any portfolio.
+# Numbers left out (calendar splits, middle portfolios, other strategies, slopes) are in decisions.md, "Other numbers".
+paper_id: jegadeesh1990
+version_read: published
+evidence: portfolio
+primary: T1
+claims:
+  - id: T1
+    text: >-
+      P1 minus P10 (bought minus sold), equal weights: market-model abnormal return against the CRSP equal-weighted index, all calendar months.
+    source: "Table II, p. 891; also p. 882, p. 889 and p. 897"
+    sample: {start: 193401, end: 198712}
+    value: 0.0199
+    unit: monthly_return
+    t_statistic: 12.55
+    matches_spec: close
+    note: >-
+      The same sort, weights, holding period and years as the spec. It is close and not exact because it is the intercept of a market-model regression. The plain mean that the engine measures differs from it by the beta of P1 minus P10 times the mean return of the index above the bill rate, and the paper gives neither. The exchanges and the kinds of share in the spec are also our reading (A1, A2). White t-statistic.
+  - id: T2
+    text: >-
+      P1 alone, the side that is bought, equal weights: market-model abnormal return against the CRSP equal-weighted index, all calendar months.
+    source: "Table II, p. 890"
+    sample: {start: 193401, end: 198712}
+    value: 0.0096
+    unit: monthly_return
+    t_statistic: 10.21
+    matches_spec: different
+    note: >-
+      One side only, and an intercept instead of a plain return. White t-statistic.
+  - id: T3
+    text: >-
+      P10 alone, the side that is sold, equal weights: market-model abnormal return against the CRSP equal-weighted index, all calendar months.
+    source: "Table II, p. 891"
+    sample: {start: 193401, end: 198712}
+    value: -0.0102
+    unit: monthly_return
+    t_statistic: -11.98
+    matches_spec: different
+    note: >-
+      One side only, and an intercept instead of a plain return. White t-statistic.
+  - id: T4
+    text: >-
+      P1 minus P10 (bought minus sold), equal weights: abnormal return under the size-based model (regression on the returns of a small-firm, a medium-firm and a large-firm portfolio), all calendar months.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0191
+    unit: monthly_return
+    t_statistic: 12.76
+    matches_spec: close
+    note: >-
+      The same portfolio as T1, measured against three size portfolios instead of the market index. White t-statistic.
+  - id: T5
+    text: >-
+      P1 alone, the side that is bought, equal weights: abnormal return under the size-based model (regression on the returns of a small-firm, a medium-firm and a large-firm portfolio), all calendar months.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: 0.0086
+    unit: monthly_return
+    t_statistic: 9.90
+    matches_spec: different
+    note: >-
+      One side only, and an intercept instead of a plain return. White t-statistic.
+  - id: T6
+    text: >-
+      P10 alone, the side that is sold, equal weights: abnormal return under the size-based model (regression on the returns of a small-firm, a medium-firm and a large-firm portfolio), all calendar months.
+    source: "Table V, p. 894"
+    sample: {start: 193401, end: 198712}
+    value: -0.0105
+    unit: monthly_return
+    t_statistic: -12.30
+    matches_spec: different
+    note: >-
+      One side only, and an intercept instead of a plain return. White t-statistic.
+  - id: T7
+    text: >-
+      P1 minus P10 (bought minus sold), equal weights: difference between the average market-model abnormal returns when the market model is fitted separately in eighteen three-year periods.
+    source: "Section III.B, p. 895"
+    sample: {start: 193401, end: 198712}
+    value: 0.0209
+    unit: monthly_return
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      The same portfolio as T1, with betas that may change every three years. The paper gives no t-statistic, and no numbers for the two sides.
+  - id: T8
+    text: >-
+      P1 minus P10 (bought minus sold), equal weights: market-model abnormal return against the CRSP equal-weighted index, all calendar months.
+    source: "Table VI, Panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0153
+    unit: monthly_return
+    t_statistic: 7.41
+    matches_spec: close
+    note: >-
+      The same portfolio as T1 over the later part of the sample. Also in the text on p. 896. White t-statistic.
+  - id: T9
+    text: >-
+      P1 alone, the side that is bought, equal weights: market-model abnormal return against the CRSP equal-weighted index, all calendar months.
+    source: "Table VI, Panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0074
+    unit: monthly_return
+    t_statistic: 6.23
+    matches_spec: different
+    note: >-
+      One side only, and an intercept instead of a plain return. White t-statistic.
+  - id: T10
+    text: >-
+      P10 alone, the side that is sold, equal weights: market-model abnormal return against the CRSP equal-weighted index, all calendar months.
+    source: "Table VI, Panel I, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0080
+    unit: monthly_return
+    t_statistic: -6.63
+    matches_spec: different
+    note: >-
+      One side only, and an intercept instead of a plain return. White t-statistic.
+  - id: T11
+    text: >-
+      P1 minus P10 (bought minus sold), equal weights: market-model abnormal return against the CRSP equal-weighted index, all calendar months, with the sort on the return of the formation month without its last trading day.
+    source: "Table VI, Panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0108
+    unit: monthly_return
+    t_statistic: 5.37
+    matches_spec: different
+    note: >-
+      Another signal than the spec's (A9), and stocks that did not trade on that last day are left out. Compare with the same years under the spec's own signal, Table VI, Panel I. Also in the text on p. 896. White t-statistic.
+  - id: T12
+    text: >-
+      P1 alone, the side that is bought, equal weights: market-model abnormal return against the CRSP equal-weighted index, all calendar months, with the sort on the return of the formation month without its last trading day.
+    source: "Table VI, Panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: 0.0044
+    unit: monthly_return
+    t_statistic: 3.86
+    matches_spec: different
+    note: >-
+      One side only, and an intercept instead of a plain return. White t-statistic.
+  - id: T13
+    text: >-
+      P10 alone, the side that is sold, equal weights: market-model abnormal return against the CRSP equal-weighted index, all calendar months, with the sort on the return of the formation month without its last trading day.
+    source: "Table VI, Panel II, p. 897"
+    sample: {start: 196301, end: 198712}
+    value: -0.0064
+    unit: monthly_return
+    t_statistic: -5.33
+    matches_spec: different
+    note: >-
+      One side only, and an intercept instead of a plain return. White t-statistic.
