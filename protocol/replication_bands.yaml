@@ -1,0 +1,17 @@
+# When a rebuilt strategy counts as matching the original, in the paper's own years (design spec, section 7, step 5).
+# Status: draft. This file is frozen at the protocol freeze (design spec, section 13),
+# before any real-data portfolio return is computed. After that, a change here is a
+# recorded deviation, never a silent edit.
+# A ratio is the rebuild's number divided by the original's. Each pair is the lowest and the highest ratio allowed.
+version: draft
+paper_number:                         # against the number the paper reports (pot/trial/anchor.py)
+  pass_ratio: [0.67, 1.50]            # the mean and the t-statistic must both be inside
+  marginal_ratio: [0.50, 2.00]        # the same, for an approximate match
+  other_evidence_min_t: 1.96          # a regression or an event study: the same sign, and at least this t-statistic
+# Against the public return series of Open Source Asset Pricing, with our signal and their portfolio settings.
+# No code reads this part yet.
+public_series:
+  pass_correlation: 0.95              # at least this, and the mean ratio inside the pair below
+  pass_mean_ratio: [0.80, 1.25]
+  marginal_correlation: 0.85
+  marginal_mean_ratio: [0.67, 1.50]

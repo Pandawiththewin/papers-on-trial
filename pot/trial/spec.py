@@ -13,6 +13,11 @@ from pot.portfolio.longshort import EVERY_MONTH
 
 MAX_HOLDING_MONTHS = 60
 CUTS = ("at_least", "at_most")
+RULE_FIELDS = ("id", "text", "source", "basis")
+AMBIGUITY_FIELDS = ("id", "text", "options", "choice", "reason", "source")
+BASIS_WORDS = ("stated", "translation")
+NO_PAPER = "synthetic example"  # how the source of a made-up rule starts
+PAGE = re.compile(r"\bpp?\.\s*(?:[A-Z]{1,3}[-.]?)?[0-9]")  # p. 889, pp. 12-13, and p. A-3 in an appendix
 
 
 class SpecError(ValueError):
@@ -73,6 +78,75 @@ def _only(mapping: dict, allowed: tuple, where: str) -> None:
         raise SpecError(f"unknown keys in {where}: {unknown}")
 
 
+def exactly(mapping, fields: tuple, where: str) -> None:
+    """Refuse an entry that lacks one of these fields or has any other."""
+    for field in fields:
+        need(mapping, field, where)
+    _only(mapping, fields, where)
+
+
+def filled_text(value, name: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise SpecError(f"{name} must be a text that is not empty")
+    return value
+
+
+def page_source(value, name: str) -> str:
+    """Where a statement comes from: it names a page, unless it says that it is made up."""
+    if not isinstance(value, str) or not (value.startswith(NO_PAPER) or PAGE.search(value)):
+        raise SpecError(f'{name} must name a page, such as "p. 889" or "pp. 12-13"')
+    return value
+
+
+def entries(rows, name: str, one: str, letter: str, fields: tuple) -> list[tuple[dict, str]]:
+    """The entries of a list with exactly these fields, and what to call each in a message, such as "rule R2".
+
+    Their ids are a letter and a number, and no id comes twice.
+    """
+    if not isinstance(rows, list):
+        raise SpecError(f"{name} must be a list")
+    seen = set()
+    for place, row in enumerate(rows, start=1):
+        where = f"{one} number {place}"
+        exactly(row, fields, where)
+        if not isinstance(row["id"], str) or not re.fullmatch(f"{letter}[1-9][0-9]*", row["id"]):
+            raise SpecError(f"the id of {where} must be of the form {letter}1, {letter}2, ...")
+        if row["id"] in seen:
+            raise SpecError(f"{one} {row['id']} is there twice")
+        seen.add(row["id"])
+    return [(row, f"{one} {row['id']}") for row in rows]
+
+
+def checked_rules(rows) -> tuple:
+    """The rules of a spec.yaml, for stock and market cases alike."""
+    if not rows:
+        raise SpecError("rules must not be empty")
+    for rule, where in entries(rows, "rules", "rule", "R", RULE_FIELDS):
+        filled_text(rule["text"], f"text of {where}")
+        page_source(rule["source"], f"source of {where}")
+        one_of(rule["basis"], BASIS_WORDS, f"basis of {where}")
+    return tuple(rows)
+
+
+def _is_reading(value) -> bool:
+    return is_number(value) or (isinstance(value, str) and bool(value.strip()))
+
+
+def checked_ambiguities(rows) -> tuple:
+    """The open points of a spec.yaml, for stock and market cases alike. There may be none."""
+    rows = [] if rows is None else rows
+    for point, where in entries(rows, "ambiguities", "ambiguity", "A", AMBIGUITY_FIELDS):
+        filled_text(point["text"], f"text of {where}")
+        options = point["options"]
+        if not isinstance(options, list) or len(options) < 2 or not all(map(_is_reading, options)) or len(set(options)) < len(options):
+            raise SpecError(f"options of {where} must be a list of at least two different readings")
+        if not _is_reading(point["choice"]):
+            raise SpecError(f"choice of {where} must be a text or a number")
+        filled_text(point["reason"], f"reason of {where}")
+        page_source(point["source"], f"source of {where}")
+    return tuple(rows)
+
+
 def _items(part: dict, where: str) -> tuple[str, ...]:
     items = need(part, "items", where)
     if not isinstance(items, list) or not items:
@@ -107,7 +181,7 @@ def _accounts(raw: dict) -> AccountsSpec | None:
     return AccountsSpec(timing, annual, quarterly)
 
 
-def _is_number(value) -> bool:
+def is_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
@@ -131,7 +205,7 @@ def _universe(section) -> dict:
             raise SpecError("universe exclude_financials must be true or false")
         fields["exclude_financials"] = section["exclude_financials"]
     if "min_price" in section:
-        if not _is_number(section["min_price"]) or section["min_price"] <= 0:
+        if not is_number(section["min_price"]) or section["min_price"] <= 0:
             raise SpecError("universe min_price must be a number above zero")
         fields["min_price"] = float(section["min_price"])
     return fields
@@ -165,7 +239,7 @@ def _cut(portfolio: dict, side: str) -> tuple[str, float]:
     if not isinstance(section, dict) or len(section) != 1 or not set(section) <= set(CUTS):
         raise SpecError(f"portfolio.{side} needs exactly one of {list(CUTS)}")
     ((cut, value),) = section.items()
-    if not _is_number(value):
+    if not is_number(value):
         raise SpecError(f"portfolio.{side} {cut} must be a number")
     return cut, float(value)
 
@@ -196,13 +270,7 @@ def load_spec(path) -> CaseSpec:
     sample = need(raw, "sample", "spec")
     signal = need(raw, "signal", "spec")
     portfolio = need(raw, "portfolio", "spec")
-    rules = need(raw, "rules", "spec")
-    if not rules:
-        raise SpecError("rules must not be empty")
-    for rule in rules:
-        for key in ("id", "text", "source", "basis"):
-            need(rule, key, "a rule")
-        one_of(rule["basis"], ("stated", "translation"), "rule basis")
+    rules = checked_rules(need(raw, "rules", "spec"))
     sign = one_of(need(signal, "sign", "signal"), (1, -1), "sign")
     spec = CaseSpec(
         paper_id=str(need(raw, "paper_id", "spec")),
@@ -214,8 +282,8 @@ def load_spec(path) -> CaseSpec:
         signal_name=str(need(signal, "name", "signal")),
         sign=sign,
         weighting=one_of(need(portfolio, "weighting", "portfolio"), ("equal", "value"), "weighting"),
-        rules=tuple(rules),
-        ambiguities=tuple(raw.get("ambiguities") or ()),
+        rules=rules,
+        ambiguities=checked_ambiguities(raw.get("ambiguities")),
         accounts=_accounts(raw),
         **_universe(need(raw, "universe", "spec")),
         **_holding(portfolio),
