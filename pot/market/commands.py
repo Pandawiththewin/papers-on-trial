@@ -8,6 +8,7 @@ with nothing in it.
 
 from pathlib import Path
 
+from pot.battery.run import BatteryReport
 from pot.market.activity import WindowActivity, position_change_screen, window_activity
 from pot.market.battery import run_market_battery
 from pot.market.data import MarketData
@@ -115,11 +116,8 @@ def judge_synth(case_dir, world: str, seed: int) -> int:
     return 0
 
 
-def battery(case_dir, null_market: bool) -> int:
+def battery_report(case_dir, null_market: bool) -> BatteryReport:
     """On a daily calendar the predictors have gaps, as a real one has that is published less often."""
     spec = load_market_spec(Path(case_dir) / "spec.yaml")
     data = _short_market(spec, seed=1, missing_share=GAPS if spec.calendar == "daily" else 0.0)
-    report = run_market_battery(case_dir, data, null_market=null_market)
-    print("\n".join(report.lines()))
-    print(f"battery: {'pass' if report.passed else 'FAIL'}")
-    return 0 if report.passed else 1
+    return run_market_battery(case_dir, data, null_market=null_market)

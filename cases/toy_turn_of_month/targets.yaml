@@ -1,0 +1,16 @@
+# Made up. There is no paper behind this toy case, and nobody measured these numbers.
+paper_id: toy_turn_of_month
+version_read: published
+evidence: portfolio
+primary: T1
+claims:
+  - id: T1
+    text: >-
+      The average monthly return of the strategy beyond what its slope on the market explains.
+    source: synthetic example, no paper
+    sample: {start: 196501, end: 197512}
+    value: 0.007
+    unit: monthly_return
+    t_statistic: 3.0
+    matches_spec: exact
+    note: Made up, to show the format.

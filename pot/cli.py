@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from pot.battery.null_world import null_accounts
-from pot.battery.run import run_battery
+from pot.battery.run import BatteryReport, run_battery
 from pot.costs.model import card_phrases
 from pot.costs.rules import load_cost_rules
 from pot.costs.table import SpreadInputs, build_spread_table
@@ -18,6 +18,7 @@ from pot.synth import accounts_effect
 from pot.synth.daily import make_daily_quotes
 from pot.synth.public_signals import make_price_level, make_public_signals
 from pot.synth.world import make_world
+from pot.trial.check_case import CaseCheck, FreezeError, check_case, freeze_case
 from pot.trial.judge import strategy_stats, window_stats
 from pot.trial.kind import MARKET, case_kind
 from pot.trial.runner import charge_costs, net_series, run_case, run_case_detail
@@ -99,14 +100,45 @@ def _judge_synth(args) -> int:
     return 0
 
 
+def _battery_report(case_dir, null_world: bool = True) -> BatteryReport:
+    """Every look-ahead check on a case of either kind, on synthetic data."""
+    if case_kind(case_dir) == MARKET:
+        return market_commands.battery_report(case_dir, null_market=null_world)
+    world, accounts = _stock_world(load_spec(Path(case_dir) / "spec.yaml"), seed=1, premium_sd=0.01)
+    return run_battery(case_dir, world, null_world=null_world, accounts=accounts)
+
+
 def _battery(args) -> int:
-    if case_kind(args.case_dir) == MARKET:
-        return market_commands.battery(args.case_dir, null_market=not args.skip_null_world)
-    world, accounts = _stock_world(load_spec(Path(args.case_dir) / "spec.yaml"), seed=1, premium_sd=0.01)
-    report = run_battery(args.case_dir, world, null_world=not args.skip_null_world, accounts=accounts)
+    report = _battery_report(args.case_dir, null_world=not args.skip_null_world)
     print("\n".join(report.lines()))
     print(f"battery: {'pass' if report.passed else 'FAIL'}")
     return 0 if report.passed else 1
+
+
+def _print_gates(case_dir, check: CaseCheck) -> None:
+    print(f"case {Path(case_dir).name}: {'rules and code' if check.has_code else 'rules only'}")
+    for gate in check.gates:
+        print(gate.line())
+
+
+def _check_case(args) -> int:
+    check = check_case(args.case_dir, None if args.quick else _battery_report)
+    _print_gates(args.case_dir, check)
+    print(f"check-case: {'pass' if check.passed else 'FAIL'}" + ("" if check.has_code else " (rules only)"))
+    return 0 if check.passed else 1
+
+
+def _freeze_case(args) -> int:
+    try:
+        check = freeze_case(args.case_dir, _battery_report)
+    except FreezeError as error:
+        if error.check is not None:
+            _print_gates(args.case_dir, error.check)
+        print(f"freeze-case: refused, {error}")
+        return 1
+    _print_gates(args.case_dir, check)
+    print("freeze-case: wrote frozen.yaml")
+    return 0
 
 
 def _fetch(args) -> int:
@@ -162,6 +194,15 @@ def main(argv=None) -> int:
     battery.add_argument("case_dir")
     battery.add_argument("--skip-null-world", action="store_true", help="leave out the slowest check")
     battery.set_defaults(handler=_battery)
+
+    check = commands.add_parser("check-case", help="check all files of a case: the rules, the paper's numbers, the decisions, the code")
+    check.add_argument("case_dir")
+    check.add_argument("--quick", action="store_true", help="leave out the look-ahead battery, the slow part")
+    check.set_defaults(handler=_check_case)
+
+    freeze = commands.add_parser("freeze-case", help="record the hashes of a case that passes check-case, in frozen.yaml")
+    freeze.add_argument("case_dir")
+    freeze.set_defaults(handler=_freeze_case)
 
     get = commands.add_parser("fetch", help="check signed reports in the outbox and copy them to results/released")
     get.add_argument("outbox")

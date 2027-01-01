@@ -1,0 +1,215 @@
+"""The checks that the files of one case must pass as a set, and the record of a finished case.
+
+Each check is a gate with a name, a status and a reason. Reasons hold names,
+line numbers and counts, and what a spec or targets file itself says.
+"""
+
+import ast
+import hashlib
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+from pot.battery.lint import LintReport, lint_source
+from pot.battery.run import BatteryReport
+from pot.market.battery import lint_market_source
+from pot.market.spec import MarketSpec, load_market_spec
+from pot.trial.kind import MARKET, case_kind
+from pot.trial.spec import CaseSpec, SpecError, load_spec
+from pot.trial.targets import load_targets
+
+PASS, FAIL, NOT_RUN = "PASS", "FAIL", "not run"
+SPEC, TARGETS, DECISIONS, CODE, FROZEN = "spec.yaml", "targets.yaml", "decisions.md", "signal.py", "frozen.yaml"
+HEADINGS = ("Engine gaps", "Data needed")
+FROZEN_FILES = (CODE, SPEC, TARGETS)
+FROZEN_NOTE = "# Written by python -m pot freeze-case: the SHA-256 of each file. check-case compares them. Do not edit.\n"
+NO_CODE = "no signal.py yet"
+
+Battery = Callable[[Path], BatteryReport]
+
+
+@dataclass(frozen=True)
+class Gate:
+    name: str
+    status: str
+    reason: str
+
+    def line(self) -> str:
+        return f"{self.name}: {self.status} ({self.reason})"
+
+
+@dataclass(frozen=True)
+class CaseCheck:
+    gates: tuple[Gate, ...]
+    has_code: bool
+
+    @property
+    def passed(self) -> bool:
+        """True when no gate failed. A gate that was not run does not count against the case."""
+        return all(gate.status != FAIL for gate in self.gates)
+
+
+class FreezeError(ValueError):
+    """The case cannot be frozen. check holds the gates, if they were run."""
+
+    def __init__(self, message: str, check: CaseCheck | None = None):
+        super().__init__(message)
+        self.check = check
+
+
+def load_case_spec(case_dir) -> CaseSpec | MarketSpec:
+    """The spec of a stock or a market case, whichever it is."""
+    loader = load_market_spec if case_kind(case_dir) == MARKET else load_spec
+    return loader(Path(case_dir) / SPEC)
+
+
+def _problem(error: Exception, file: str) -> str:
+    """What went wrong while reading a file. The text of an unexpected error is withheld: it could quote anything."""
+    if isinstance(error, SpecError):
+        return str(error)
+    if isinstance(error, FileNotFoundError):
+        return f"{file} is missing"
+    if isinstance(error, yaml.MarkedYAMLError) and error.problem_mark is not None:
+        return f"not valid YAML at line {error.problem_mark.line + 1}"
+    return f"stopped by {type(error).__name__}"
+
+
+def _spec_gate(case: Path) -> tuple[Gate, CaseSpec | MarketSpec | None]:
+    try:
+        spec = load_case_spec(case)
+    except Exception as error:
+        return Gate(SPEC, FAIL, _problem(error, SPEC)), None
+    return Gate(SPEC, PASS, f"{len(spec.rules)} rules, {len(spec.ambiguities)} open points"), spec
+
+
+def _targets_gate(case: Path, spec) -> Gate:
+    if not (case / TARGETS).is_file():
+        return Gate(TARGETS, FAIL, f"{TARGETS} is missing")
+    if spec is None:
+        return Gate(TARGETS, NOT_RUN, f"{SPEC} does not load")
+    try:
+        targets = load_targets(case / TARGETS, spec.paper_id)
+    except Exception as error:
+        return Gate(TARGETS, FAIL, _problem(error, TARGETS))
+    return Gate(TARGETS, PASS, f"{len(targets.claims)} claims, primary {targets.primary.id}")
+
+
+def _has_heading(text: str, heading: str) -> bool:
+    return re.search(rf"^#{{1,6}}[ \t]+{heading}:?[ \t]*#*[ \t]*$", text, re.MULTILINE | re.IGNORECASE) is not None
+
+
+def _decisions_gate(case: Path) -> Gate:
+    try:
+        text = (case / DECISIONS).read_text(encoding="utf-8")
+    except Exception as error:
+        return Gate(DECISIONS, FAIL, _problem(error, DECISIONS))
+    absent = [f'"{heading}"' for heading in HEADINGS if not _has_heading(text, heading)]
+    if absent:
+        return Gate(DECISIONS, FAIL, "no heading " + " and no heading ".join(absent))
+    return Gate(DECISIONS, PASS, "both headings are there")
+
+
+def _code_gate(source: str, market: bool) -> Gate:
+    report: LintReport = lint_market_source(source) if market else lint_source(source)
+    if not report.passed:
+        return Gate(CODE, FAIL, ", ".join(finding.text() for finding in report.findings))
+    wanted = "compute_weights" if market else "compute_signal"
+    if wanted not in {part.name for part in ast.parse(source).body if isinstance(part, ast.FunctionDef)}:
+        return Gate(CODE, FAIL, f"no function {wanted}")
+    return Gate(CODE, PASS, "no lint findings")
+
+
+def _names_gate(source: str) -> Gate:
+    """A plain search of the whole text, comments included: the coder has no reason to write the word."""
+    lines = [str(number) for number, line in enumerate(source.splitlines(), start=1) if "targets" in line.lower()]
+    if lines:
+        return Gate("targets not named", FAIL, f'the word "targets" at line {", ".join(lines)}')
+    return Gate("targets not named", PASS, "the code never names them")
+
+
+def _battery_gate(case: Path, battery: Battery | None, runnable: bool) -> Gate:
+    name = "look-ahead battery"
+    if battery is None:
+        return Gate(name, NOT_RUN, "left out by --quick")
+    if not runnable:
+        return Gate(name, NOT_RUN, "the case fails a check above")
+    try:
+        report = battery(case)
+    except Exception as error:
+        return Gate(name, FAIL, f"stopped by {type(error).__name__}")
+    if report.passed:
+        return Gate(name, PASS, f"{len(report.checks)} checks passed")
+    return Gate(name, FAIL, "; ".join(check.line() for check in report.checks if check.status == "FAIL"))
+
+
+def _code_gates(case: Path, spec, battery: Battery | None) -> list[Gate]:
+    if not (case / CODE).is_file():
+        return [Gate(name, NOT_RUN, NO_CODE) for name in (CODE, "targets not named", "look-ahead battery")]
+    try:
+        source = (case / CODE).read_text(encoding="utf-8")
+        market = isinstance(spec, MarketSpec)
+        code = Gate(CODE, NOT_RUN, f"{SPEC} does not load") if spec is None else _code_gate(source, market)
+        names = _names_gate(source)
+    except Exception as error:
+        code, names, source = Gate(CODE, FAIL, _problem(error, CODE)), Gate("targets not named", NOT_RUN, "unreadable"), None
+    return [code, names, _battery_gate(case, battery, code.status == names.status == PASS)]
+
+
+def file_hash(path) -> str:
+    """The SHA-256 of a text file as git stores it, with plain line ends."""
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _frozen_gate(case: Path) -> Gate:
+    name = "frozen files"
+    if not (case / FROZEN).is_file():
+        return Gate(name, NOT_RUN, "not frozen yet")
+    try:
+        record = yaml.safe_load((case / FROZEN).read_text(encoding="utf-8"))
+    except Exception as error:
+        return Gate(name, FAIL, f"{FROZEN}: {_problem(error, FROZEN)}")
+    if not isinstance(record, dict) or set(record) != set(FROZEN_FILES):
+        return Gate(name, FAIL, f"{FROZEN} must name exactly {', '.join(FROZEN_FILES)}")
+    problems = []
+    for file in FROZEN_FILES:
+        if not (case / file).is_file():
+            problems.append(f"{file} is missing")
+        elif file_hash(case / file) != record[file]:
+            problems.append(f"{file} changed since the freeze")
+    if problems:
+        return Gate(name, FAIL, ", ".join(problems))
+    return Gate(name, PASS, f"{len(FROZEN_FILES)} files unchanged since the freeze")
+
+
+def check_case(case_dir, battery: Battery | None) -> CaseCheck:
+    """Run every gate on one case. battery: runs the look-ahead battery on a case folder; None leaves it out.
+
+    The battery runs the case's code, so it is left out as well when a check
+    that only reads the files has failed.
+    """
+    case = Path(case_dir)
+    spec_gate, spec = _spec_gate(case)
+    gates = [spec_gate, _targets_gate(case, spec), _decisions_gate(case), *_code_gates(case, spec, battery), _frozen_gate(case)]
+    return CaseCheck(tuple(gates), has_code=(case / CODE).is_file())
+
+
+def freeze_case(case_dir, battery: Battery) -> CaseCheck:
+    """Write frozen.yaml, the hashes of the spec, the code and the targets, for a case that passes every gate.
+
+    The hashes are taken before the checks, so a file that changes meanwhile no longer matches.
+    """
+    case = Path(case_dir)
+    if (case / FROZEN).exists():
+        raise FreezeError("the case is already frozen")
+    hashes = {file: file_hash(case / file) for file in FROZEN_FILES if (case / file).is_file()}
+    check = check_case(case, battery)
+    if not check.passed:
+        raise FreezeError("the case fails a check", check)
+    if not check.has_code:
+        raise FreezeError("there is no signal.py yet", check)
+    with (case / FROZEN).open("x", encoding="utf-8", newline="\n") as file:
+        file.write(FROZEN_NOTE + yaml.safe_dump(hashes))
+    return check
