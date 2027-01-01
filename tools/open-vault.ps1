@@ -105,11 +105,10 @@ function Export-Commit([string]$Name, [string]$Target) {
     return $sha
 }
 
-# Everything the release program runs or reads its rules from: the whole engine and the two rule files.
+# Everything the release program runs or reads its rules from: the whole engine and all rule files.
 function Get-WallHashes([string]$Source) {
     $hashes = [ordered]@{}
-    $files = @(Get-ChildItem -LiteralPath (Join-Path $Source 'pot') -Recurse -File -Force)
-    $files += Get-Item -LiteralPath (Join-Path $Source 'protocol\release_rules.yaml'), (Join-Path $Source 'protocol\verdict_rules.yaml')
+    $files = @('pot', 'protocol' | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $Source $_) -Recurse -File -Force })
     foreach ($file in $files | Sort-Object FullName) {
         $hashes[$file.FullName.Substring($Source.Length + 1).Replace('\', '/')] = Get-Sha256 $file.FullName
     }

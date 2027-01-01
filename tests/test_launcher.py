@@ -195,9 +195,13 @@ def test_the_commit_runs_and_not_the_working_folder(setup):
     assert setup.paper()[0] == 0
 
 
-@pytest.mark.parametrize("name", ["pot/vault/release.py", "protocol/release_rules.yaml", "pot/new_module.py"])
+@pytest.mark.parametrize("name", [
+    "pot/vault/release.py", "protocol/release_rules.yaml", "pot/new_module.py",
+    "protocol/cost_rules.yaml", "protocol/rules_added_later.yaml", "protocol/more/rules.yaml",
+])
 def test_an_engine_that_was_not_approved_does_not_run(setup, name):
     setup.approve()
+    (setup.repository / name).parent.mkdir(exist_ok=True)
     with open(setup.repository / name, "a", encoding="utf-8", newline="\n") as file:
         file.write("# changed\n")
     setup.commit()
@@ -206,6 +210,13 @@ def test_an_engine_that_was_not_approved_does_not_run(setup, name):
     code, printed = setup.start("-Approve")
     assert code == 0
     assert name in printed
+
+
+def test_a_rule_file_that_is_gone_is_noticed(setup):
+    setup.approve()
+    (setup.repository / "protocol" / "cost_rules.yaml").unlink()
+    setup.commit()
+    assert setup.paper()[0] == 21
 
 
 def test_nothing_runs_before_the_first_approval(setup):
