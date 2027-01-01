@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from pot.trial.spec import SpecError, need, one_of
+from pot.trial.spec import SpecError, checked_ambiguities, checked_rules, need, one_of
 
 MARKET = "mkt"
 CALENDARS = ("daily", "monthly")
@@ -96,13 +96,7 @@ def load_market_spec(path) -> MarketSpec:
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     sample = need(raw, "sample", "spec")
     _only(raw, FIELDS, "spec")
-    rules = _list_of(need(raw, "rules", "spec"), "rules")
-    if not rules:
-        raise SpecError("rules must not be empty")
-    for rule in rules:
-        for key in ("id", "text", "source", "basis"):
-            need(rule, key, "a rule")
-        one_of(rule["basis"], ("stated", "translation"), "rule basis")
+    rules = checked_rules(need(raw, "rules", "spec"))
     series = tuple(_series_need(row) for row in _list_of(need(raw, "series", "spec"), "series"))
     events = tuple(str(name) for name in _list_of(raw.get("events") or [], "events"))
     names = [item.name for item in series] + list(events)
@@ -123,8 +117,8 @@ def load_market_spec(path) -> MarketSpec:
         sample_end_year=int(need(sample, "end_year", "sample")),
         publication_year=int(need(raw, "publication_year", "spec")),
         sign=one_of(need(raw, "sign", "spec"), (1, -1), "sign"),
-        rules=tuple(rules),
-        ambiguities=tuple(raw.get("ambiguities") or ()),
+        rules=rules,
+        ambiguities=checked_ambiguities(raw.get("ambiguities")),
         traded=traded,
         benchmark=benchmark,
     )
