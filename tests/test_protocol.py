@@ -14,6 +14,7 @@ from pot.protocol.blockers import freeze_blockers
 from pot.protocol.freeze_set import PARTS, SET_FILE, calibrated_numbers, files_of, load_freeze_set
 from pot.stats.params import load_params
 from pot.trial.anchor import load_bands
+from pot.trial.check_case import file_hash
 from pot.vault.rules import load_rules
 from pot.vault.scan import scan_tree
 
@@ -404,6 +405,15 @@ def test_version_1_1_must_keep_naming_what_an_entry_covers(frozen):
     assert any(f"{RULES}: changed since v1.0" in line for line in protocol_problems(frozen.root))
 
 
+def test_an_entry_from_before_version_1_0_covers_nothing_in_version_1_1(copy, capsys):
+    copy.deviate(RULES)
+    assert copy.freeze() == 0
+    copy.replace(RULES, "1.96", "2.00")
+    entry = yaml.safe_load(copy.read(V10))["deviations"]["entries"][1]
+    copy.write(RECORD, yaml.safe_dump({1: {"sha256": entry, "files": {RULES: file_hash(copy.root / RULES)}}}))  # by hand
+    assert f"{RULES}: changed since v1.0" in refused(copy, capsys)
+
+
 def test_an_altered_entry_refuses_version_1_1(frozen, capsys):
     frozen.deviate("README.md")
     frozen.write("README.md", "")
@@ -424,8 +434,6 @@ def test_a_frozen_file_edited_by_hand_fails(calibrated, file, old, new, words):
 
 def test_a_hand_written_version_1_1_cannot_cover_another_rule(calibrated):
     """Changed rule, and its new hash put into the newest frozen file."""
-    from pot.trial.check_case import file_hash
-
     old = file_hash(calibrated.root / RULES)
     calibrated.replace(RULES, "1.96", "2.00")
     calibrated.replace(V11, old, file_hash(calibrated.root / RULES))
