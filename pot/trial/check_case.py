@@ -17,7 +17,7 @@ from pot.battery.lint import LintReport, lint_source
 from pot.battery.run import BatteryReport
 from pot.market.battery import lint_market_source
 from pot.market.spec import MarketSpec, load_market_spec
-from pot.trial.kept import DECISIONS, TARGETS, lines_that_name_kept_files
+from pot.trial.kept import DECISIONS, KEPT_FROM_CODER, TARGETS, lines_that_name_kept_files
 from pot.trial.kind import MARKET, case_kind
 from pot.trial.paper import PAPER, load_paper
 from pot.trial.spec import NO_PAPER, CaseSpec, SpecError, load_spec
@@ -120,7 +120,7 @@ def _version_read(case: Path, paper_id: str) -> str | None:
         return None
 
 
-def _paper_gate(case: Path, spec) -> Gate:
+def _paper_gate(case: Path, spec, code_only: bool) -> Gate:
     if spec is None:
         return Gate(PAPER, NOT_RUN, f"{SPEC} does not load")
     if not (case / PAPER).is_file():
@@ -132,7 +132,7 @@ def _paper_gate(case: Path, spec) -> Gate:
         good, words = _copy_on_disk(case, spec.paper_id, copy.sha256)
     except Exception as error:
         return Gate(PAPER, FAIL, _problem(error, PAPER))
-    read = _version_read(case, spec.paper_id)
+    read = None if code_only else _version_read(case, spec.paper_id)
     if read not in (None, copy.version):
         return Gate(PAPER, FAIL, f'the copy is "{copy.version}", but {TARGETS} was read from "{read}"')
     return Gate(PAPER, PASS, f"{copy.version}, {words}") if good else Gate(PAPER, FAIL, words)
@@ -151,6 +151,16 @@ def _decisions_gate(case: Path) -> Gate:
     if absent:
         return Gate(DECISIONS, FAIL, "no heading " + " and no heading ".join(absent))
     return Gate(DECISIONS, PASS, "both headings are there")
+
+
+def _kept_gates(case: Path) -> list[Gate]:
+    """In the coder's checkout: none of the files that hold what the paper found may be there."""
+    return [
+        Gate(name, FAIL, "it is here, and it is kept from the coder: stop and say so")
+        if (case / name).exists()
+        else Gate(name, NOT_RUN, "kept from the coder")
+        for name in KEPT_FROM_CODER
+    ]
 
 
 def _code_gate(source: str, market: bool) -> Gate:
@@ -208,7 +218,7 @@ def file_hash(path) -> str:
     return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
-def _frozen_gate(case: Path) -> Gate:
+def _frozen_gate(case: Path, code_only: bool) -> Gate:
     name = "frozen files"
     if not (case / FROZEN).is_file():
         return Gate(name, NOT_RUN, "not frozen yet")
@@ -219,26 +229,30 @@ def _frozen_gate(case: Path) -> Gate:
     if not isinstance(record, dict) or set(record) - {PAPER} != set(FROZEN_FILES):
         return Gate(name, FAIL, f"{FROZEN} must name {', '.join(FROZEN_FILES)} and, if there is one, {PAPER}")
     problems = [f"{PAPER} is not in {FROZEN}"] if PAPER not in record and (case / PAPER).is_file() else []
-    for file in record:
+    compared = [file for file in record if not (code_only and file in KEPT_FROM_CODER)]
+    for file in compared:
         if not (case / file).is_file():
             problems.append(f"{file} is missing")
         elif file_hash(case / file) != record[file]:
             problems.append(f"{file} changed since the freeze")
     if problems:
         return Gate(name, FAIL, ", ".join(problems))
-    return Gate(name, PASS, f"{len(record)} files unchanged since the freeze")
+    return Gate(name, PASS, f"{len(compared)} files unchanged since the freeze")
 
 
-def check_case(case_dir, battery: Battery | None) -> CaseCheck:
+def check_case(case_dir, battery: Battery | None, code_only: bool = False) -> CaseCheck:
     """Run every gate on one case. battery: runs the look-ahead battery on a case folder; None leaves it out.
 
     The battery runs the case's code, so it is left out as well when a check
     that only reads the files has failed.
+
+    code_only: the case is in the coder's checkout, so the files that hold what
+    the paper found must be absent, and that they are is checked instead.
     """
     case = Path(case_dir)
     spec_gate, spec = _spec_gate(case)
-    gates = [spec_gate, _paper_gate(case, spec), _targets_gate(case, spec), _decisions_gate(case)]
-    gates += [*_code_gates(case, spec, battery), _frozen_gate(case)]
+    kept = _kept_gates(case) if code_only else [_targets_gate(case, spec), _decisions_gate(case)]
+    gates = [spec_gate, _paper_gate(case, spec, code_only), *kept, *_code_gates(case, spec, battery), _frozen_gate(case, code_only)]
     return CaseCheck(tuple(gates), has_code=(case / CODE).is_file())
 
 

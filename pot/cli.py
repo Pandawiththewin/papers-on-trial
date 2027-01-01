@@ -122,9 +122,10 @@ def _print_gates(case_dir, check: CaseCheck) -> None:
 
 
 def _check_case(args) -> int:
-    check = check_case(args.case_dir, None if args.quick else _battery_report)
+    check = check_case(args.case_dir, None if args.quick else _battery_report, args.code_only)
     _print_gates(args.case_dir, check)
-    print(f"check-case: {'pass' if check.passed else 'FAIL'}" + ("" if check.has_code else " (rules only)"))
+    modes = ["code only"] * args.code_only + ["rules only"] * (not check.has_code)
+    print(f"check-case: {'pass' if check.passed else 'FAIL'}" + (f" ({', '.join(modes)})" if modes else ""))
     return 0 if check.passed else 1
 
 
@@ -198,6 +199,7 @@ def main(argv=None) -> int:
     check = commands.add_parser("check-case", help="check all files of a case: the rules, the paper's numbers, the decisions, the code")
     check.add_argument("case_dir")
     check.add_argument("--quick", action="store_true", help="leave out the look-ahead battery, the slow part")
+    check.add_argument("--code-only", action="store_true", help="for the coder: fail if a file that holds what the paper found is there")
     check.set_defaults(handler=_check_case)
 
     freeze = commands.add_parser("freeze-case", help="record the hashes of a case that passes check-case, in frozen.yaml")
