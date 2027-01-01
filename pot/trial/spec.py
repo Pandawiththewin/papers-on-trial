@@ -29,13 +29,13 @@ class CaseSpec:
     ambiguities: tuple
 
 
-def _need(mapping: dict, key: str, where: str):
+def need(mapping: dict, key: str, where: str):
     if not isinstance(mapping, dict) or key not in mapping:
         raise SpecError(f"missing '{key}' in {where}")
     return mapping[key]
 
 
-def _one_of(value, allowed: tuple, name: str):
+def one_of(value, allowed: tuple, name: str):
     if value not in allowed:
         raise SpecError(f"{name} must be one of {list(allowed)}")
     return value
@@ -43,30 +43,30 @@ def _one_of(value, allowed: tuple, name: str):
 
 def load_spec(path) -> CaseSpec:
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    sample = _need(raw, "sample", "spec")
-    signal = _need(raw, "signal", "spec")
-    portfolio = _need(raw, "portfolio", "spec")
-    rules = _need(raw, "rules", "spec")
+    sample = need(raw, "sample", "spec")
+    signal = need(raw, "signal", "spec")
+    portfolio = need(raw, "portfolio", "spec")
+    rules = need(raw, "rules", "spec")
     if not rules:
         raise SpecError("rules must not be empty")
     for rule in rules:
         for key in ("id", "text", "source", "basis"):
-            _need(rule, key, "a rule")
-        _one_of(rule["basis"], ("stated", "translation"), "rule basis")
+            need(rule, key, "a rule")
+        one_of(rule["basis"], ("stated", "translation"), "rule basis")
     spec = CaseSpec(
-        paper_id=str(_need(raw, "paper_id", "spec")),
-        title=str(_need(raw, "title", "spec")),
-        kind=_one_of(_need(raw, "kind", "spec"), ("stock",), "kind"),
-        sample_start_year=int(_need(sample, "start_year", "sample")),
-        sample_end_year=int(_need(sample, "end_year", "sample")),
-        publication_year=int(_need(raw, "publication_year", "spec")),
-        signal_name=str(_need(signal, "name", "signal")),
-        sign=_one_of(_need(signal, "sign", "signal"), (1, -1), "sign"),
-        universe=_one_of(_need(raw, "universe", "spec"), ("ff_common",), "universe"),
-        n_quantiles=int(_need(portfolio, "n_quantiles", "portfolio")),
-        weighting=_one_of(_need(portfolio, "weighting", "portfolio"), ("equal", "value"), "weighting"),
-        breakpoints=_one_of(_need(portfolio, "breakpoints", "portfolio"), ("all", "nyse"), "breakpoints"),
-        rebalance=_one_of(_need(portfolio, "rebalance", "portfolio"), ("monthly",), "rebalance"),
+        paper_id=str(need(raw, "paper_id", "spec")),
+        title=str(need(raw, "title", "spec")),
+        kind=one_of(need(raw, "kind", "spec"), ("stock",), "kind"),
+        sample_start_year=int(need(sample, "start_year", "sample")),
+        sample_end_year=int(need(sample, "end_year", "sample")),
+        publication_year=int(need(raw, "publication_year", "spec")),
+        signal_name=str(need(signal, "name", "signal")),
+        sign=one_of(need(signal, "sign", "signal"), (1, -1), "sign"),
+        universe=one_of(need(raw, "universe", "spec"), ("ff_common",), "universe"),
+        n_quantiles=int(need(portfolio, "n_quantiles", "portfolio")),
+        weighting=one_of(need(portfolio, "weighting", "portfolio"), ("equal", "value"), "weighting"),
+        breakpoints=one_of(need(portfolio, "breakpoints", "portfolio"), ("all", "nyse"), "breakpoints"),
+        rebalance=one_of(need(portfolio, "rebalance", "portfolio"), ("monthly",), "rebalance"),
         rules=tuple(rules),
         ambiguities=tuple(raw.get("ambiguities") or ()),
     )

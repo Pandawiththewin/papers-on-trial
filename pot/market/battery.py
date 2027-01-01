@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from pot.battery.lint import Finding, LintReport, lint_source
-from pot.battery.run import BatteryReport, CheckResult, _result
+from pot.battery.run import BatteryReport, CheckResult, check_result
 from pot.market import api
 from pot.market.data import MarketData, case_view, cut_after, poison_after
 from pot.market.rules import load_market_rules
@@ -215,18 +215,18 @@ def run_market_battery(case_dir, data: MarketData, cuts=None, null_market: bool 
         )
 
     checks = [
-        _result(
+        check_result(
             "lint",
             lambda: lint_market_source((Path(case_dir) / "signal.py").read_text(encoding="utf-8")),
             lambda r: ", ".join(f"{f.rule} at line {f.line}" for f in r.findings) or "no findings",
         ),
-        _result("truncation", lambda: check_truncation(case_dir, data, cuts), changes),
-        _result("poison", lambda: check_poison(case_dir, data, cuts), changes),
-        _result("frozen", lambda: check_frozen(case_dir, data), changes),
+        check_result("truncation", lambda: check_truncation(case_dir, data, cuts), changes),
+        check_result("poison", lambda: check_poison(case_dir, data, cuts), changes),
+        check_result("frozen", lambda: check_frozen(case_dir, data), changes),
     ]
     if null_market:
         checks.append(
-            _result(
+            check_result(
                 "null market",
                 lambda: check_null_market(case_dir),
                 lambda r: f"mean t {r.mean_t:.2f} without and {r.mean_t_with_premium:.2f} with a premium, "

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from pot.trial.spec import SpecError, _need, _one_of
+from pot.trial.spec import SpecError, need, one_of
 
 MARKET = "mkt"
 CALENDARS = ("daily", "monthly")
@@ -50,7 +50,7 @@ def _only(mapping: dict, allowed: set, where: str) -> None:
 
 
 def _series_need(row) -> SeriesNeed:
-    name, lag = str(_need(row, "name", "a series")), _need(row, "lag", "a series")
+    name, lag = str(need(row, "name", "a series")), need(row, "lag", "a series")
     _only(row, {"name", "lag"}, "a series")
     if type(lag) is not int or lag < 0:
         raise SpecError(f"lag of {name} must be a whole number of periods, zero or more")
@@ -84,7 +84,7 @@ def _benchmark(raw) -> tuple[tuple[str, float], ...]:
 
 
 def _check_return_series(names, series: tuple[SeriesNeed, ...]) -> None:
-    lags = {need.name: need.lag for need in series}
+    lags = {item.name: item.lag for item in series}
     for name in names:
         if name not in lags:
             raise SpecError(f"series must include {name}, which is traded or in the benchmark")
@@ -94,35 +94,35 @@ def _check_return_series(names, series: tuple[SeriesNeed, ...]) -> None:
 
 def load_market_spec(path) -> MarketSpec:
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    sample = _need(raw, "sample", "spec")
+    sample = need(raw, "sample", "spec")
     _only(raw, FIELDS, "spec")
-    rules = _list_of(_need(raw, "rules", "spec"), "rules")
+    rules = _list_of(need(raw, "rules", "spec"), "rules")
     if not rules:
         raise SpecError("rules must not be empty")
     for rule in rules:
         for key in ("id", "text", "source", "basis"):
-            _need(rule, key, "a rule")
-        _one_of(rule["basis"], ("stated", "translation"), "rule basis")
-    series = tuple(_series_need(row) for row in _list_of(_need(raw, "series", "spec"), "series"))
+            need(rule, key, "a rule")
+        one_of(rule["basis"], ("stated", "translation"), "rule basis")
+    series = tuple(_series_need(row) for row in _list_of(need(raw, "series", "spec"), "series"))
     events = tuple(str(name) for name in _list_of(raw.get("events") or [], "events"))
-    names = [need.name for need in series] + list(events)
+    names = [item.name for item in series] + list(events)
     if len(names) != len(set(names)):
         raise SpecError("a series or event list is named twice")
     traded = _traded(raw.get("traded", MARKET))
     benchmark = _benchmark(raw.get("benchmark", MARKET))
     _check_return_series([*traded, *(name for name, _ in benchmark)], series)
-    _one_of(_need(raw, "kind", "spec"), ("market",), "kind")
+    one_of(need(raw, "kind", "spec"), ("market",), "kind")
     spec = MarketSpec(
-        paper_id=str(_need(raw, "paper_id", "spec")),
-        title=str(_need(raw, "title", "spec")),
-        calendar=_one_of(_need(raw, "calendar", "spec"), CALENDARS, "calendar"),
+        paper_id=str(need(raw, "paper_id", "spec")),
+        title=str(need(raw, "title", "spec")),
+        calendar=one_of(need(raw, "calendar", "spec"), CALENDARS, "calendar"),
         series=series,
         events=events,
-        judged=_one_of(_need(raw, "judged", "spec"), JUDGED, "judged"),
-        sample_start_year=int(_need(sample, "start_year", "sample")),
-        sample_end_year=int(_need(sample, "end_year", "sample")),
-        publication_year=int(_need(raw, "publication_year", "spec")),
-        sign=_one_of(_need(raw, "sign", "spec"), (1, -1), "sign"),
+        judged=one_of(need(raw, "judged", "spec"), JUDGED, "judged"),
+        sample_start_year=int(need(sample, "start_year", "sample")),
+        sample_end_year=int(need(sample, "end_year", "sample")),
+        publication_year=int(need(raw, "publication_year", "spec")),
+        sign=one_of(need(raw, "sign", "spec"), (1, -1), "sign"),
         rules=tuple(rules),
         ambiguities=tuple(raw.get("ambiguities") or ()),
         traded=traded,
