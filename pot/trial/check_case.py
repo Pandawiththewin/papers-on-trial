@@ -68,7 +68,7 @@ def load_case_spec(case_dir) -> CaseSpec | MarketSpec:
     return loader(Path(case_dir) / SPEC)
 
 
-def _problem(error: Exception, file: str) -> str:
+def file_problem(error: Exception, file: str) -> str:
     """What went wrong while reading a file. The text of an unexpected error is withheld: it could quote anything."""
     if isinstance(error, SpecError):
         return str(error)
@@ -83,7 +83,7 @@ def _spec_gate(case: Path) -> tuple[Gate, CaseSpec | MarketSpec | None]:
     try:
         spec = load_case_spec(case)
     except Exception as error:
-        return Gate(SPEC, FAIL, _problem(error, SPEC)), None
+        return Gate(SPEC, FAIL, file_problem(error, SPEC)), None
     return Gate(SPEC, PASS, f"{len(spec.rules)} rules, {len(spec.ambiguities)} open points"), spec
 
 
@@ -95,7 +95,7 @@ def _targets_gate(case: Path, spec) -> Gate:
     try:
         targets = load_targets(case / TARGETS, spec.paper_id)
     except Exception as error:
-        return Gate(TARGETS, FAIL, _problem(error, TARGETS))
+        return Gate(TARGETS, FAIL, file_problem(error, TARGETS))
     return Gate(TARGETS, PASS, f"{len(targets.claims)} claims, primary {targets.primary.id}")
 
 
@@ -131,7 +131,7 @@ def _paper_gate(case: Path, spec, code_only: bool) -> Gate:
         copy = load_paper(case / PAPER, spec.paper_id).copy
         good, words = _copy_on_disk(case, spec.paper_id, copy.sha256)
     except Exception as error:
-        return Gate(PAPER, FAIL, _problem(error, PAPER))
+        return Gate(PAPER, FAIL, file_problem(error, PAPER))
     read = None if code_only else _version_read(case, spec.paper_id)
     if read not in (None, copy.version):
         return Gate(PAPER, FAIL, f'the copy is "{copy.version}", but {TARGETS} was read from "{read}"')
@@ -146,7 +146,7 @@ def _decisions_gate(case: Path) -> Gate:
     try:
         text = (case / DECISIONS).read_text(encoding="utf-8")
     except Exception as error:
-        return Gate(DECISIONS, FAIL, _problem(error, DECISIONS))
+        return Gate(DECISIONS, FAIL, file_problem(error, DECISIONS))
     absent = [f'"{heading}"' for heading in HEADINGS if not _has_heading(text, heading)]
     if absent:
         return Gate(DECISIONS, FAIL, "no heading " + " and no heading ".join(absent))
@@ -209,7 +209,7 @@ def _code_gates(case: Path, spec, battery: Battery | None) -> list[Gate]:
         code = Gate(CODE, NOT_RUN, f"{SPEC} does not load") if spec is None else _code_gate(source, market)
         names = _names_gate(source)
     except Exception as error:
-        code, names, source = Gate(CODE, FAIL, _problem(error, CODE)), Gate("targets not named", NOT_RUN, "unreadable"), None
+        code, names, source = Gate(CODE, FAIL, file_problem(error, CODE)), Gate("targets not named", NOT_RUN, "unreadable"), None
     return [code, names, _battery_gate(case, battery, code.status == names.status == PASS)]
 
 
@@ -225,7 +225,7 @@ def _frozen_gate(case: Path, code_only: bool) -> Gate:
     try:
         record = yaml.safe_load((case / FROZEN).read_text(encoding="utf-8"))
     except Exception as error:
-        return Gate(name, FAIL, f"{FROZEN}: {_problem(error, FROZEN)}")
+        return Gate(name, FAIL, f"{FROZEN}: {file_problem(error, FROZEN)}")
     if not isinstance(record, dict) or set(record) - {PAPER} != set(FROZEN_FILES):
         return Gate(name, FAIL, f"{FROZEN} must name {', '.join(FROZEN_FILES)} and, if there is one, {PAPER}")
     problems = [f"{PAPER} is not in {FROZEN}"] if PAPER not in record and (case / PAPER).is_file() else []

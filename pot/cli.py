@@ -19,6 +19,7 @@ from pot.synth.daily import make_daily_quotes
 from pot.synth.public_signals import make_price_level, make_public_signals
 from pot.synth.world import make_world
 from pot.trial.check_case import CaseCheck, FreezeError, check_case, freeze_case
+from pot.trial.compare_readings import run_compare_readings
 from pot.trial.judge import strategy_stats, window_stats
 from pot.trial.kind import MARKET, case_kind
 from pot.trial.runner import charge_costs, net_series, run_case, run_case_detail
@@ -205,6 +206,10 @@ def main(argv=None) -> int:
     freeze = commands.add_parser("freeze-case", help="record the hashes of a case that passes check-case, in frozen.yaml")
     freeze.add_argument("case_dir")
     freeze.set_defaults(handler=_freeze_case)
+
+    compare = commands.add_parser("compare-readings", help="compare readings/a and readings/b of a case and write agreement.yaml")
+    compare.add_argument("case_dir")
+    compare.set_defaults(handler=lambda args: run_compare_readings(args.case_dir))
 
     get = commands.add_parser("fetch", help="check signed reports in the outbox and copy them to results/released")
     get.add_argument("outbox")
