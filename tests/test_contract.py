@@ -20,6 +20,9 @@ def good_panel() -> pd.DataFrame:
             "issuertype": ["CORP", "CORP"],
             "conditionaltype": ["RW", "RW"],
             "tradingstatusflg": ["A", "A"],
+            "mthretx": [0.01, -0.03],
+            "mthdelflg": ["N", "N"],
+            "mthvol": [50_000.0, 60_000.0],
         }
     )
 
@@ -31,6 +34,12 @@ def test_good_panel_passes():
 def test_missing_column_is_named():
     with pytest.raises(ContractError, match="mthret"):
         validate_monthly(good_panel().drop(columns=["mthret"]))
+
+
+@pytest.mark.parametrize("column", ["mthretx", "mthdelflg", "mthvol"])
+def test_the_columns_that_costs_need_are_required(column):
+    with pytest.raises(ContractError, match=column):
+        validate_monthly(good_panel().drop(columns=[column]))
 
 
 def test_wrong_type_is_named():

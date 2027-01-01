@@ -6,6 +6,33 @@ import pandas as pd
 from pot.data.months import add_months, month_range
 
 EXCHANGES = np.array(["N", "A", "Q"])
+PAYER_SHARE = 0.5  # stocks that pay a dividend every third month
+TYPICAL_TURNOVER = 0.06  # share of a stock's shares that trades in a month
+
+
+def _add_later_columns(panel: pd.DataFrame, seed: int) -> pd.DataFrame:
+    """The return without dividends, the delisting flag and the volume.
+
+    They come from a generator of their own, so the older columns of a seed never change.
+    """
+    rng = np.random.default_rng([seed, 1])
+    stock, permnos = pd.factorize(panel["permno"])
+    n_stocks = len(permnos)
+    pays = rng.random(n_stocks) < PAYER_SHARE
+    first_payment = rng.integers(0, 3, n_stocks)
+    dividend_yield = rng.uniform(0.002, 0.012, n_stocks)
+    turnover = TYPICAL_TURNOVER * np.exp(rng.normal(0.0, 0.4, n_stocks))
+
+    dividend_month = pays[stock] & (panel["yyyymm"].to_numpy() % 100 % 3 == first_payment[stock])
+    ret = panel["mthret"].to_numpy()
+    last = panel.groupby("permno")["yyyymm"].transform("max")
+    delisted = (panel["yyyymm"] == last) & (last < panel["yyyymm"].max())
+    traded = turnover[stock] * np.exp(rng.normal(0.0, 0.3, len(panel)))
+    return panel.assign(
+        mthretx=np.where(dividend_month, ret - dividend_yield[stock], ret),
+        mthdelflg=np.where(delisted, "Y", "N"),
+        mthvol=panel["shrout"].to_numpy() * 1000.0 * traded,
+    )
 
 
 def make_world(
@@ -66,4 +93,4 @@ def make_world(
     panel = pd.concat(frames, ignore_index=True)
     panel["permno"] = panel["permno"].astype("int64")
     panel["yyyymm"] = panel["yyyymm"].astype("int64")
-    return panel
+    return _add_later_columns(panel, seed)

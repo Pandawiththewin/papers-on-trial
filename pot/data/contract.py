@@ -20,6 +20,9 @@ MONTHLY_COLUMNS = {
     "issuertype": "text",
     "conditionaltype": "text",
     "tradingstatusflg": "text",
+    "mthretx": "float",  # the month's return without dividends
+    "mthdelflg": "text",  # "Y" in the month a stock is delisted, else "N"
+    "mthvol": "float",  # shares traded in the month, in single shares (shrout is in thousands)
 }
 
 

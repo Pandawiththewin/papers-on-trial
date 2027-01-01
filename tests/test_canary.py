@@ -8,7 +8,7 @@ from pot.synth.canary import CANARY_WORD, canary_table, marks_from_text, marks_t
 def test_every_identifier_and_value_is_marked():
     marks = new_marks()
     table = canary_table(marks, n_stocks=30, n_months=24)
-    for column in ("PERMNO", "MthRet", "MthPrc", "Ticker", "CUSIP", "IssuerNm"):
+    for column in ("PERMNO", "MthRet", "MthRetx", "MthPrc", "MthVol", "Ticker", "CUSIP", "IssuerNm"):
         assert table[column].astype(str).str.contains(marks.pattern()).all(), column
 
 

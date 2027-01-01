@@ -145,7 +145,7 @@ def tiny_panel():
     for stock, ret in enumerate(returns):
         first = base[base["permno"] == 10001].iloc[:1]
         frame = pd.concat([first] * 15, ignore_index=True).assign(
-            permno=10001 + stock, yyyymm=months, mthret=ret, mthprc=50.0 * (1 + ret) ** np.arange(15),
+            permno=10001 + stock, yyyymm=months, mthret=ret, mthretx=ret, mthdelflg="N", mthprc=50.0 * (1 + ret) ** np.arange(15),
             sharetype="NS", primaryexch="N",
         )
         frames.append(frame)
