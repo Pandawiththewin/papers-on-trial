@@ -11,7 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from vault_world import PAPER, make_world_folder
+from vault_keys import protect_copied_key
+from vault_world import PAPER, World
 
 from pot.vault.report import from_bytes
 
@@ -23,9 +24,15 @@ TEXT = {".py", ".yaml", ".ps1", ".md", ""}
 class Setup:
     """The fake world of vault_world.py, with its repository turned into a real git repository."""
 
-    def __init__(self, root):
-        self.world = make_world_folder(root)
-        self.repository, self.vault, self.outbox = self.world.repository, self.world.vault, self.world.outbox
+    def __init__(self, world):
+        self.world = world
+        self.repository, self.vault, self.outbox = world.repository, world.vault, world.outbox
+        self.flag = world.root / "claude-is-running"
+        self.config = world.root / "wall.json"
+        # Installed outside the repository, as the owner does it.
+        self.launcher = world.root / "open-vault.ps1"
+
+    def build(self):
         shutil.copytree(REPO / "pot", self.repository / "pot", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(self.world.source / "protocol" / "release_rules.yaml", self.repository / "protocol")
         (self.repository / "tools").mkdir()
@@ -35,8 +42,12 @@ class Setup:
             if path.is_file() and path.suffix in TEXT:
                 path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
         shutil.rmtree(self.world.source)  # the launcher must export its own copy
-        self.flag = root / "claude-is-running"
-        self.config = root / "wall.json"
+        self.write_settings()
+        shutil.copy(self.repository / "tools" / "open-vault.ps1", self.launcher)
+        self.git("init", "-q")
+        self.commit()
+
+    def write_settings(self):
         settings = {
             "vault_folder": str(self.vault),
             "python": sys.executable,
@@ -47,11 +58,6 @@ class Setup:
             "seconds_per_minute": 1,
         }
         self.config.write_text(json.dumps(settings), encoding="utf-8")
-        # Installed outside the repository, as the owner does it.
-        self.launcher = root / "open-vault.ps1"
-        shutil.copy(self.repository / "tools" / "open-vault.ps1", self.launcher)
-        self.git("init", "-q")
-        self.commit()
 
     def change_settings(self, **changes):
         """None takes a setting out."""
@@ -84,15 +90,41 @@ class Setup:
         return self.start("-Paper", PAPER, "-Mode", mode)
 
 
+@pytest.fixture(scope="module")
+def built(world_copy, tmp_path_factory):
+    """Two setups that every test copies: before the owner's first approval, and after it."""
+    before = Setup(world_copy("fresh", tmp_path_factory.mktemp("before")))
+    before.build()
+    after = copy_of(before, tmp_path_factory.mktemp("after"))
+    after.approve()
+    return {"before": before, "after": after}
+
+
+def copy_of(setup, folder):
+    shutil.copytree(setup.world.root, folder, dirs_exist_ok=True)
+    copy = Setup(World(folder, setup.world.marks))
+    protect_copied_key(copy.vault / "gate" / "signing_key")
+    copy.write_settings()
+    return copy
+
+
 @pytest.fixture
-def setup(tmp_path):
-    setup = Setup(tmp_path)
+def setup(built, tmp_path):
+    setup = copy_of(built["before"], tmp_path)
     yield setup
     assert len(setup.world.leaks()) == 0
 
 
-def test_a_whole_run(setup):
-    setup.approve()
+@pytest.fixture
+def approved(built, tmp_path):
+    """The owner has approved the engine at the present commit."""
+    setup = copy_of(built["after"], tmp_path)
+    yield setup
+    assert len(setup.world.leaks()) == 0
+
+
+def test_a_whole_run(approved):
+    setup = approved
     code, printed = setup.paper()
     assert code == 0, printed
     assert "Report released" in printed
@@ -118,8 +150,8 @@ def test_the_outbox_shows_the_day_and_not_the_time(setup):
     assert folder.st_mtime == midnight
 
 
-def test_runs_are_numbered_and_a_number_is_never_used_twice(setup):
-    setup.approve()
+def test_runs_are_numbered_and_a_number_is_never_used_twice(approved):
+    setup = approved
     assert setup.paper()[0] == 0
     (first,) = setup.outbox.glob("*.json")
     shutil.rmtree(setup.vault / "work")  # the owner tidied up: the ledger still knows the run
@@ -153,23 +185,39 @@ def test_it_stops_when_claude_starts_during_a_run(setup):
     assert not setup.outbox.exists()
 
 
-@pytest.mark.parametrize("body", ["return data.wide('shrout')", "raise ValueError"], ids=["released", "failed"])
-def test_a_run_ends_on_a_whole_number_of_steps(setup, body):
+STEP_SIGNALS = {"released": "return data.wide('shrout')", "failed": "raise ValueError"}
+
+
+@pytest.fixture(scope="module")
+def timed(at_once, built, tmp_path_factory):
+    setups = {name: copy_of(built["before"], tmp_path_factory.mktemp("timed")) for name in STEP_SIGNALS}
+
+    def work(name):
+        setup = setups[name]
+        case = setup.repository / "cases" / PAPER / "signal.py"
+        case.write_text(f"def compute_signal(data):\n    {STEP_SIGNALS[name]}\n", encoding="utf-8", newline="\n")
+        setup.commit()
+        setup.approve()
+        setup.change_settings(run_whole_minutes=2, seconds_per_minute=5)
+        return setup, setup.paper()[0]
+
+    return at_once(work, setups)
+
+
+@pytest.mark.parametrize("name", STEP_SIGNALS)
+def test_a_run_ends_on_a_whole_number_of_steps(timed, name):
     """Before: the time the drive was locked said to the second how long the paper's code took."""
-    case = setup.repository / "cases" / PAPER / "signal.py"
-    case.write_text(f"def compute_signal(data):\n    {body}\n", encoding="utf-8", newline="\n")
-    setup.commit()
-    setup.approve()
-    setup.change_settings(run_whole_minutes=2, seconds_per_minute=10)
-    assert setup.paper()[0] in (0, 11)
+    setup, code = timed[name]
+    assert code == {"released": 0, "failed": 11}[name]
     (temp,) = setup.vault.glob("work/*/temp")  # made just before the release program starts
     lasted = setup.vault.stat().st_mtime - temp.stat().st_birthtime  # the folder changed last when the vault was closed
-    assert lasted > 19
-    assert lasted % 20 < 3
+    assert lasted > 9.9
+    assert lasted % 10 < 2
+    assert len(setup.world.leaks()) == 0
 
 
-def test_it_also_stops_when_claude_starts_while_it_waits(setup):
-    setup.approve()
+def test_it_also_stops_when_claude_starts_while_it_waits(approved):
+    setup = approved
     setup.change_settings(seconds_per_minute=250)
 
     def claude_starts():
@@ -189,31 +237,46 @@ def test_the_length_of_a_step_must_be_set(setup, value):
     assert setup.start("-Paper", PAPER)[0] == 23
 
 
-def test_the_commit_runs_and_not_the_working_folder(setup):
-    setup.approve()
+def test_the_commit_runs_and_not_the_working_folder(approved):
+    setup = approved
     (setup.repository / "cases" / PAPER / "signal.py").write_text("raise ValueError\n", encoding="utf-8")
     assert setup.paper()[0] == 0
 
 
-@pytest.mark.parametrize("name", [
+ENGINE_FILES = [
     "pot/vault/release.py", "protocol/release_rules.yaml", "pot/new_module.py",
     "protocol/cost_rules.yaml", "protocol/rules_added_later.yaml", "protocol/more/rules.yaml",
-])
-def test_an_engine_that_was_not_approved_does_not_run(setup, name):
-    setup.approve()
-    (setup.repository / name).parent.mkdir(exist_ok=True)
-    with open(setup.repository / name, "a", encoding="utf-8", newline="\n") as file:
-        file.write("# changed\n")
-    setup.commit()
-    assert setup.paper()[0] == 21
-    assert not setup.outbox.exists()
-    code, printed = setup.start("-Approve")
-    assert code == 0
+]  # fmt: skip
+
+
+@pytest.fixture(scope="module")
+def changed_engines(at_once, built, tmp_path_factory):
+    setups = {name: copy_of(built["after"], tmp_path_factory.mktemp("engine")) for name in ENGINE_FILES}
+
+    def work(name):
+        setup = setups[name]
+        (setup.repository / name).parent.mkdir(exist_ok=True)
+        with open(setup.repository / name, "a", encoding="utf-8", newline="\n") as file:
+            file.write("# changed\n")
+        setup.commit()
+        code = setup.paper()[0]
+        return setup, code, setup.outbox.exists(), setup.start("-Approve")
+
+    return at_once(work, setups)
+
+
+@pytest.mark.parametrize("name", ENGINE_FILES)
+def test_an_engine_that_was_not_approved_does_not_run(changed_engines, name):
+    setup, code, something_left, (approval, printed) = changed_engines[name]
+    assert code == 21
+    assert not something_left
+    assert approval == 0
     assert name in printed
+    assert len(setup.world.leaks()) == 0
 
 
-def test_a_rule_file_that_is_gone_is_noticed(setup):
-    setup.approve()
+def test_a_rule_file_that_is_gone_is_noticed(approved):
+    setup = approved
     (setup.repository / "protocol" / "cost_rules.yaml").unlink()
     setup.commit()
     assert setup.paper()[0] == 21
@@ -223,8 +286,8 @@ def test_nothing_runs_before_the_first_approval(setup):
     assert setup.paper()[0] == 21
 
 
-def test_a_changed_launcher_does_not_run(setup):
-    setup.approve()
+def test_a_changed_launcher_does_not_run(approved):
+    setup = approved
     with open(setup.launcher, "a", encoding="utf-8", newline="\n") as file:
         file.write("# changed\n")
     assert setup.paper()[0] == 21
@@ -238,8 +301,8 @@ def test_attributes_that_change_the_export_are_refused(setup, line):
     assert setup.start("-Approve")[0] == 22
 
 
-def test_an_unknown_commit_or_paper_is_refused(setup):
-    setup.approve()
+def test_an_unknown_commit_or_paper_is_refused(approved):
+    setup = approved
     assert setup.start("-Paper", PAPER, commit="no-such-commit")[0] == 22
     assert setup.start("-Paper", "no_such_paper")[0] == 22
     assert setup.start("-Paper", "Not A Paper")[0] == 23
@@ -250,8 +313,8 @@ def test_a_dry_run_refuses_the_settings_of_a_real_vault(setup):
     assert setup.start("-Paper", PAPER)[0] == 23
 
 
-def test_the_vault_is_closed_after_an_unexpected_error(setup):
-    setup.approve()
+def test_the_vault_is_closed_after_an_unexpected_error(approved):
+    setup = approved
     (setup.vault / "gate" / "wall.lock.json").write_text("not json", encoding="utf-8")
     code, printed = setup.paper()
     assert code == 1

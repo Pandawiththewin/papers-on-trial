@@ -12,6 +12,7 @@ from pot.battery.poison import check_poison
 from pot.battery.separate import check_separate
 from pot.battery.truncation import check_truncation
 from pot.synth.world import make_world
+from pot.trial import runner
 from pot.trial.runner import load_signal_function, run_case
 
 TEMPLATE = "cases/toy_momentum"
@@ -53,6 +54,7 @@ def caught(tmp_path_factory):
     matrix = {}
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(null_world, "make_world", cache(make_world))  # the same 30 worlds serve every signal
+        patch.setattr(runner, "load_spec", lambda path, spec=runner.load_spec(Path(TEMPLATE, "spec.yaml")): spec)  # and one spec
         for name, source in sources.items():
             case = write_case(source, TEMPLATE, tmp_path_factory.mktemp(name))
             reports = {
