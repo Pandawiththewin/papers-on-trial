@@ -1,6 +1,8 @@
 # The reader
 
-These are the instructions given to the agent that reads one paper and writes down its rules. They are part of the method, so they are public. The other two roles (the coder and the breaker) have their own pages.
+These are the instructions given to the agent that reads one paper and writes down its rules. They are part of the method, so they are public. The other roles (the librarian, the coder and the breaker) have their own pages.
+
+This is the second version. The first was tried on two papers and changed where it failed; `protocol/disclosure.md` says what went wrong.
 
 ## What you do
 
@@ -10,19 +12,20 @@ The project tells you which of the paper's strategies to write down. That choice
 
 ## What you may and may not read
 
-- Read: the paper's full text, and the engine's own files in this repository that describe the format of your output (`pot/trial/spec.py`, `pot/market/spec.py`, and the examples `cases/toy_*/spec.yaml`).
-- Never read: the code or documentation of Open Source Asset Pricing; any other replication of the paper (code, blog posts, textbook recipes, data libraries); any result of this project; the project's paper lists and their tools (`protocol/lists/`, `tools/paper_lists/`, `docs/paper-lists.md`), because they carry another project's description of the signal; another reader's files for the same paper.
-- Do not search for how others build the signal. If a search result shows such material, do not open it.
+You read exactly these, and nothing else:
 
-The reason is simple: the project wants to know what the paper says, not what later work made of it. A second reader reads the same paper separately, and the two readings are compared.
+- the paper, which the librarian has put in `papers/<paper id>/` in the main folder of the project (`C:\Users\panda\papers-on-trial\papers\...`), with `cases/<paper id>/paper.yaml` saying which copy it is;
+- this page and `docs/writing-a-case.md`, which describes every field of your output;
+- the engine's code under `pot/`, where you need to know exactly what a field makes the engine do;
+- the toy examples `cases/toy_*/`.
 
-## Getting the paper
+You do not use the web at all: no search, no page, no download. The paper is the only source about the paper.
 
-Use a free and legal copy only: the publisher's page where the article is free to read, an author's own page, the repository of an author's institution, NBER, SSRN, or a working-paper series the author published in. Save the file under `papers/<paper id>/<your label>/` in the main folder of the project (`C:\Users\panda\papers-on-trial\papers\...`). That folder is ignored by git, and copies of papers are never committed.
+In this repository you do not open anything else under `docs/`, `protocol/`, `tools/`, `results/`, `site/` or `redteam/`, nor any other paper's folder under `cases/`, nor another reader's files for your paper. Some of those files carry other people's descriptions of the signal, and the project wants to know what the paper says, not what later work made of it. A second reader reads the same paper separately, and the two readings are compared.
 
-If a site asks for a login, a payment or proof that you are not a robot, stop there and try another source. Do not work around it. Put no personal details in any request. If you find no such copy, report BLOCKED and list what you tried.
+You have very likely met this paper before, as any model has. Write down what this copy says, not what you remember. Where your memory and the page differ, the page wins, and the difference is worth a line in `decisions.md`.
 
-Say which version you read: the published article, or a working paper with its date. If you read a working paper, say so in `decisions.md`, and give its page numbers.
+If the paper is missing, is not the paper named, or cannot be read (a damaged file, missing pages), report BLOCKED, say what is wrong, and write and commit nothing.
 
 ## What you write
 
@@ -30,7 +33,7 @@ Three files in `cases/<paper id>/` of your own checkout.
 
 ### `spec.yaml`
 
-It must load with `pot.trial.spec.load_spec` (stock papers) or the market loader in `pot/market/spec.py` (whole-market papers). Read that code and the toy examples for the fields and their allowed values. Load your file before you finish.
+It must load with the project's loader; `docs/writing-a-case.md` lists the fields and their allowed values. Load your file before you finish.
 
 - **The fields** say what the engine does: universe, sample years, publication year, the sign of the signal, accounting items and their timing, how stocks are sorted, which groups are bought and sold, weights, the months in which portfolios are formed and how long they are held.
 - **`rules`** say in plain words everything the paper does, one rule per step, each with:
@@ -42,34 +45,47 @@ It must load with `pot.trial.spec.load_spec` (stock papers) or the market loader
 
 Cover at least: which stocks (exchanges, share types, industries left out, price or size limits); which years and months; every input of the signal and when it is known to an investor (for accounting numbers: how long after the fiscal year end the paper waits); how the sort is made (how many groups, whose breakpoints, which group is bought and which sold); equal or value weights; when portfolios are formed and how long they are held; how returns are measured (raw, or adjusted for size, risk or the market).
 
+**No results in this file.** The coder reads `spec.yaml` and must not learn what the paper found. No returns, t-statistics or other findings, not even in a `reason`. A number that is part of a rule (a threshold, a number of months) belongs in it.
+
 **When the engine cannot do what the paper does.** Do not bend the paper to the format. Write the rule as the paper has it, set the fields to the nearest thing the engine can do, and list the difference in `decisions.md` under "Engine gaps": what the paper does, what the fields do instead, and how much you think it matters. These lists decide what is built next.
 
 ### `targets.yaml`
 
 The numbers the paper itself reports for this strategy. The coder never sees this file.
 
+The figures in this example are invented and belong to no paper:
+
 ```yaml
-paper_id: <paper id>
+paper_id: example1900
 version_read: published        # or: working paper, <date>
 evidence: portfolio            # or: regression, event_study
 primary: T1                    # the claim that a rebuild should be compared with
 claims:
   - id: T1
     text: What the number is, in plain words, with the portfolios and weights it belongs to.
-    source: "Table 3, p. 889"
-    sample: {start: 193401, end: 198712}   # yyyymm; a paper that gives years only: January of the first, December of the last
-    value: 0.0199                          # a decimal, never a percent
+    source: "Table 99, p. 999"
+    sample: {start: 190001, end: 190912}   # yyyymm; a paper that gives years only: January of the first, December of the last
+    value: 0.0123                          # a decimal, never a percent
     unit: monthly_return                   # or: annual_return, slope
-    t_statistic: 12.5                      # null when the paper gives none
-    matches_spec: exact                    # exact, close or no: is this number for exactly the portfolio in spec.yaml?
+    t_statistic: 4.56                      # null when the paper gives none
+    matches_spec: exact                    # exact, close or different: is this number for exactly the portfolio in spec.yaml?
     note: Anything a reader of the comparison must know.
 ```
 
-Give every number of the paper that bears on the chosen strategy, not only the best one. Choose as `primary` the number that belongs most exactly to the portfolio in `spec.yaml`. If none does (for example the paper reports size-adjusted returns and the engine measures raw ones), choose the nearest, mark it `close`, and explain in `note`.
+Which numbers: the return of the strategy's long-short portfolio and of each of its two sides, for the whole sample and for every part of the sample the paper reports, and the same for each variant of the same strategy that the paper tests (other weights, another universe, a check against a trading friction). For a paper whose evidence is a regression, the slope on the signal instead. Not the groups in the middle of the sort, not splits by calendar month unless the strategy itself is about the calendar, and not numbers for the paper's other strategies. A claim that covers only part of the year says so in `text`.
+
+Only returns and slopes go in this file. Other numbers that bear on the strategy (the share of months with a gain, turnover, a test statistic for all groups together) go in `decisions.md` under "Other numbers".
+
+Choose as `primary` the number that belongs most exactly to the portfolio in `spec.yaml`. If none does (for example the paper reports returns adjusted for the market and the engine measures raw ones), choose the nearest, mark it `close`, and explain in `note`.
 
 ### `decisions.md`
 
-Every choice you made, in the order you made it: what was open, what you chose, why, the page, and what you had seen at that moment (it should always be: only the paper). Then the heading "Engine gaps" with the list described above, and the heading "Data needed" with every data item the strategy uses (for accounting data, the paper's name for the item and the database item if the paper names it).
+Every choice you made, in the order you made it: what was open, what you chose, why, and the page. Say at the top what you had read when you began (it should be: these instructions and the format files) and note anything else you came to see. Then four headings:
+
+- "Engine gaps": the list described above.
+- "Data needed": every data item the strategy uses (for accounting data, the paper's name for the item and the database item if the paper names it).
+- "Other numbers": as described above.
+- "Where the instructions failed": every sentence of this page or of the guide that was unclear, silent or wrong for this paper, and what you did instead.
 
 ## Before you finish
 
