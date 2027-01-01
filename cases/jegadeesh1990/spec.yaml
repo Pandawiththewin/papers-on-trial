@@ -75,9 +75,7 @@ rules:
     basis: stated
   - id: R8
     text: >-
-      The top decile of an ascending order holds the lowest values (A4). So P1 is the tenth of the ranked
-      stocks, by number, with the lowest returns in month t (last month's losers), and P10 is the tenth
-      with the highest (last month's winners). All ranked stocks are ranked together: the cut points
+      The top decile of an ascending order holds the lowest values (A4). So P1 is the group of ranked stocks with the lowest returns in month t (last month's losers), and P10 is the group with the highest (last month's winners); each holds about a tenth of the ranked stocks, cut as A5 says. All ranked stocks are ranked together: the cut points
       between the ten groups are not taken from a part of them. The signal handed to the engine is the
       return itself, not a rank or a group number; the engine cuts the ten groups (A5).
     source: "p. 888, Section II.A, first paragraph on the page; p. 890, heading of Table II"
@@ -138,7 +136,7 @@ ambiguities:
       called an exchange then (this is general knowledge, not in the paper). The paper announces no restriction to
       one exchange, which speaks against the third option. The point turns on what the named data file held in 1987.
       That is a fact about the data and not a reading of the paper, and it is to be confirmed from the data
-      provider's documentation before the case is frozen.
+      provider's documentation before the case is frozen. Looked up on 2027-01-01: the documentation supports a monthly file of the New York and American exchanges and does not prove it. The case's notes name a count on the data, declared before any return is computed, that decides between the second and the third option. The fields follow that count before the case is frozen, and the option not chosen is run beside the main one as a declared check.
     source: "p. 883, Section I.B, first sentence, and footnote 5; p. 895, Section III.C, second sentence"
   - id: A2
     text: >-
@@ -167,7 +165,7 @@ ambiguities:
     reason: >-
       The sentence that defines the strategy rests it solely on the one-month lagged return, and the paper never says that
       its strategies share one sample. The words do not decide, and this is the simplest reading.
-      The other reading would leave out every stock with less than three years of returns on the file.
+      The other reading would leave out every stock with less than three years of returns on the file. Looked at again on 2027-01-01, after the breaker's first stage read the paper as leaning to the second option: the choice stands, because the paper's words do not decide and the strategy as the paper defines it needs last month's return and nothing else. The second option is run beside the main one as a declared check.
     source: "p. 888, Section II.A, first paragraph on the page; p. 887, Section II.A, second paragraph; p. 893, Table IV; p. 896, Section III.C, second paragraph on the page"
   - id: A4
     text: >-
@@ -194,7 +192,7 @@ ambiguities:
     choice: "Cut points at the 10th, 20th and so on to the 90th percentile of the signal over all ranked stocks, a stock at a cut point going to the lower group (what the engine does)."
     reason: >-
       The paper ranks the securities without setting any apart, so all of them set the cut points.
-      Between the first two options the paper does not decide, and the engine's rule is the one at hand.
+      Between the first two options the paper does not decide, and the engine's rule is the one at hand. The engine's rule in full: the cut for a share p of N ranked stocks lies at place (N - 1) x p of the ascending order, counted from zero, and between two neighbours where that place is not a whole number; a stock whose value equals a cut, and every stock tied with it, goes to the lower group. So the groups need not hold the same number: 21 ranked stocks give 3 in P1 and 2 in P10.
     source: "p. 887, Section II.A, second paragraph; p. 888, Section II.A, first paragraph on the page"
   - id: A6
     text: >-

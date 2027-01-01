@@ -70,6 +70,18 @@ Both readers wrote down the same strategy. All machine fields were equal except 
     - It does not say whether the t-statistic of P1 minus P10 comes from one regression of the difference. The intercept is the same as the difference of the two intercepts, and the bill rate cancels. The table agrees up to rounding (0.0096 plus 0.0102).
     - It does not say how the three size portfolios of equation (4) are weighted, or that they are groups one, three and five of Section I (pp. 886, 893). For a comparison by hand: equal weights.
 
+## After the breaker's first stage (2027-01-01)
+
+The breaker read the rules against the paper before any code was shown to it, and wrote its tests and findings (`review.md`, part "Stage one"). The lead settled its findings about the rules on the same day, before the breaker's second stage and before any result exists.
+
+1. **Exchanges (A1, the breaker's F1).** The breaker points to two figures in the paper that lean to the New York Stock Exchange alone: the observations in the regressions of Section I (p. 887: over a half million, in 648 monthly regressions from January 1929 to December 1982, over the stocks that have all fourteen lagged returns) and the share of stocks without a trade on the last day of the month (p. 896, footnote 22). The lookup of decision 3 supports a file of two exchanges and does not prove it. The first figure can be set against the data without computing any return, so it decides. **Count, for each month t from January 1929 to December 1982, the stocks of the universe that have a return in month t and in each of the months t-1 to t-12, t-24 and t-36, and add the months up. Do this once for the New York Stock Exchange alone and once with the American Stock Exchange. The case runs on the New York Stock Exchange alone if its count reaches 500,000, and on the two exchanges if it does not.** The other universe is run beside the main one as a declared check. The reasoning: a writer with some 800 thousand observations would not say "over a half million", so the smallest universe that fits the sentence is the likelier sample. The count is made by the owner in the locked box, as a count and nothing else, after the project's rules are frozen and before this case is. Until then the fields hold the two exchanges.
+2. **Which stocks are ranked (A3, F2).** The breaker reads pp. 888, 889, 893 and 896 as leaning to one shared sample for all of the paper's strategies, which would ask for a return in each of the months t to t-11, t-23 and t-35. Both readers chose "a return in month t is enough". The choice stands: nothing in the paper settles it, and the strategy as the paper defines it needs last month's return and nothing else. The shared sample is run beside the main one as a declared check.
+3. **Wording of R8 (F5).** "By number" is gone from R8, and A5 now spells out how the engine cuts the groups.
+4. **Kind of return (F3).** The paper prints only market-model abnormal returns, so T1 stays `close`. T1 is the number of this strategy (Table II, p. 891) and not the abstract's, which belongs to the regression strategy.
+5. **A stock's last month (F4).** Whether the file's monthly return includes what a holder received when the stock left the exchange is on the project's list of checks on the data.
+
+The two declared checks need a step the engine does not have yet: running a declared other reading beside the main one. The case is not frozen before that step exists.
+
 ## The paper's other tests of S1
 
 - **Parts of the calendar.** Equation (3) is also fitted on January alone and on February to December alone (p. 888, Table II).
