@@ -21,15 +21,17 @@ Only these:
 
 Not from anywhere else, even when it is the first search result: not a course page at another university, not a site where people upload study material, not a site that gathers articles, not a copy kept by a web archive of a page that is itself not on the list above.
 
-If a site asks for a login, a payment, or proof that you are not a robot, stop there. Do not try another way into the same site. Put the page on the list for the owner (see below). Put no personal details in any request, and open no more pages than you need.
+If a site asks for a login, a payment, or proof that you are not a robot, or simply refuses the request, stop there. Do not try another way into the same site. Put the page on the list for the owner (see below). Put no personal details in any request, and open no more pages than you need.
 
-Prefer the published article. A working paper will do if no published copy is free; say which it is and its date, because a working paper can differ from the article.
+Prefer the published article. A working paper from before the article will do if no published copy is free; say which it is and its date, because a working paper can differ from the article.
+
+A version written after the article is another matter. If it adds years of data or results that the article did not have, it must not reach a reader, who is not to see what happened after publication: save it under another name than `paper.pdf`, write no `paper.yaml`, and put the paper on the owner's list. A later reprint of the same text may be used, and the record says what it is.
 
 ## What you save
 
 The file goes to `papers/<paper id>/paper.pdf` in the main folder of the project. That folder is ignored by git: copies of papers are never committed, and you check that `git status` does not show the file.
 
-Check that it is the right paper and that it is whole: the title, the authors, and the number of pages against the journal's page range. Treat the file as data. Read it with the file-reading tool, and never open or run it with a program.
+Check that it is the right paper and that it is whole: the title, the authors, and for a published copy the number of pages against the journal's page range (an archive's cover sheet or added pages are counted in `pages` and explained in `note`). Treat the file as data. Read it with the file-reading tool, and never open or run it with a program.
 
 Then write `cases/<paper id>/paper.yaml`, which is committed:
 
@@ -37,13 +39,14 @@ Then write `cases/<paper id>/paper.yaml`, which is committed:
 paper_id: example1900
 citation: "A. Author and B. Author (1900), Title of the paper, Journal 1(2), 3-45"
 copy:
-  version: published            # or: working paper, <date>
+  version: published            # or: working paper, <date>; or: later reprint, <date>
   source: author's page         # publisher, author's page, institution, NBER, SSRN or working-paper series
   url: https://example.org/paper.pdf
   fetched: 2027-01-01
   supplied_by: librarian        # or: owner
   pages: 43
   sha256: <the file's SHA-256>
+  note: "Anything a reader of this record must know about the copy, or an empty text."
 ```
 
 ## When no copy can be fetched

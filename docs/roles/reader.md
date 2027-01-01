@@ -61,7 +61,7 @@ The figures in this example are invented and belong to no paper:
 
 ```yaml
 paper_id: example1900
-version_read: published        # or: working paper, <date>
+version_read: published        # or: working paper, <date>; or: later reprint, <date>
 evidence: portfolio            # or: regression, event_study
 primary: T1                    # the claim that a rebuild should be compared with
 claims:
