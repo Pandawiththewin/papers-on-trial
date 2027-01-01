@@ -144,9 +144,13 @@ def test_problems_in_the_public_table_are_counted_without_values():
         build(panel, public.drop(columns="IdioVol3F"))
 
 
-def test_prices_may_be_negative_as_in_older_files():
+def test_a_negative_price_counts_as_its_size():
     panel = small_panel()
-    pd.testing.assert_frame_equal(build(panel.assign(mthprc=-panel["mthprc"]), daily=quotes(panel)).half, build(panel).half)
+    panel.loc[panel["yyyymm"] == 200104, "mthvol"] = NAN
+    public = signals(panel)
+    public = public[public["yyyymm"] != 200104]  # April falls to the table, where only the size counts
+    table = build(panel.assign(mthprc=-panel["mthprc"]), public, quotes(panel))
+    pd.testing.assert_frame_equal(table.half, build(panel, public).half)
 
 
 def test_every_stock_that_may_trade_gets_a_spread_in_a_made_up_market():
