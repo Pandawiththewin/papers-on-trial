@@ -15,7 +15,7 @@ FIELDS = ("paper_id", "version_read", "evidence", "primary", "claims")
 CLAIM_FIELDS = ("id", "text", "source", "sample", "value", "unit", "t_statistic", "matches_spec", "note")
 EVIDENCE = ("portfolio", "regression", "event_study")
 UNITS = ("monthly_return", "annual_return", "slope")
-MATCHES = ("exact", "close", "no")
+MATCHES = ("exact", "close", "different")
 LARGEST_RETURN = {"monthly_return": 0.5, "annual_return": 6.0}  # above this in size, it is a percent by mistake
 VERSION = re.compile(r"published|working paper, .*[0-9]{4}.*")
 MONTH = re.compile(r"[1-9][0-9]{3}(0[1-9]|1[0-2])")
@@ -33,7 +33,7 @@ class Claim:
     value: float  # a decimal, never a percent
     unit: str
     t_statistic: float | None  # None when the paper gives none
-    matches_spec: str  # exact, close or no
+    matches_spec: str  # exact, close or different
     note: str
 
 
@@ -70,8 +70,6 @@ def _claim(row: dict, where: str) -> Claim:
     t_statistic = row["t_statistic"]
     if t_statistic is not None and not is_number(t_statistic):
         raise SpecError(f"t_statistic of {where} must be a number, or null when the paper gives none")
-    # YAML reads the bare word no as false.
-    matches = "no" if row["matches_spec"] is False else row["matches_spec"]
     note = "" if row["note"] is None else row["note"]
     if not isinstance(note, str):
         raise SpecError(f"note of {where} must be a text")
@@ -84,7 +82,7 @@ def _claim(row: dict, where: str) -> Claim:
         value=_value(row, where),
         unit=row["unit"],
         t_statistic=None if t_statistic is None else float(t_statistic),
-        matches_spec=one_of(matches, MATCHES, f"matches_spec of {where}"),
+        matches_spec=one_of(row["matches_spec"], MATCHES, f"matches_spec of {where}"),
         note=note,
     )
 

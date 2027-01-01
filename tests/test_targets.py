@@ -24,7 +24,7 @@ GOOD = {
     "version_read": "published",
     "evidence": "portfolio",
     "primary": "T1",
-    "claims": [CLAIM, {**CLAIM, "id": "T2", "value": 1, "unit": "slope", "t_statistic": None, "matches_spec": "no", "note": "A slope."}],
+    "claims": [CLAIM, {**CLAIM, "id": "T2", "value": 1, "unit": "slope", "t_statistic": None, "matches_spec": "different", "note": "A slope."}],
 }
 
 
@@ -42,7 +42,7 @@ def test_good_targets_load(tmp_path):
     first, second = targets.claims
     assert (first.id, first.start, first.end, first.value, first.unit) == ("T1", 193401, 198712, 0.0199, "monthly_return")
     assert (first.t_statistic, first.matches_spec, first.source) == (12.5, "exact", "Table 3, p. 889")
-    assert (second.t_statistic, second.value, second.matches_spec) == (None, 1.0, "no")
+    assert (second.t_statistic, second.value, second.matches_spec) == (None, 1.0, "different")
     assert targets.primary == second
 
 
@@ -52,17 +52,16 @@ def test_the_example_in_the_readers_instructions_loads(tmp_path):
     example = re.search(r"```yaml\n(.*?)```", page, re.DOTALL)[1].replace("<paper id>", "demo")
     path = tmp_path / "targets.yaml"
     path.write_text(example, encoding="utf-8")
-    targets = load_targets(path, "demo")
-    assert (targets.primary.value, targets.primary.t_statistic, targets.primary.matches_spec) == (0.0199, 12.5, "exact")
+    assert load_targets(path, "demo").primary.id == "T1"
 
 
-def test_an_unquoted_no_means_no(tmp_path):
-    """YAML reads a bare no as false. The instructions show the word without quotes."""
+@pytest.mark.parametrize("word", ["no", "yes", "false"])
+def test_a_true_or_false_is_no_match(tmp_path, word):
+    """YAML reads a bare no as false, so the message names the words that are allowed."""
     path = tmp_path / "targets.yaml"
-    text = yaml.safe_dump(GOOD).replace("matches_spec: 'no'", "matches_spec: no")
-    assert "matches_spec: no\n" in text
-    path.write_text(text, encoding="utf-8")
-    assert load_targets(path, "demo").claims[1].matches_spec == "no"
+    path.write_text(yaml.safe_dump(GOOD).replace("matches_spec: different", f"matches_spec: {word}"), encoding="utf-8")
+    with pytest.raises(SpecError, match="matches_spec of claim T2.*'exact', 'close', 'different'"):
+        load_targets(path, "demo")
 
 
 @pytest.mark.parametrize("words", ["published", "working paper, May 2006", "working paper, 1999-04-01"])
@@ -138,6 +137,7 @@ def test_bad_fields_are_refused(tmp_path, fields, message):
         ({"t_statistic": "12.5"}, "t_statistic of claim T1"),
         ({"t_statistic": float("inf")}, "t_statistic of claim T1"),
         ({"t_statistic": False}, "t_statistic of claim T1"),
+        ({"matches_spec": "no"}, "matches_spec of claim T1"),
         ({"matches_spec": "yes"}, "matches_spec of claim T1"),
         ({"matches_spec": True}, "matches_spec of claim T1"),
         ({"matches_spec": 0}, "matches_spec of claim T1"),

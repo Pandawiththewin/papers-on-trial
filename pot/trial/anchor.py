@@ -77,7 +77,7 @@ def compare_with_paper(
         raise ValueError("the mean and the t-statistic of the rebuild must be finite numbers")
     bands = load_bands() if bands is None else bands
     claim, portfolio = targets.primary, targets.evidence == "portfolio"
-    if claim.matches_spec == "no":
+    if claim.matches_spec == "different":
         return Comparison(NOT_COMPARABLE, None, None, "the paper's number is for another portfolio than the spec's")
     if claim.value == 0 or claim.t_statistic == 0:
         return Comparison(NOT_COMPARABLE, None, None, "the paper's number is zero")

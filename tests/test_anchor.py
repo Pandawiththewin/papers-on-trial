@@ -66,7 +66,7 @@ def test_without_a_t_statistic_the_mean_alone_decides_and_the_result_says_so():
 
 @pytest.mark.parametrize("evidence", ["portfolio", "regression", "event_study"])
 def test_a_number_for_another_portfolio_is_not_comparable(evidence):
-    result = compare(0.01, 4.0, evidence, matches_spec="no")
+    result = compare(0.01, 4.0, evidence, matches_spec="different")
     assert (result.verdict, result.mean_ratio, result.t_ratio) == ("not_comparable", None, None)
     assert compare(0.01, 4.0, evidence, matches_spec="close").verdict == "pass"
 
