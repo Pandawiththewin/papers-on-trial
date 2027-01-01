@@ -8,14 +8,14 @@
  "journal": "JF",
  "kind": "stock",
  "links": {
-  "code": null,
+  "code": "cases/jegadeesh1990/signal.py",
   "review": null,
   "spec": "cases/jegadeesh1990/spec.yaml"
  },
  "protocol_version": "draft",
  "provisional": true,
  "schema": "pot.site/1",
- "state": "rules_written",
+ "state": "coded",
  "title": "Evidence of Predictable Behavior of Security Returns (Jegadeesh 1990), strategy S1: last month's return",
  "uses_wrds": false,
  "year": 1990
