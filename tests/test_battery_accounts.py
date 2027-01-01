@@ -210,3 +210,16 @@ def test_the_null_world_has_no_link_between_accounts_and_later_returns():
         later = later.sub(later.mean(axis=1), axis=0)
         found.append(signal(view).stack().corr(later.stack()))
     assert abs(np.mean(found)) < 3 * 0.014 / np.sqrt(10)  # about 5,000 values a world
+
+
+def test_every_null_world_gets_accounts_of_its_own():
+    first, again, second = (null_accounts(PANEL, seed).annual["at"] for seed in (1, 1, 2))
+    assert first.equals(again) and not first.equals(second)
+
+
+def test_a_cut_view_gets_no_later_links(monkeypatch):
+    seen = []
+    honest = engine.june_rule
+    monkeypatch.setattr(engine, "june_rule", lambda annual, link, item: seen.append(link) or honest(annual, link, item))
+    panel_accounts(spec_with("june", ["at"]), SMALL_SOURCE, SMALL[SMALL["yyyymm"] <= 197205])
+    assert seen[0].table["yyyymm"].max() == 197205 and seen[0].months[-1] == 197205
