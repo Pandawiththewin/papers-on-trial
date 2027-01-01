@@ -13,12 +13,14 @@ changed, so neither can they. Exchanging numbers alone would not be enough: a
 rank, or a stock recognised by its history, comes out the same.
 """
 
+import copy
 import random
 from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
+from pot.data.accounts import CaseAccounts
 from pot.data.view import PanelView
 
 DEFAULT_HALVES = 3
@@ -79,12 +81,17 @@ def count_moved(full: pd.DataFrame, part: pd.DataFrame, names: dict[int, int]) -
     return int((~((expected == actual) | (np.isnan(expected) & np.isnan(actual)))).sum())
 
 
-def check_separate(compute_signal, panel: pd.DataFrame, halves: int = DEFAULT_HALVES, seed: int = 0) -> SeparateReport:
+def check_separate(
+    compute_signal, panel: pd.DataFrame, halves: int = DEFAULT_HALVES, seed: int = 0, accounts: CaseAccounts | None = None
+) -> SeparateReport:
+    """accounts: the case's own, on the panel's months and stocks. Each stock's columns move with its history."""
     if halves < 1:
         raise ValueError("at least one random half is needed")
-    full = compute_signal(PanelView(panel.copy()))  # a copy, in case the signal code edits its input
-    changed = [count_moved(full, compute_signal(PanelView(half.panel)), half.names)
-               for half in half_panels(panel, halves, random.Random(seed))]
+    full = compute_signal(PanelView(panel.copy(), copy.deepcopy(accounts)))  # copies, in case the signal code edits its input
+    changed = []
+    for half in half_panels(panel, halves, random.Random(seed)):
+        own = None if accounts is None else accounts.moved(half.names)
+        changed.append(count_moved(full, compute_signal(PanelView(half.panel, own)), half.names))
     return SeparateReport(
         runs=len(changed),
         runs_failed=sum(count > 0 for count in changed),

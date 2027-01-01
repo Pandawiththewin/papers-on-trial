@@ -1,12 +1,16 @@
 """Poison test: results up to a month must not change when later data is garbage."""
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from pot.battery.accounts import poisoned_after
+from pot.data.accounts import AccountsSource
 from pot.data.months import add_months
 from pot.trial.runner import run_case
+from pot.trial.spec import load_spec
 
 RETURN_COLUMN = "mthret"
 PRICE_COLUMNS = ("mthprc", "shrout")
@@ -18,7 +22,7 @@ class PoisonReport:
     """Counts only, so the report is safe to show when run on licensed data."""
 
     cuts_checked: int
-    columns_checked: int
+    columns_checked: int  # monthly columns and declared accounting items
     rows_compared: int
     failures: int  # (cut, column) pairs where something changed
     cells_changed: int
@@ -55,7 +59,7 @@ def _cells_changed(clean: pd.DataFrame, poisoned: pd.DataFrame, last_month: int)
     return len(months), int((~((x == y) | (np.isnan(x) & np.isnan(y)))).sum())
 
 
-def check_poison(case_dir, panel: pd.DataFrame, cut_months) -> PoisonReport:
+def check_poison(case_dir, panel: pd.DataFrame, cut_months, accounts: AccountsSource | None = None) -> PoisonReport:
     """Run the whole case on clean and on poisoned data and compare the results.
 
     The result row of month m holds portfolios formed at m-1 and returns
@@ -65,25 +69,36 @@ def check_poison(case_dir, panel: pd.DataFrame, cut_months) -> PoisonReport:
     Without that row a one-month peek at prices or weights would go unseen.
     A one-month peek at returns is invisible here (that row's own returns
     are garbage); the truncation test covers it.
+
+    Each accounting item the case declares is poisoned in turn as well, in the
+    records the case could not use by the cut. Prices and returns are then
+    clean, so the row after the cut must hold here too.
     """
     cuts = [int(cut) for cut in cut_months]
     if not cuts:
         raise ValueError("no cut months given")
     if max(cuts) >= int(panel["yyyymm"].max()):
         raise ValueError("every cut month must be before the panel's last month")
-    clean = run_case(case_dir, panel.copy())  # a copy, in case the signal code edits its input
+    spec = load_spec(Path(case_dir) / "spec.yaml")
+    items = () if spec.accounts is None else spec.accounts.annual + spec.accounts.quarterly
+    clean = run_case(case_dir, panel.copy(), accounts)  # a copy, in case the signal code edits its input
     rows = failures = changed = 0
     for cut in cuts:
+        results = []  # each with the last month that must not have changed
         for column in POISON_COLUMNS:
-            poisoned = run_case(case_dir, poison_after(panel, cut, column))
-            last_month = cut if column == RETURN_COLUMN else add_months(cut, 1)
+            poisoned = run_case(case_dir, poison_after(panel, cut, column), accounts)
+            results.append((poisoned, cut if column == RETURN_COLUMN else add_months(cut, 1)))
+        for item in items:
+            poisoned = run_case(case_dir, panel.copy(), poisoned_after(accounts, spec, cut, item))
+            results.append((poisoned, add_months(cut, 1)))
+        for poisoned, last_month in results:
             compared, differing = _cells_changed(clean, poisoned, last_month)
             rows += compared
             failures += differing > 0
             changed += differing
     return PoisonReport(
         cuts_checked=len(cuts),
-        columns_checked=len(POISON_COLUMNS),
+        columns_checked=len(POISON_COLUMNS) + len(items),
         rows_compared=rows,
         failures=failures,
         cells_changed=changed,

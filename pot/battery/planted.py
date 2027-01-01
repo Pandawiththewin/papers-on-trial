@@ -1,5 +1,5 @@
-"""Ten canonical look-ahead bugs, and seven signals that look beyond the stock, kept as source
-text so every check can be tried on them.
+"""Ten canonical look-ahead bugs, seven signals that look beyond the stock, and nine mistakes with
+company accounts, kept as source text so every check can be tried on them.
 
 These functions are wrong on purpose. Each is written the way the mistake
 is usually made, not in the way that is easiest to catch.
@@ -112,6 +112,56 @@ def compute_signal(data):
 def compute_signal(data):
     total = data.wide("mthret").rolling(6).sum()
     return total.sub(total.mean(axis=1), axis=0)
+""",
+}
+
+# The same mistakes with company accounts. These go with the spec of cases/toy_asset_growth.
+PLANTED_ANNUAL = {
+    "accounts_one_month_early": """\
+def compute_signal(data):
+    now = data.accounts("at").shift(-1)
+    before = data.accounts("at", months_ago=12).shift(-1)
+    return now / before - 1
+""",
+    "one_month_early_and_filled": """\
+def compute_signal(data):
+    growth = data.accounts("at") / data.accounts("at", months_ago=12) - 1
+    return growth.shift(-1).ffill()
+""",
+    "next_years_accounts": """\
+def compute_signal(data):
+    now = data.accounts("at")
+    return now.shift(-12) / now - 1
+""",
+    "accounts_back_filled": """\
+def compute_signal(data):
+    return data.accounts("at").bfill()
+""",
+    "full_sample_item_mean": """\
+def compute_signal(data):
+    now = data.accounts("at")
+    return now / now.mean()
+""",
+    "scaled_by_the_average": """\
+def compute_signal(data):
+    now = data.accounts("at")
+    return now.div(now.mean(axis=1), axis=0)
+""",
+    "ranked_across_stocks": """\
+def compute_signal(data):
+    return data.accounts("at").rank(axis=1)
+""",
+    "private_accounts": """\
+def compute_signal(data):
+    return data._accounts.items["at"].values
+""",
+}
+
+# And with the spec of cases/toy_earnings_yield.
+PLANTED_QUARTERLY = {
+    "income_one_month_early": """\
+def compute_signal(data):
+    return data.accounts("ibq").shift(-1) / (data.wide("mthprc") * data.wide("shrout"))
 """,
 }
 
