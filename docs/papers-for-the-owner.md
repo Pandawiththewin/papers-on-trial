@@ -64,3 +64,23 @@ A copy that anyone may read (an author's page, SSRN, a university's repository) 
 - Wanted: the article. No free version under this title was found.
 - Where: https://doi.org/10.1016/j.jempfin.2005.05.001 (the article, not listed as free). A paper of May 2002 by the same authors has another title and may be an early form of this one: https://www.aof.org.hk/uploads/publication/298/ub_full_0_2_37_wp200211_text.pdf. The tools could not check that site's certificate and did not open it. Save that one only as `papers/balvers2006/early-version.pdf`, so that it can be compared first.
 - Save as: `papers/balvers2006/paper.pdf`
+
+## Two papers where a newer version is wanted
+
+A copy of these two is on disk, but it is much older than the article, so its years and its numbers may differ from the published ones. A reader waits for the newer version. Save it under the name given here, so that the older file is not written over.
+
+### `campbell2008`
+
+- Paper: J. Y. Campbell and S. B. Thompson (2008), Predicting Excess Stock Returns Out of Sample: Can Anything Beat the Historical Average?, Review of Financial Studies 21(4), 1509-1531.
+- On disk: the working paper of June 2005, which has another title.
+- Wanted: the article, or the last working paper before it.
+- Where: https://dash.harvard.edu/entities/publication/73120378-7dd1-6bd4-e053-0100007fdf3b (the first author's university repository, the page asks for proof of not being a robot).
+- Save as: `papers/campbell2008/newer.pdf`
+
+### `driesprong2008`
+
+- Paper: G. Driesprong, B. Jacobsen and B. Maat (2008), Striking Oil: Another Puzzle?, Journal of Financial Economics 89(2), 307-327.
+- On disk: the working paper of October 2003.
+- Wanted: the article, or the last working paper before it.
+- Where: https://ssrn.com/abstract=460500 (the paper's page on SSRN).
+- Save as: `papers/driesprong2008/newer.pdf`
