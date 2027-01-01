@@ -105,21 +105,28 @@ def trades(rows):
 def test_card_phrases_are_weighted_by_trade_size():
     _, source = run()
     charged = trades([(200104, 1, 0.4), (200104, 2, -0.1), (200104, 4, 0.2), (200105, 1, -0.2), (200105, 2, 0.1)])
-    # Estimated: 0.4 + 0.1 filled from a proxy. Table: 0.2. Quotes: 0.2 + 0.1 filled from a quote.
-    assert card_phrases(charged, source, RULES) == pytest.approx(
-        {"from closing quotes": 0.3, "estimated from prices and volume": 0.5, "rule of thumb": 0.2}
+    # Estimated: 0.4. Table: 0.2. Quotes: 0.2. Filled: 0.1 in each month.
+    assert card_phrases(charged, source) == pytest.approx(
+        {
+            "from closing quotes": 0.2,
+            "estimated from prices and volume": 0.4,
+            "borrowed from a similar stock": 0.2,
+            "rule of thumb": 0.2,
+        }
     )
 
 
 def test_card_phrases_without_trades_are_missing():
     _, source = run()
-    assert all(np.isnan(share) for share in card_phrases(trades([]), source, RULES).values())
+    assert all(np.isnan(share) for share in card_phrases(trades([]), source).values())
 
 
 def test_a_trade_without_a_source_is_an_error():
     _, source = run(needed=~ALL)
     with pytest.raises(ValueError, match="1 trades have no spread source"):
-        card_phrases(trades([(200104, 1, 0.5)]), source, RULES)
+        card_phrases(trades([(200104, 1, 0.5)]), source)
+    with pytest.raises(ValueError, match="1 trades have no spread source"):
+        card_phrases(trades([(200104, 1, 0.5)]), source.astype(object).where(source.notna(), "a new label"))
 
 
 def costs_of_toy_momentum(panel, daily):
@@ -167,7 +174,7 @@ def test_end_to_end_in_a_tiny_world_by_hand():
     assert list(out["tc_long"]) == pytest.approx([0.0, 0.00019, 0.00019])
     assert list(out["tc_short"]) == pytest.approx([0.0, 0.00025, 0.00025])
     assert list(out["ret_net"]) == pytest.approx([0.08, 0.07956, 0.07956])
-    assert card_phrases(result.trades, source, RULES)["from closing quotes"] == pytest.approx(1.0)
+    assert card_phrases(result.trades, source)["from closing quotes"] == pytest.approx(1.0)
 
 
 def test_end_to_end_in_a_made_up_market():
@@ -188,4 +195,4 @@ def test_end_to_end_in_a_made_up_market():
     paid = (trades["trade"].abs() * trades["half_spread"]).sum()
     assert (charged["ret_ls"] - charged["ret_net"]).sum() == pytest.approx(paid)
     assert 0.001 < cost_summary(result.monthly)["avg_spread_paid"] < 0.10
-    assert sum(card_phrases(trades, source, RULES).values()) == pytest.approx(1.0)
+    assert sum(card_phrases(trades, source).values()) == pytest.approx(1.0)
