@@ -21,7 +21,7 @@ You read exactly these, and nothing else:
 
 You do not use the web at all: no search, no page, no download. The paper is the only source about the paper.
 
-In this repository you do not open anything else under `docs/`, `protocol/`, `tools/`, `results/`, `site/` or `redteam/`, nor any other paper's folder under `cases/`, nor another reader's files for your paper. Some of those files carry other people's descriptions of the signal, and the project wants to know what the paper says, not what later work made of it. A second reader reads the same paper separately, and the two readings are compared.
+In this repository you do not open anything else under `docs/`, `protocol/`, `tools/`, `results/`, `site/` or `redteam/`, nor any other paper's folder under `cases/`, nor another reader's files for your paper. Some of those files carry other people's descriptions of the signal, and the project wants to know what the paper says, not what later work made of it. A second reader reads the same paper separately, and the two readings are compared and settled into one (`docs/roles/settling.md` describes that step; you do not need it to read).
 
 You have very likely met this paper before, as any model has. Write down what this copy says, not what you remember. Where your memory and the page differ, the page wins, and the difference is worth a line in `decisions.md`.
 
@@ -78,11 +78,11 @@ claims:
     note: Anything a reader of the comparison must know.
 ```
 
-Which numbers: the return of the strategy's long-short portfolio and of each of its two sides, for the whole sample and for every part of the sample the paper reports, and the same for each variant of the same strategy that the paper tests (other weights, another universe, a check against a trading friction). For a paper whose evidence is a regression, the slope on the signal instead. Not the groups in the middle of the sort, not splits by calendar month unless the strategy itself is about the calendar, and not numbers for the paper's other strategies. A claim that covers only part of the year says so in `text`.
+Which numbers: the return of the strategy's long-short portfolio and of each of its two sides, for the whole sample and for every part of the sample the paper reports, and the same for each variant of the same strategy that the paper tests (other weights, another universe, a rebuild that avoids a trading friction, such as leaving a day between the signal and the month in which the portfolio is held). For a paper whose evidence is a regression, the slope on the signal instead. Not the groups in the middle of the sort, not splits by calendar month unless the strategy itself is about the calendar, and not numbers for the paper's other strategies. A claim that covers only part of the year says so in `text`.
 
 `value` is the return of the portfolio as `spec.yaml` holds it: what is bought minus what is sold. If the paper prints the opposite difference, turn the sign and say so in `note`. A slope is given as the paper prints it, for the signal as `spec.yaml` defines it. A number for one side alone is marked `different`, and its `text` says which side.
 
-Only returns and slopes go in this file. Other numbers that bear on the strategy (the share of months with a gain, turnover, a test statistic for all groups together) go in `decisions.md` under "Other numbers".
+Only returns and slopes go in this file. Other numbers that bear on the strategy (the share of months with a gain, turnover, a test statistic for all groups together) go in `decisions.md` under "Other numbers". So does a return after the paper's own estimate of trading costs: that is the same portfolio with the paper's costs taken off, not a variant, and the project applies its own costs.
 
 Choose as `primary` the number that belongs most exactly to the portfolio in `spec.yaml`. If none does (for example the paper reports returns adjusted for the market and the engine measures raw ones), choose the nearest, mark it `close`, and explain in `note`.
 

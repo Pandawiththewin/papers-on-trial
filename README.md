@@ -44,7 +44,7 @@ Cases that declare company accounts (`cases/toy_asset_growth`, `cases/toy_earnin
 ## What is where
 
 - `cases/`: one folder per strategy, with its rules in `spec.yaml`, its code in `signal.py`, the numbers the paper itself reports in `targets.yaml` and a record of which copy of the paper was read in `paper.yaml`. The `kind` in the spec is `stock` or `market`. `docs/writing-a-case.md` describes every file and field. So far there are toy cases and the first records of the pilot papers.
-- `docs/roles/`: the instructions given to the four kinds of AI agent that work on a paper. The librarian finds a free and legal copy. The reader writes down the paper's rules. The coder turns the rules into code without ever seeing the paper. The breaker tries to show that the code is wrong. `protocol/disclosure.md` lists what went wrong along the way and what was seen that should not have been.
+- `docs/roles/`: the instructions given to the four kinds of AI agent that work on a paper. The librarian finds a free and legal copy. The reader writes down the paper's rules. The coder turns the rules into code without ever seeing the paper. The breaker tries to show that the code is wrong. In the pilot two readers read each paper separately, and `docs/roles/settling.md` says how their two readings become one. `protocol/disclosure.md` lists what went wrong along the way and what was seen that should not have been.
 - `pot/trial/`, `pot/portfolio/`: run and judge a stock case.
 - `pot/market/`: the same for a whole-market case, with its own look-ahead checks.
 - `pot/costs/`: the cost engine, which estimates what each stock trade costs and takes it off the return. `judge-synth --costs` uses it on made-up data.
