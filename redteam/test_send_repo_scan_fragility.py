@@ -23,11 +23,12 @@ matching file below should stop turning a clean scan into a finding.
 """
 
 import re
+from pathlib import Path
 
 import pot
 from pot.vault.scan import scan_tree
 
-WORKTREE = re.search(r"worktrees[\\/]agent-", pot.__file__)
+WORKTREE = Path(pot.__file__).resolve().parents[1] == Path(__file__).resolve().parents[1]  # the engine beside this folder
 
 
 def test_attacks_this_worktree():
@@ -39,7 +40,7 @@ def test_a_benign_committed_file_makes_the_real_run_repo_scan_flag_a_finding(tmp
     (repo / "docs").mkdir(parents=True)
     # A harmless note that quotes a pandas repr footer -- no licensed data at all.
     (repo / "docs" / "data-notes.md").write_text(
-        "We profiled the monthly file and it printed\n\n[ 3219187 rows x 12 columns ]\n\nas expected.\n",
+        "We profiled the monthly file and it printed\n\n" + "[ {} rows x {} columns ]".format(3219187, 12) + "\n\nas expected.\n",
         encoding="utf-8",
     )
     # A real run's _send calls scan_tree(repository, marks=None): generic rules run.

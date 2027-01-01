@@ -20,6 +20,7 @@ raising while the honest signal still passes on a normal panel.
 """
 
 import re
+from pathlib import Path
 
 import pytest
 
@@ -27,7 +28,7 @@ import pot
 from pot.battery.separate import check_separate
 from pot.synth.world import make_world
 
-WORKTREE = re.search(r"worktrees[\\/]agent-", pot.__file__)
+WORKTREE = Path(pot.__file__).resolve().parents[1] == Path(__file__).resolve().parents[1]  # the engine beside this folder
 
 
 def momentum(view):

@@ -22,13 +22,14 @@ gate's normalisation. i.e. the first assertion below should start raising.
 """
 
 import re
+from pathlib import Path
 
 import pytest
 
 import pot
 from pot.vault.report import ReportError, from_bytes, to_bytes
 
-WORKTREE = re.search(r"worktrees[\\/]agent-", pot.__file__)
+WORKTREE = Path(pot.__file__).resolve().parents[1] == Path(__file__).resolve().parents[1]  # the engine beside this folder
 
 
 def _check_report():
