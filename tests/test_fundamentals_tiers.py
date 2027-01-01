@@ -1,5 +1,6 @@
 """The second link tier, by the six-character issuer part. Issuer parts are one letter repeated."""
 
+import inspect
 from dataclasses import replace
 
 import numpy as np
@@ -10,6 +11,7 @@ from test_fundamentals_link import MONTHS, company, moved_identifier, security
 from test_fundamentals_validate import reference_from
 
 from pot.data.months import month_range
+from pot.fundamentals import validate
 from pot.fundamentals.filters import standard_annual
 from pot.fundamentals.link import build_link, company_periods, link_diagnostics
 from pot.fundamentals.rules import load_fundamentals_rules
@@ -118,8 +120,9 @@ def test_a_month_tier_1_found_ambiguous_is_not_opened_again():
     # After 1974 neither stock has the company's identifier in force, and tier 1 drops both.
     found = link(moved_identifier("C"), [company("g1", "A")])
     assert found.wide().loc[197501:].isna().all(axis=None)
-    # Before the stock with issuer B is matched twice in full, by two companies, neither in force after 1972.
-    stuck = security(1, ("1969-01-15", "1976-12-31"), ("A", "1969-01-15", "1970-06-30"), ("B", "1970-07-01", "1972-12-31"), ("C", "1973-01-01", "1976-12-31"))
+    # Here one stock matches two companies in full, and neither identifier is in force after 1972.
+    records = ("A", "1969-01-15", "1970-06-30"), ("B", "1970-07-01", "1972-12-31"), ("C", "1973-01-01", "1976-12-31")
+    stuck = security(1, ("1969-01-15", "1976-12-31"), *records)
     found = link([stuck], [company("g1", "A"), company("g2", "B")])
     assert found.wide().loc[197301:].isna().all(axis=None)
 
@@ -186,8 +189,6 @@ def other_issuer(code):
 
 
 def test_tier_2_is_never_tried_when_tier_1_passes(monkeypatch):
-    from pot.fundamentals import validate
-
     tried = []
     monkeypatch.setattr(validate, "build_link", lambda *args, tiers, **more: tried.append(tiers) or build_link(*args, tiers=tiers, **more))
     choice = choose(ANNUAL)
@@ -221,7 +222,5 @@ def test_tier_2_is_not_tried_when_the_rules_leave_it_out():
 
 
 def test_the_choice_takes_no_returns():
-    import inspect
-
     assert list(inspect.signature(choose_link).parameters) == ["history", "annual", "reference", "months", "permnos", "rules", "quarterly"]
     assert np.isfinite(REFERENCE["reference"]).all() and "mthret" in PANEL

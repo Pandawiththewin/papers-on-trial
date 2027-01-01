@@ -11,19 +11,24 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from pot.fundamentals import leaving
 from pot.fundamentals.link import Link, LinkDiagnostics, build_link, company_periods, link_diagnostics
 from pot.fundamentals.rules import FundamentalsRules
 from pot.fundamentals.timing import fixed_lag
 
+MONTH_COUNTS = ("reference_months", "common_months", "agreeing_months", "own_only_months")
+
 
 @dataclass(frozen=True)
 class ValidationReport:
-    """Totals and shares only. Small yearly counts still need the release program's floor."""
+    """Exact counts and shares, for use inside the locked area. Only for_release() may leave it."""
 
     reference_months: int  # stock-months the reference has, after the start year
     common_months: int
     agreeing_months: int
     own_only_months: int  # ours, in the same years, that the reference does not have
+    reference_stocks: int
+    common_stocks: int
     min_coverage: float
     min_agreement: float
     by_year: pd.DataFrame
@@ -49,6 +54,17 @@ class ValidationReport:
     @property
     def passed(self) -> bool:
         return self.coverage_ok and self.agreement_ok
+
+    def for_release(self) -> dict:
+        """Bands and rounded shares. Years, and overall shares, on fewer than 20 stocks are left out."""
+        enough = min(self.reference_stocks, self.common_stocks) >= leaving.SMALLEST
+        stocks = ("reference_stocks", "common_stocks")
+        return {
+            **{name: getattr(self, name) for name in ("passed", "coverage_ok", "agreement_ok")},
+            **{name: leaving.share(getattr(self, name)) if enough else None for name in ("coverage", "agreement")},
+            **{name: leaving.band(getattr(self, name)) for name in (*stocks, *MONTH_COUNTS)},
+            **leaving.years(self.by_year, list(stocks)),
+        }
 
 
 def asset_growth(annual: pd.DataFrame, link: Link, rules: FundamentalsRules) -> pd.DataFrame:
@@ -93,8 +109,13 @@ def compare_with_reference(own: pd.DataFrame, reference: pd.DataFrame, rules: Fu
             "own_only_months": has_own & ~has_reference,
         }
     )
-    by_year = marks.groupby((rows["yyyymm"] // 100).rename("year")).sum()
+    year = (rows["yyyymm"] // 100).rename("year")
+    by_year = marks.groupby(year).sum()
     totals = {name: int(total) for name, total in by_year.sum().items()}
+    for name in ("reference", "common"):
+        stocks = rows["permno"].where(marks[f"{name}_months"])
+        totals[f"{name}_stocks"] = stocks.nunique()
+        by_year[f"{name}_stocks"] = stocks.groupby(year).nunique()
     by_year["coverage"] = by_year["common_months"] / by_year["reference_months"]
     by_year["agreement"] = by_year["agreeing_months"] / by_year["common_months"]
     return ValidationReport(

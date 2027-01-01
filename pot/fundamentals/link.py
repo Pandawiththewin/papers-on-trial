@@ -33,6 +33,7 @@ import pandas as pd
 
 from pot.data.months import month_index, month_range
 from pot.fundamentals.calendar import month_numbers, one_row_per_month, to_yyyymm
+from pot.fundamentals import leaving
 from pot.fundamentals.filters import standard_history
 from pot.fundamentals.rules import TIER_ORDERS, FundamentalsRules
 
@@ -65,12 +66,19 @@ class Link:
 
 @dataclass(frozen=True)
 class LinkDiagnostics:
-    """Counts and shares only, never an identifier. Small counts still need the release program's floor."""
+    """Exact counts and shares, for use inside the locked area. Only for_release() may leave it."""
 
     companies: int
     companies_without_identifier: int
     companies_never_linked: int
     by_year: pd.DataFrame
+
+    def for_release(self) -> dict:
+        """Bands and rounded shares. Years with fewer than 20 listed or linked stocks are left out and counted."""
+        totals = ("companies", "companies_without_identifier", "companies_never_linked")
+        return {name: leaving.band(getattr(self, name)) for name in totals} | leaving.years(
+            self.by_year, ["stocks_listed", "stocks_linked"]
+        )
 
 
 def _identifier(column: pd.Series, length: int) -> pd.Series:
