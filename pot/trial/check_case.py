@@ -17,6 +17,7 @@ from pot.battery.lint import LintReport, lint_source
 from pot.battery.run import BatteryReport
 from pot.market.battery import lint_market_source
 from pot.market.spec import MarketSpec, load_market_spec
+from pot.trial.case_tests import run_case_tests
 from pot.trial.kept import DECISIONS, KEPT_FROM_CODER, TARGETS, lines_that_name_kept_files
 from pot.trial.kind import MARKET, case_kind
 from pot.trial.paper import PAPER, load_paper
@@ -200,9 +201,24 @@ def _battery_gate(case: Path, battery: Battery | None, runnable: bool) -> Gate:
     return Gate(name, FAIL, "; ".join(check.line() for check in report.checks if check.status == "FAIL"))
 
 
+def _case_tests_gate(case: Path, quick: bool, runnable: bool) -> Gate:
+    name = "case tests"
+    if quick:
+        return Gate(name, NOT_RUN, "left out by --quick")
+    if not runnable:
+        return Gate(name, NOT_RUN, "the case fails a check above")
+    try:
+        report = run_case_tests(case)
+    except Exception as error:
+        return Gate(name, FAIL, f"stopped by {type(error).__name__}")
+    if report is None:
+        return Gate(name, NOT_RUN, "the case has no test files")
+    return Gate(name, PASS if report.passed else FAIL, report.reason)
+
+
 def _code_gates(case: Path, spec, battery: Battery | None) -> list[Gate]:
     if not (case / CODE).is_file():
-        return [Gate(name, NOT_RUN, NO_CODE) for name in (CODE, "targets not named", "look-ahead battery")]
+        return [Gate(name, NOT_RUN, NO_CODE) for name in (CODE, "targets not named", "look-ahead battery", "case tests")]
     try:
         source = (case / CODE).read_text(encoding="utf-8")
         market = isinstance(spec, MarketSpec)
@@ -210,7 +226,8 @@ def _code_gates(case: Path, spec, battery: Battery | None) -> list[Gate]:
         names = _names_gate(source)
     except Exception as error:
         code, names, source = Gate(CODE, FAIL, file_problem(error, CODE)), Gate("targets not named", NOT_RUN, "unreadable"), None
-    return [code, names, _battery_gate(case, battery, code.status == names.status == PASS)]
+    runnable = code.status == names.status == PASS
+    return [code, names, _battery_gate(case, battery, runnable), _case_tests_gate(case, battery is None, runnable)]
 
 
 def file_hash(path) -> str:
@@ -241,10 +258,11 @@ def _frozen_gate(case: Path, code_only: bool) -> Gate:
 
 
 def check_case(case_dir, battery: Battery | None, code_only: bool = False) -> CaseCheck:
-    """Run every gate on one case. battery: runs the look-ahead battery on a case folder; None leaves it out.
+    """Run every gate on one case. battery: runs the look-ahead battery on a case folder.
 
-    The battery runs the case's code, so it is left out as well when a check
-    that only reads the files has failed.
+    None leaves out the slow gates, the battery and the case's own tests. Both
+    run the case's code, so they are left out as well when a check that only
+    reads the code has failed.
 
     code_only: the case is in the coder's checkout, so the files that hold what
     the paper found must be absent, and that they are is checked instead.

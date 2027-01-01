@@ -17,7 +17,7 @@ from pot.trial import check_case as checks
 
 TOYS = sorted(path.as_posix() for path in Path("cases").glob("toy_*"))
 STOCK, MARKET = "cases/toy_momentum", "cases/toy_trend"
-GATES = ["spec.yaml", "paper.yaml", "targets.yaml", "decisions.md", "signal.py", "targets not named", "look-ahead battery", "frozen files"]
+GATES = ["spec.yaml", "paper.yaml", "targets.yaml", "decisions.md", "signal.py", "targets not named", "look-ahead battery", "case tests", "frozen files"]
 
 
 @pytest.fixture(params=[STOCK, MARKET])
@@ -62,7 +62,7 @@ def test_there_are_seven_toy_cases():
 def test_every_toy_case_passes(capsys, toy):
     code, gates = quick(capsys, toy)
     assert code == 0
-    assert {name for name in GATES if gates[name][0] == "not run"} == {"paper.yaml", "look-ahead battery", "frozen files"}
+    assert {name for name in GATES if gates[name][0] == "not run"} == {"paper.yaml", "look-ahead battery", "case tests", "frozen files"}
     assert "--quick" in gates["look-ahead battery"][1]
 
 
@@ -133,7 +133,7 @@ def test_a_case_without_code_is_rules_only(capsys, case):
     assert code == 0
     assert "rules only" in lines[0] and lines[-1] == "check-case: pass (rules only)"
     _, gates = quick(capsys, case)
-    assert all(gates[name] == ("not run", "no signal.py yet") for name in ("signal.py", "targets not named", "look-ahead battery"))
+    assert all(gates[name] == ("not run", "no signal.py yet") for name in ("signal.py", "targets not named", "look-ahead battery", "case tests"))
     edit(case / "spec.yaml", "id: R2", "id: R1")
     assert quick(capsys, case)[0] == 1
 

@@ -199,7 +199,7 @@ def main(argv=None) -> int:
 
     check = commands.add_parser("check-case", help="check all files of a case: the rules, the paper's numbers, the decisions, the code")
     check.add_argument("case_dir")
-    check.add_argument("--quick", action="store_true", help="leave out the look-ahead battery, the slow part")
+    check.add_argument("--quick", action="store_true", help="leave out the slow parts: the look-ahead battery and the case's own tests")
     check.add_argument("--code-only", action="store_true", help="for the coder: fail if a file that holds what the paper found is there")
     check.set_defaults(handler=_check_case)
 

@@ -18,4 +18,7 @@ include = ["pot*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+# importlib: test files of the same name in several folders, as the cases have them, do not get in each other's way.
+# The helper modules of tests/ are then found through pythonpath.
+addopts = "-q --import-mode=importlib"
+pythonpath = ["tests"]
