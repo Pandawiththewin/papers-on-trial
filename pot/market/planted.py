@@ -15,7 +15,11 @@ series:
   - {{name: mkt, lag: 0}}
   - {{name: rf, lag: 0}}
   - {{name: dy, lag: 0}}
+  - {{name: fac, lag: 0}}
+  - {{name: bond, lag: 0}}
 events: [fomc]
+traded: {traded}
+benchmark: {benchmark}
 judged: {judged}
 sample: {{start_year: 1965, end_year: 1970}}
 publication_year: 1971
@@ -44,6 +48,15 @@ def compute_weights(data):
     return (days_to_event(data, "fomc", ahead=1) == 0).astype(float)
 """,
 }
+
+# Honest, but out of the market only on Mondays: judged on "excess" it is paid for being in the market.
+USUALLY_LONG = """\
+from pot.market.api import day_of_week
+
+
+def compute_weights(data):
+    return (day_of_week(data, ahead=1) != 0).astype(float)
+"""
 
 PLANTED = {
     "tomorrows_return": """\
@@ -92,10 +105,15 @@ def compute_weights(data):
 }
 
 
-def write_market_case(source: str, out_dir, judged: str = "timing") -> Path:
-    """Write a runnable daily case: this signal source with a spec that declares every made-up input."""
+def write_market_case(
+    source: str, out_dir, judged: str = "timing", traded: str = "mkt", benchmark: str = "mkt"
+) -> Path:
+    """Write a runnable daily case: this signal source with a spec that declares every made-up input.
+
+    traded and benchmark are written into the spec as YAML text.
+    """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "spec.yaml").write_text(SPEC.format(judged=judged), encoding="utf-8")
+    (out_dir / "spec.yaml").write_text(SPEC.format(judged=judged, traded=traded, benchmark=benchmark), encoding="utf-8")
     (out_dir / "signal.py").write_text(source, encoding="utf-8")
     return out_dir

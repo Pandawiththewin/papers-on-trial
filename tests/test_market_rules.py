@@ -26,6 +26,7 @@ def test_rules_file_loads_with_the_agreed_values():
         n_cuts=60,
         null_seeds=30,
         null_bound_standard_errors=3.0,
+        null_daily_premium=0.0003,
         null_years_before_sample=5,
         null_years_after_publication=10,
     )

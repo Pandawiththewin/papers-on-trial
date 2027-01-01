@@ -5,7 +5,7 @@ import pytest
 from pot.market.api import trading_day_from_month_end, trading_day_of_month
 from pot.market.data import check_whole_months, yyyymm
 from pot.synth.market import (
-    DAILY_SD, EVENT_NOTICE, TREND_DRIFT, TURN_PREMIUM, make_market, to_monthly, trading_calendar,
+    CALM, DAILY_SD, EVENT_NOTICE, STEADY_PREMIUM, TREND_DRIFT, TURN_PREMIUM, WILD, make_market, to_monthly, trading_calendar,
 )
 
 YEARS = (1960, 1999)
@@ -91,3 +91,43 @@ def test_monthly_returns_are_compounded_from_the_daily_ones():
     assert monthly.series("dy").iloc[0] == daily.series("dy")[january].iloc[-1]
     assert monthly.events("fomc").equals(daily.events("fomc"))
     assert to_monthly(daily).series("mkt").equals(monthly.series("mkt"))
+
+
+def test_more_return_series_have_their_own_noise_and_leave_the_market_alone():
+    plain = make_market(1, *YEARS, predictors=("dy",))
+    data = make_market(1, *YEARS, predictors=("dy",), returns=("bond", "fac"))
+    assert data.series("mkt").equals(plain.series("mkt"))
+    assert data.series("dy").equals(plain.series("dy"))
+    for a, b in (("mkt", "bond"), ("bond", "fac")):
+        assert abs(data.series(a).corr(data.series(b))) < 0.04
+    assert data.series("bond").std() == pytest.approx(DAILY_SD, rel=0.03)
+
+
+def test_each_return_series_can_have_its_own_premium():
+    base = make_market(1, *YEARS, returns=("bond",))
+    data = make_market(1, *YEARS, returns=("bond",), premium={"mkt": 0.0005, "bond": 0.0001})
+    np.testing.assert_allclose(data.series("mkt") - base.series("mkt"), 0.0005, atol=1e-15)
+    np.testing.assert_allclose(data.series("bond") - base.series("bond"), 0.0001, atol=1e-15)
+
+
+def test_the_trend_of_each_return_series_turns_on_its_own_days():
+    base, planted = (make_market(1, *YEARS, returns=("bond",), effect=effect) for effect in ("none", "trend"))
+    up = pd.DataFrame({name: planted.series(name) > base.series(name) for name in ("mkt", "bond")})
+    assert 0.2 < (up["mkt"] == up["bond"]).mean() < 0.8
+
+
+def test_calm_and_wild_spells_have_the_same_planted_mean_and_stop_on_time():
+    base = make_market(1, *YEARS, returns=("fac",)).series("fac")
+    planted = make_market(1, *YEARS, returns=("fac",), effect="volatility", effect_until=1975).series("fac")
+    late = base.index.year > 1975
+    assert planted[late].equals(base[late])
+    scale = ((planted - STEADY_PREMIUM) / base)[~late].round(6)
+    assert set(scale) == {CALM, WILD}
+
+
+def test_every_return_series_is_compounded_to_months():
+    daily = make_market(1, 1990, 1990, returns=("bond",))
+    monthly = make_market(1, 1990, 1990, frequency="monthly", returns=("bond",))
+    january = daily.calendar.month == 1
+    x, rf = daily.series("bond")[january], daily.series("rf")[january]
+    assert monthly.series("bond").iloc[0] == pytest.approx(np.prod(1 + x + rf) - np.prod(1 + rf))

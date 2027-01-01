@@ -19,7 +19,7 @@ import pandas as pd
 import pytest
 
 from pot.market.activity import position_change_screen, window_activity
-from pot.market.engine import judged_series, monthly_table, own_year_constants, run_weights
+from pot.market.engine import monthly_table, own_year_constants, run_weights
 from pot.market.judge import market_strategy_stats
 from pot.market.rules import load_market_rules
 from pot.market.spec import MarketSpec
@@ -45,15 +45,15 @@ def spec_for(judged="excess", sign=1, calendar="daily", years=(1999, 1999, 1999)
 def test_todays_weight_earns_tomorrows_return():
     run = run_weights(spec_for(), WEIGHTS, MARKET)
     assert run.periods.index.equals(DAYS[1:])
-    assert run.periods["held"].tolist() == [1.0, 0.0, 1.0, 1.0]
+    assert run.held["mkt"].tolist() == [1.0, 0.0, 1.0, 1.0]
     assert run.periods["strategy"].tolist() == pytest.approx([0.02, 0.0, 0.03, -0.02])
-    assert run.periods["market"].tolist() == [0.02, -0.01, 0.03, -0.02]
+    assert run.periods["benchmark"].tolist() == [0.02, -0.01, 0.03, -0.02]
 
 
 @pytest.mark.parametrize("judged", JUDGED)
 def test_the_three_judged_series(judged):
     run = run_weights(spec_for(judged), WEIGHTS, MARKET)
-    assert run.w_bar == pytest.approx(1 / 2)
+    assert run.w_bar == {"mkt": pytest.approx(1 / 2)}
     assert run.beta == pytest.approx(2 / 3)
     assert run.periods["judged"].tolist() == pytest.approx(JUDGED[judged])
 
@@ -61,27 +61,27 @@ def test_the_three_judged_series(judged):
 @pytest.mark.parametrize("judged", JUDGED)
 def test_a_paper_that_predicts_a_loss_is_held_the_other_way_round(judged):
     run = run_weights(spec_for(judged, sign=-1), WEIGHTS, MARKET)
-    assert run.periods["held"].tolist() == [-1.0, 0.0, -1.0, -1.0]
+    assert run.held["mkt"].tolist() == [-1.0, 0.0, -1.0, -1.0]
     assert run.periods["judged"].tolist() == pytest.approx([-value for value in JUDGED[judged]])
 
 
 def test_later_years_do_not_move_the_frozen_numbers():
     # The weight of 31 December earns January's return, so it is no part of the own years either.
     run = run_weights(spec_for(), WEIGHTS + [0, 0, 5, 5, 5], MARKET * [1, 1, 1, 9, 9])
-    assert (run.w_bar, run.beta) == pytest.approx((1 / 2, 2 / 3))
+    assert (run.w_bar["mkt"], run.beta) == pytest.approx((1 / 2, 2 / 3))
 
 
-def test_own_year_constants_need_own_years_and_a_moving_market():
-    held, market = pd.Series([1.0, 0.0]), pd.Series([0.01, 0.01])
+def test_own_year_constants_need_own_years_and_a_moving_benchmark():
+    held, flat = pd.DataFrame({"mkt": [1.0, 0.0]}), pd.Series([0.01, 0.01])
     with pytest.raises(ValueError, match="own years"):
-        own_year_constants(held, market, np.array([False, False]))
+        own_year_constants(held, flat, flat, np.array([False, False]))
     with pytest.raises(ValueError, match="does not vary"):
-        own_year_constants(held, market, np.array([True, True]))
+        own_year_constants(held, flat, flat, np.array([True, True]))
 
 
 def test_an_unknown_choice_is_refused():
     with pytest.raises(ValueError, match="judged"):
-        judged_series(pd.Series([1.0]), pd.Series([0.1]), "sharpe", 0.0, 0.0)
+        run_weights(spec_for("sharpe"), WEIGHTS, MARKET)
 
 
 def test_empty_edges_are_left_out_and_a_hole_in_the_middle_is_refused():
@@ -89,7 +89,7 @@ def test_empty_edges_are_left_out_and_a_hole_in_the_middle_is_refused():
     assert len(run.periods) == 3
     with pytest.raises(ValueError, match="1 periods without a weight"):
         run_weights(spec_for(), WEIGHTS.where(DAYS != DAYS[2]), MARKET)
-    with pytest.raises(ValueError, match="1 periods without a market return"):
+    with pytest.raises(ValueError, match="1 periods without a return"):
         run_weights(spec_for(), WEIGHTS, MARKET.where(DAYS != DAYS[2]))
     with pytest.raises(ValueError, match="no period"):
         run_weights(spec_for(), WEIGHTS * np.nan, MARKET)
@@ -101,7 +101,7 @@ def test_daily_returns_are_summed_inside_whole_months():
     assert run.monthly["yyyymm"].tolist() == [200001]
     assert run.monthly["ret_ls"].tolist() == pytest.approx([0.015 - 0.01])
     assert run.monthly["strategy"].tolist() == pytest.approx([0.03 - 0.02])
-    assert run.monthly["market"].tolist() == pytest.approx([0.03 - 0.02])
+    assert run.monthly["benchmark"].tolist() == pytest.approx([0.03 - 0.02])
 
 
 def test_a_monthly_case_keeps_its_own_months():
@@ -174,3 +174,67 @@ def test_the_verdict_numbers_come_from_the_monthly_judged_series():
     assert math.isnan(stats.t_gate_net)
     assert stats.mean_pp == pytest.approx(0.04)
     assert stats.se_pp == pytest.approx(0.02 / math.sqrt(3))
+
+
+# Two traded series, s and b, judged against the fixed mix of 60% s and 40% b.
+#
+#     day          held s, b     s      b       strategy  mix      own years
+#     1999-12-30   1.0  0.0    0.02   0.015     0.02      0.018    yes
+#     1999-12-31   0.0  1.0   -0.01   0.01      0.01     -0.002    yes
+#     2000-01-03   0.5  0.5    0.03  -0.01      0.01      0.014
+#     2000-01-04   1.0  0.0   -0.02   0.01     -0.02     -0.008
+#
+# Own years: both average weights are 1/2; the slope is (0.02 - 0.01) / (0.018 + 0.002) = 1/2.
+PAIR_WEIGHTS = pd.DataFrame({"s": [1.0, 0.0, 0.5, 1.0, 0.0], "b": [0.0, 1.0, 0.5, 0.0, 1.0]}, index=DAYS)
+PAIR = pd.DataFrame({"s": [0.01, 0.02, -0.01, 0.03, -0.02], "b": [0.01, 0.015, 0.01, -0.01, 0.01]}, index=DAYS)
+PAIR_JUDGED = {
+    "excess": [0.02, 0.01, 0.01, -0.02],
+    "timing": [0.0025, 0.01, 0.0, -0.015],
+    "alpha": [0.011, 0.011, 0.003, -0.016],
+}
+
+
+def pair_spec(judged="excess", years=(1999, 1999, 1999), benchmark=(("s", 0.6), ("b", 0.4)), sign=1):
+    return MarketSpec("demo", "Demo", "daily", (), (), judged, *years, sign, (), (), ("s", "b"), benchmark)
+
+
+@pytest.mark.parametrize("judged", PAIR_JUDGED)
+def test_two_series_against_a_fixed_mix(judged):
+    run = run_weights(pair_spec(judged), PAIR_WEIGHTS, PAIR)
+    assert run.held.to_numpy().tolist() == [[1.0, 0.0], [0.0, 1.0], [0.5, 0.5], [1.0, 0.0]]
+    assert run.periods["strategy"].tolist() == pytest.approx([0.02, 0.01, 0.01, -0.02])
+    assert run.periods["benchmark"].tolist() == pytest.approx([0.018, -0.002, 0.014, -0.008])
+    assert run.w_bar == {"s": pytest.approx(0.5), "b": pytest.approx(0.5)}
+    assert run.beta == pytest.approx(0.5)
+    assert run.periods["judged"].tolist() == pytest.approx(PAIR_JUDGED[judged])
+
+
+@pytest.mark.parametrize("judged, total", [("excess", 0.02), ("timing", -0.0025), ("alpha", 0.009)])
+def test_a_date_counts_once_and_turnover_adds_over_the_series(judged, total):
+    spec = pair_spec(judged)
+    activity = window_activity(pair_spec(years=(1999, 2000, 2000)), run_weights(spec, PAIR_WEIGHTS, PAIR), RULES, PARAMS)
+    # The weights move by 1 + 1, then 1/2 + 1/2, then 1/2 + 1/2: three dates, four units.
+    assert (activity[IN_SAMPLE].periods, activity[IN_SAMPLE].position_changes) == (4, 3)
+    assert activity[IN_SAMPLE].turnover_per_period == pytest.approx(4 / 4)
+    assert activity[IN_SAMPLE].break_even_cost == pytest.approx(total / 4)
+
+
+def test_a_predicted_loss_turns_every_series_round():
+    run = run_weights(pair_spec("alpha", sign=-1), PAIR_WEIGHTS, PAIR)
+    assert run.periods["judged"].tolist() == pytest.approx([-value for value in PAIR_JUDGED["alpha"]])
+
+
+def test_the_benchmark_may_be_a_series_that_is_not_traded():
+    spec = MarketSpec("demo", "Demo", "daily", (), (), "alpha", 1999, 1999, 1999, 1, (), (), ("s",), (("b", 1.0),))
+    run = run_weights(spec, PAIR_WEIGHTS["s"], PAIR)
+    assert run.periods["benchmark"].tolist() == [0.015, 0.01, -0.01, 0.01]
+    # Own years: s earned 0.02 and 0, b earned 0.015 and 0.01, so the slope is 4.
+    assert run.beta == pytest.approx(4.0)
+    assert run.periods["judged"].tolist() == pytest.approx([0.02 - 0.06, -0.04, 0.015 + 0.04, -0.02 - 0.04])
+
+
+def test_a_hole_in_any_series_is_refused():
+    with pytest.raises(ValueError, match="1 periods without a weight"):
+        run_weights(pair_spec(), PAIR_WEIGHTS.mask(PAIR_WEIGHTS == 0.5).assign(s=PAIR_WEIGHTS["s"]), PAIR)
+    with pytest.raises(ValueError, match="1 periods without a return"):
+        run_weights(pair_spec(), PAIR_WEIGHTS, PAIR.assign(b=PAIR["b"].where(DAYS != DAYS[2])))

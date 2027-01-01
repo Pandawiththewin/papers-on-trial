@@ -16,7 +16,7 @@ from pot.stats.windows import GAP, IN_SAMPLE, POST_PUB, window_labels
 class WindowActivity:
     periods: int
     position_changes: int
-    turnover_per_period: float  # average absolute change of the weight; nan in an empty window
+    turnover_per_period: float  # average absolute change of the weights, added up; nan in an empty window
     break_even_cost: float  # judged return per unit traded, one way; nan when nothing was traded
 
 
@@ -35,7 +35,8 @@ def window_activity(
 ) -> dict[str, WindowActivity]:
     """Trading in the paper's own years, the gap and after publication.
 
-    A change belongs to the first period in which the new weight is held.
+    A change belongs to the first period in which the new weight is held. A date
+    counts once however many weights change on it; turnover adds over the series.
     Entering the very first position is not counted, as for stock strategies.
     """
     labels = window_labels(
@@ -45,10 +46,11 @@ def window_activity(
         spec.publication_year,
         params.data_end,
     )
-    held = run.periods["held"].to_numpy(dtype=float)
+    held = run.held.to_numpy(dtype=float)
     judged = run.periods["judged"].to_numpy(dtype=float)
-    traded = np.abs(np.diff(held, prepend=held[0]))
-    traded[traded <= rules.position_change_tolerance] = 0.0
+    moves = np.abs(np.diff(held, axis=0, prepend=held[:1]))
+    moves[moves <= rules.position_change_tolerance] = 0.0
+    traded = moves.sum(axis=1)
     windows = {}
     for window in (IN_SAMPLE, GAP, POST_PUB):
         inside = labels == window

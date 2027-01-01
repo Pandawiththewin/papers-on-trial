@@ -1,5 +1,6 @@
 """Load and check the spec.yaml of a whole-market case."""
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,7 +13,7 @@ CALENDARS = ("daily", "monthly")
 JUDGED = ("excess", "timing", "alpha")
 FIELDS = {
     "paper_id", "title", "kind", "calendar", "series", "events", "judged", "sample", "publication_year", "sign",
-    "rules", "ambiguities",
+    "rules", "ambiguities", "traded", "benchmark",
 }  # fmt: skip
 
 
@@ -38,6 +39,8 @@ class MarketSpec:
     sign: int
     rules: tuple
     ambiguities: tuple
+    traded: tuple[str, ...] = (MARKET,)  # the return series the weights are for
+    benchmark: tuple[tuple[str, float], ...] = ((MARKET, 1.0),)  # fixed weights, restored every period
 
 
 def _only(mapping: dict, allowed: set, where: str) -> None:
@@ -51,8 +54,6 @@ def _series_need(row) -> SeriesNeed:
     _only(row, {"name", "lag"}, "a series")
     if type(lag) is not int or lag < 0:
         raise SpecError(f"lag of {name} must be a whole number of periods, zero or more")
-    if name == MARKET and lag != 0:
-        raise SpecError(f"{MARKET} is known the same day, so its lag must be 0")
     return SeriesNeed(name, lag)
 
 
@@ -60,6 +61,35 @@ def _list_of(raw, name: str) -> list:
     if not isinstance(raw, list):
         raise SpecError(f"{name} must be a list")
     return raw
+
+
+def _traded(raw) -> tuple[str, ...]:
+    names = [raw] if isinstance(raw, str) else _list_of(raw, "traded")
+    if not names:
+        raise SpecError("traded must name at least one series")
+    if len(names) != len(set(names)):
+        raise SpecError("a traded series is named twice")
+    return tuple(str(name) for name in names)
+
+
+def _benchmark(raw) -> tuple[tuple[str, float], ...]:
+    if isinstance(raw, str):
+        return ((raw, 1.0),)
+    if not isinstance(raw, dict) or not raw:
+        raise SpecError("benchmark must be one series, or fixed weights by series")
+    for weight in raw.values():
+        if type(weight) not in (int, float) or not 0 < weight < math.inf:
+            raise SpecError("benchmark weights must be positive numbers")
+    return tuple((str(name), float(weight)) for name, weight in raw.items())
+
+
+def _check_return_series(names, series: tuple[SeriesNeed, ...]) -> None:
+    lags = {need.name: need.lag for need in series}
+    for name in names:
+        if name not in lags:
+            raise SpecError(f"series must include {name}, which is traded or in the benchmark")
+        if lags[name] != 0:
+            raise SpecError(f"{name} is a return, known the same day, so its lag must be 0")
 
 
 def load_market_spec(path) -> MarketSpec:
@@ -78,8 +108,9 @@ def load_market_spec(path) -> MarketSpec:
     names = [need.name for need in series] + list(events)
     if len(names) != len(set(names)):
         raise SpecError("a series or event list is named twice")
-    if MARKET not in names[: len(series)]:
-        raise SpecError(f"series must include {MARKET}, the market's excess return")
+    traded = _traded(raw.get("traded", MARKET))
+    benchmark = _benchmark(raw.get("benchmark", MARKET))
+    _check_return_series([*traded, *(name for name, _ in benchmark)], series)
     _one_of(_need(raw, "kind", "spec"), ("market",), "kind")
     spec = MarketSpec(
         paper_id=str(_need(raw, "paper_id", "spec")),
@@ -94,6 +125,8 @@ def load_market_spec(path) -> MarketSpec:
         sign=_one_of(_need(raw, "sign", "spec"), (1, -1), "sign"),
         rules=tuple(rules),
         ambiguities=tuple(raw.get("ambiguities") or ()),
+        traded=traded,
+        benchmark=benchmark,
     )
     _only(sample, {"start_year", "end_year"}, "sample")
     if not spec.sample_start_year <= spec.sample_end_year <= spec.publication_year:

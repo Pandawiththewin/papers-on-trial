@@ -18,6 +18,7 @@ class MarketRules:
     n_cuts: int
     null_seeds: int
     null_bound_standard_errors: float
+    null_daily_premium: float
     null_years_before_sample: int
     null_years_after_publication: int
 

@@ -75,3 +75,52 @@ def test_missing_field_is_rejected(tmp_path, key):
 def test_bad_field_is_rejected(tmp_path, change, message):
     with pytest.raises(SpecError, match=message):
         load(tmp_path, change)
+
+
+def test_the_market_alone_is_the_default(tmp_path):
+    spec = load(tmp_path)
+    assert spec.traded == ("mkt",)
+    assert spec.benchmark == (("mkt", 1.0),)
+
+
+TWO = [{"name": "stocks", "lag": 0}, {"name": "bonds", "lag": 0}, {"name": "dy", "lag": 1}]
+
+
+@pytest.mark.parametrize(
+    "traded, benchmark, expected",
+    [
+        ("stocks", "bonds", (("stocks",), (("bonds", 1.0),))),
+        (["stocks"], "stocks", (("stocks",), (("stocks", 1.0),))),
+        (["stocks", "bonds"], {"stocks": 0.6, "bonds": 0.4}, (("stocks", "bonds"), (("stocks", 0.6), ("bonds", 0.4)))),
+    ],
+)
+def test_traded_series_and_benchmark(tmp_path, traded, benchmark, expected):
+    spec = load(tmp_path, lambda raw: raw.update(series=TWO, traded=traded, benchmark=benchmark))
+    assert (spec.traded, dict(spec.benchmark)) == (expected[0], dict(expected[1]))
+
+
+@pytest.mark.parametrize(
+    "traded, benchmark, message",
+    [
+        (["stocks", "gold"], "stocks", "gold"),
+        ("stocks", "gold", "gold"),
+        ("stocks", None, "mkt"),  # the default benchmark is the market, which is not declared
+        (["stocks", "stocks"], "stocks", "twice"),
+        ([], "stocks", "traded"),
+        ("dy", "stocks", "lag"),
+        ("stocks", "dy", "lag"),
+        ("stocks", {}, "benchmark"),
+        ("stocks", ["stocks"], "benchmark"),
+        ("stocks", {"stocks": 0.0}, "positive"),
+        ("stocks", {"stocks": "60%"}, "positive"),
+        ("stocks", {"stocks": float("inf")}, "positive"),
+    ],
+)
+def test_bad_traded_series_or_benchmark_is_rejected(tmp_path, traded, benchmark, message):
+    def change(raw):
+        raw.update(series=TWO, traded=traded)
+        if benchmark is not None:
+            raw["benchmark"] = benchmark
+
+    with pytest.raises(SpecError, match=message):
+        load(tmp_path, change)
