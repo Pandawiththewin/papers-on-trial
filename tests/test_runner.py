@@ -85,3 +85,13 @@ def test_a_case_gets_the_accounts_it_declares(tmp_path):
 
 def test_a_source_changes_nothing_for_a_case_without_accounts():
     pd.testing.assert_frame_equal(run_case(CASE, PANEL, SOURCE), run_case(CASE, PANEL))
+
+
+def test_a_minus_sign_on_a_price_changes_nothing(tmp_path):
+    spec = Path(CASE, "spec.yaml").read_text(encoding="utf-8").replace("weighting: equal", "weighting: value")
+    (tmp_path / "spec.yaml").write_text(spec, encoding="utf-8")
+    shutil.copy(CASE + "/signal.py", tmp_path / "signal.py")
+    panel = make_world(seed=1, n_stocks=80, n_months=60, premium_sd=0.01)
+    marked = panel.assign(mthprc=panel["mthprc"].where(panel["permno"] % 3 > 0, -panel["mthprc"]))
+    assert (marked["mthprc"] < 0).any()
+    pd.testing.assert_frame_equal(run_case(tmp_path, marked), run_case(tmp_path, panel))

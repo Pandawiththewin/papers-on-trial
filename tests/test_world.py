@@ -72,6 +72,26 @@ def test_the_older_columns_never_change(options, rows, returns, prices, shares, 
     assert hashlib.sha256(text.encode()).hexdigest() == fingerprint
 
 
+# The columns added next, read before the industry code existed.
+SECOND_COLUMNS = ["mthretx", "mthdelflg", "mthvol"]
+PINNED_SECOND = [
+    (dict(seed=1),
+     "fc1ba671fbc59461c74fc5f98d9a47327486561068def9b9e3c263d9e4317e8e"),
+    (dict(seed=7, n_stocks=40, n_months=60, premium_sd=0.02, premium_until=196512),
+     "28c8135293fe6edfcd9fd1c3ad26bb613d77d7785765ab4079a51ea2ffe111c6"),
+    (dict(seed=11, n_stocks=60, n_months=36, start=200106),
+     "ba32a5094711ed86398c82484e57d4ea3e876eb884773d59c1bb5e57b3c3f570"),
+]
+
+
+@pytest.mark.parametrize("options,fingerprint", PINNED_SECOND)
+def test_the_second_set_of_columns_never_changes(options, fingerprint):
+    panel = make_world(**options)
+    assert list(panel.columns) == OLD_COLUMNS + SECOND_COLUMNS + ["siccd"]
+    text = panel[SECOND_COLUMNS].to_csv(index=False, lineterminator="\n", float_format="%.12g")
+    assert hashlib.sha256(text.encode()).hexdigest() == fingerprint
+
+
 WORLD = make_world(seed=4, n_stocks=200, n_months=120)
 
 
@@ -96,3 +116,16 @@ def test_volume_is_in_single_shares_and_fits_the_size_of_the_stock():
     assert (WORLD["mthvol"] > 0).all()
     assert turnover.between(0.002, 2.0).all()
     assert 0.03 < turnover.median() < 0.10
+
+
+def test_a_few_stocks_are_financial_and_some_change_industry_once():
+    world = make_world(seed=1)
+    assert world["siccd"].dtype == "int64"
+    assert world["siccd"].between(100, 9999).all()
+    financial = world["siccd"].between(6000, 6999)
+    assert 0.02 < financial.groupby(world["permno"]).any().mean() < 0.15
+    changes = (world.groupby("permno")["siccd"].diff().fillna(0) != 0).groupby(world["permno"]).sum()
+    assert changes.max() == 1
+    assert 0.03 < changes.mean() < 0.20
+    moved = financial.groupby(world["permno"]).nunique() == 2
+    assert moved.any(), "some stock must become financial or stop being so"

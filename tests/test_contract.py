@@ -23,6 +23,7 @@ def good_panel() -> pd.DataFrame:
             "mthretx": [0.01, -0.03],
             "mthdelflg": ["N", "N"],
             "mthvol": [50_000.0, 60_000.0],
+            "siccd": [3571, 3571],
         }
     )
 
@@ -40,6 +41,13 @@ def test_missing_column_is_named():
 def test_the_columns_that_costs_need_are_required(column):
     with pytest.raises(ContractError, match=column):
         validate_monthly(good_panel().drop(columns=[column]))
+
+
+def test_the_industry_code_is_required_and_must_be_a_whole_number():
+    with pytest.raises(ContractError, match="siccd"):
+        validate_monthly(good_panel().drop(columns=["siccd"]))
+    with pytest.raises(ContractError, match="^column siccd must be integer$"):
+        validate_monthly(good_panel().assign(siccd=[3571.0, float("nan")]))
 
 
 def test_wrong_type_is_named():

@@ -49,7 +49,7 @@ def case_portfolio(spec: CaseSpec, panel: pd.DataFrame, signal: pd.DataFrame) ->
     return long_short_detail(
         signal=signal.reindex(index=view.months, columns=ret.columns),
         ret=ret,
-        me=view.wide("mthprc") * view.wide("shrout") / 1000.0,
+        me=view.wide("mthprc").abs() * view.wide("shrout") / 1000.0,
         eligible=view.wide_flag(universe_ff(panel)),
         nyse=view.wide_flag(panel["primaryexch"] == "N"),
         settings=settings,
