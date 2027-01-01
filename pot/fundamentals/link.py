@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """The link between stocks and companies, by identifier (design spec, section 9).
 
 A company's identifier (Compustat keeps only the latest one) is matched to

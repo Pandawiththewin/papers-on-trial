@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """From when to when a raw accounting row may be used, for the look-ahead checks only.
 
 Worked out from the raw rows, on purpose without the functions in

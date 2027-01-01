@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """The cost of a trade for every stock-month, and where each number came from."""
 
 import numpy as np

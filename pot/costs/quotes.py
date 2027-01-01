@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """The monthly quoted spread from daily closing bids and asks."""
 
 import pandas as pd

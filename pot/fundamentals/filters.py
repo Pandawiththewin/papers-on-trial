@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """The standard filters, one per table. Nothing else in the project filters accounting rows."""
 
 import pandas as pd

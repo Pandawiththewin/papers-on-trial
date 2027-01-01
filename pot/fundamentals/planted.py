@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """Look-ahead and timing bugs in the handling of accounts, kept so the checks can be tried on them.
 
 These functions are wrong on purpose. Each takes a raw table, the honest

@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """What the two accounting tables and the security history must look like.
 
 Column names are Compustat's and CRSP's own, in lower case. Error messages

@@ -13,14 +13,17 @@ import yaml
 from pot.trial.check_case import file_hash
 
 SET_FILE = "protocol/freeze_set.yaml"
-# What section 13 of the design says the freeze holds. A set that leaves one of these out is refused.
+# What the freeze holds for version 1 (design, sections 13 and 23). A set that leaves one of these out is refused.
 PARTS = (
+    "scope",
     "verdict_rules_and_statistics",
     "window_definitions",
-    "paper_lists",
-    "cost_model",
+    "market_list",
+    "market_rules",
     "gates",
+    "release_rules",
     "fallback_rule",
+    "no_replacement_rule",
     "disclosure",
 )
 MISSING = "missing"

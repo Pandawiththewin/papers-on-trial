@@ -18,7 +18,7 @@ def load_changed(tmp_path, raw):
 
 def test_rules_file_loads_with_the_agreed_values():
     assert load_market_rules() == MarketRules(
-        version="draft",
+        version=raw_rules()["version"],  # "draft" until the freeze
         min_position_changes=20,
         position_change_tolerance=1e-9,
         edge_month_max_missing_weekdays=2,

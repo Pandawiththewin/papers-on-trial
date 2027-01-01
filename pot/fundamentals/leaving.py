@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """The form in which aggregate reports may leave a locked area.
 
 Counts leave as the release program's own stock-count bands, and shares with

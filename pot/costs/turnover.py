@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """Turnover and trading costs from portfolio holdings.
 
 Each side is reset to one dollar every month (the constant-dollar

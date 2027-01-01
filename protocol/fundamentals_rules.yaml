@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 # Rules for bringing company accounts to monthly stock data (design spec, section 9).
 # Status: draft. This file is frozen at the protocol freeze (design spec, section 13),
 # before any real-data portfolio return is computed. After that, a change here is a

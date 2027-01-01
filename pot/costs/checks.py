@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """Checks shared by the cost code. Messages carry names and counts, never data values."""
 
 import numpy as np

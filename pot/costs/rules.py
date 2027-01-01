@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """The trading-cost settings, read from protocol/cost_rules.yaml."""
 
 from dataclasses import dataclass

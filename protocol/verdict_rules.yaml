@@ -6,14 +6,14 @@ version: draft
 data_end: 202512              # last month used for every strategy (yyyymm)
 gate_t: 1.96                  # a strategy must reach this plain t-statistic in the paper's own years
 gate_round_decimals: 2        # t-statistics are rounded to this many decimals before the gate
-fdr_q: 0.05                   # Benjamini-Hochberg false discovery rate
+fdr_q: 0.05                   # Benjamini-Hochberg false discovery rate, over the 15 papers of scope.yaml
 min_post_pub_months: 120      # fewer post-publication months than this is "too early to tell"
 newey_west_lags: 6            # months of autocorrelation allowed for in standard errors
 retention_interval_level: 0.90
 leaning_threshold: 0.5        # an undecided strategy "leans still works" if it kept at least this share
 negative_note_t: -1.645       # post-publication t at or below this gets a "negative since publication" note
 bootstrap:
-  draws: 10000
+  draws: 10000                # of all 15 papers of scope.yaml together
   mean_block_months: 12
   seed: 20261230
   min_resampled_months: 24    # a draw is redone if any strategy's window has fewer months than this

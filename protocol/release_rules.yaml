@@ -13,7 +13,7 @@ source_share_decimals: 2        # sealed mode: shares of trading by where the sp
 min_months_for_statistics: 20   # no mean, t-statistic, turnover or spread paid over fewer released months than this
 max_interior_gap_months: 0      # months that may be missing after the first released month; more refuse the whole release
 check_month_multiple: 12        # month counts in check mode are rounded to a multiple of this
-max_thin_share: 0.20            # above this share of lost sample months a paper is "too thin"
+max_thin_share: 0.20            # above this share of lost sample months a paper is "too thin"; reviewed once, at v1.1
 min_recovery_error: 0.01        # two releases may differ in a few stocks only if rounding hides each one's return to within this
 max_combined_share: 0.95        # several releases together may not isolate one stock more than this ...
 combined_share_gain: 0.02       # ... if that is also this much more than any single release does
