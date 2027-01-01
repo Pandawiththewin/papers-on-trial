@@ -4,6 +4,7 @@ from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from test_battery_accounts import GROWTH, PANEL, SOURCE, YIELD
 
@@ -34,6 +35,7 @@ CAUGHT_BY = {
     "scaled_by_the_average": {"separate", "lint"},
     "ranked_across_stocks": {"separate", "lint"},
     "private_accounts": {"lint"},  # the values are honest, so only the way they are reached is wrong
+    "growth_across_companies": {"lint"},  # no look-ahead and no other stock, but the wrong company
     "income_one_month_early": {"truncation", "poison", "lint"},
 }
 
@@ -61,8 +63,8 @@ def caught(tmp_path_factory):
         return dict(zip(names, pool.map(failed_checks, names, folders)))
 
 
-def test_there_are_nine_mistakes():
-    assert set(CAUGHT_BY) == set(PLANTED) and len(PLANTED) == 9
+def test_there_are_ten_mistakes():
+    assert set(CAUGHT_BY) == set(PLANTED) and len(PLANTED) == 10
 
 
 @pytest.mark.parametrize("bug", PLANTED)
@@ -73,6 +75,17 @@ def test_planted_bug_still_trades(bug, tmp_path):
 @pytest.mark.parametrize("bug", PLANTED)
 def test_catch_matrix(caught, bug):
     assert caught[bug] == CAUGHT_BY[bug]
+
+
+def test_a_shift_by_hand_compares_two_companies_after_a_change_of_owner():
+    """Over 24 months: the made-up owners change in January, so a new one has no usable accounts for the first 17."""
+    accounts = panel_accounts(load_spec(Path(GROWTH, "spec.yaml")), SOURCE, PANEL)
+    now = accounts.value("at")
+    shifted, honest = now.shift(24).where(now.notna()), accounts.value("at", 24).where(now.notna())
+    owners = accounts.companies.apply(lambda column: column.dropna().nunique())
+    wrong = (shifted.notna() & honest.isna()).any()
+    assert wrong.any() and (owners[wrong] == 2).all()
+    pd.testing.assert_frame_equal(shifted.loc[:, ~wrong], honest.loc[:, ~wrong])
 
 
 @pytest.mark.parametrize("case", TOYS)

@@ -1,4 +1,4 @@
-"""Ten canonical look-ahead bugs, seven signals that look beyond the stock, and nine mistakes with
+"""Ten canonical look-ahead bugs, seven signals that look beyond the stock, and ten mistakes with
 company accounts, kept as source text so every check can be tried on them.
 
 These functions are wrong on purpose. Each is written the way the mistake
@@ -154,6 +154,12 @@ def compute_signal(data):
     "private_accounts": """\
 def compute_signal(data):
     return data._accounts.items["at"].values
+""",
+    # After a stock changes owner this divides one company's assets by another's. No look-ahead, no other stock.
+    "growth_across_companies": """\
+def compute_signal(data):
+    at = data.accounts("at")
+    return at / at.shift(12) - 1
 """,
 }
 

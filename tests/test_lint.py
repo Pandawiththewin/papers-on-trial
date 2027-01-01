@@ -192,3 +192,80 @@ def test_mutable_default_arguments_are_found(default):
 def test_plain_default_arguments_are_clean():
     source = "def compute_signal(data, lag=1, name='x', scale=-0.5, other=None):\n    return data.wide('mthret')\n"
     assert lint_source(source).passed
+
+
+# Moving a table of accounts in time by hand
+
+
+def with_accounts(*lines):
+    first = ["def compute_signal(data):", "at = data.accounts('at')", "price = data.wide('mthprc')"]
+    return "\n    ".join([*first, *lines]) + "\n"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "return data.accounts('at').shift(12)",
+        "return at / at.shift(12)",
+        "return at / at.shift(periods=12)",
+        "return (at / price).shift(1)",
+        "return (1 - at).shift(1)",
+        "return (-at).shift(1)",
+        "return at.diff(12)",
+        "return at.pct_change(12)",
+        "return at.where(at > 0).shift(12)",
+        "return at[at > 0].shift(12)",
+        "return at.div(price).shift(12)",
+        "return price.rdiv(at).shift(12)",
+        "return np.log(at).shift(12)",
+        "return (data.accounts('at', months_ago=12) * 2).shift(12)",
+    ],
+)
+def test_a_shift_of_accounts_is_found(line):
+    findings = lint_source(with_accounts(line)).findings
+    assert [(f.rule, f.line) for f in findings] == [("accounts-shift", 4)]
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ("now = at", "return now.shift(12)"),
+        ("ratio = at / price", "scaled = ratio * 2", "return scaled.shift(12)"),
+        ("now, other = at, price", "return now.shift(12)"),
+        ("total: object = at + 1", "return total.shift(12)"),
+        ("price /= at", "return price.shift(12)"),
+        ("def before():", "    return at.shift(12)", "return before()"),
+        ("return (x := at + 1) * x.shift(12)",),
+        ("for _ in range(2):", "    lagged = total.shift(12) if _ else at", "    total = at * 2", "return lagged"),
+    ],
+)
+def test_accounts_are_followed_through_names(lines):
+    assert rules(with_accounts(*lines)) == {"accounts-shift"}
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ("return at / price.shift(1)",),
+        ("return at / data.wide('shrout').shift(12)",),
+        ("return price.where(at > 0).shift(1)",),
+        ("return at / data.accounts('at', months_ago=12)",),
+        ("return price.pct_change(12) + at",),
+        ("me = price * 2", "return at / me.shift(12)"),
+        ("now, other = at, price", "return now / other.shift(12)"),
+    ],
+)
+def test_ordinary_shifts_of_monthly_tables_stay_allowed(lines):
+    assert lint_source(with_accounts(*lines)).findings == ()
+
+
+def test_a_name_means_something_else_in_another_function():
+    source = "def assets(data):\n    x = data.accounts('at')\n    return x\n\n\n"
+    assert lint_source(source + body("x.shift(1)")).passed
+
+
+def test_the_finding_says_what_to_use_instead():
+    (finding,) = lint_source(with_accounts("return at.shift(12)")).findings
+    assert finding.text().startswith("accounts-shift at line 4 (") and "months_ago" in finding.text()
+    (plain,) = lint_source(body("x.bfill()")).findings
+    assert plain.text() == "back-fill at line 3"

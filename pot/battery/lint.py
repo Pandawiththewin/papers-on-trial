@@ -1,4 +1,5 @@
-"""Static lint: a first filter for look-ahead, and for looking at other stocks, in a case's signal.py.
+"""Static lint: a first filter for look-ahead, for looking at other stocks, and for comparing two companies'
+accounts, in a case's signal.py.
 
 It reads the code without running it. It has false positives by design, and
 it is easy to get past on purpose; the tests that run the code are the real
@@ -29,12 +30,22 @@ REDUCTIONS = {
 }  # fmt: skip
 SMALLEST_STOCK_NUMBER = 10_000  # permnos have five digits; a plain x[0] is usually a tuple or a list
 FILE_LOADERS = {"load", "loadtxt", "genfromtxt", "fromfile", "memmap"}  # numpy's
+LOOKS_BACK = {"shift", "diff", "pct_change"}  # each sets a row against an earlier one, whoever the company was then
+ARITHMETIC = {"add", "sub", "mul", "div", "truediv", "pow", "radd", "rsub", "rmul", "rdiv", "rtruediv"}
+ADVICE = {
+    "accounts-shift": "use months_ago, as in data.accounts(item, months_ago=12): it is blank where the stock had another "
+    "company then, and a shifted table is not",
+}  # fmt: skip
 
 
 @dataclass(frozen=True, order=True)
 class Finding:
     line: int
     rule: str
+
+    def text(self) -> str:
+        advice = ADVICE.get(self.rule)
+        return f"{self.rule} at line {self.line}" + (f" ({advice})" if advice else "")
 
 
 @dataclass(frozen=True)
@@ -198,6 +209,60 @@ def _node_rules(node, same_shape):
         yield from _call_rules(node)
 
 
+def _holds_accounts(node, names: set[str]) -> bool:
+    """Whether this expression is a table made from data.accounts(...): directly, through one of names, or by simple steps."""
+    if isinstance(node, ast.Name):
+        return node.id in names
+    if isinstance(node, ast.BinOp):
+        return _holds_accounts(node.left, names) or _holds_accounts(node.right, names)
+    if isinstance(node, ast.UnaryOp):
+        return _holds_accounts(node.operand, names)
+    if isinstance(node, (ast.NamedExpr, ast.Subscript)):
+        return _holds_accounts(node.value, names)
+    if isinstance(node, ast.IfExp):
+        return _holds_accounts(node.body, names) or _holds_accounts(node.orelse, names)
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+        owner, method = node.func.value, node.func.attr
+        if method == "accounts" or _holds_accounts(owner, names):
+            return True
+        takes_part = method in ARITHMETIC or (isinstance(owner, ast.Name) and owner.id in {"np", "numpy"})
+        return takes_part and any(_holds_accounts(argument, names) for argument in node.args)
+    return False
+
+
+def _assignments(function):
+    """(target, value) for every assignment in the function, with a, b = x, y taken apart."""
+    for node in ast.walk(function):
+        if isinstance(node, ast.Assign):
+            pairs = [(target, node.value) for target in node.targets]
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign, ast.NamedExpr)) and node.value is not None:
+            pairs = [(node.target, node.value)]
+        else:
+            continue
+        for target, value in pairs:
+            if isinstance(target, ast.Tuple) and isinstance(value, ast.Tuple) and len(target.elts) == len(value.elts):
+                yield from zip(target.elts, value.elts)
+            else:
+                yield target, value
+
+
+def _accounts_shifts(function):
+    """The lines that look back along a table of accounts by hand.
+
+    A name counts as such a table if anything assigned to it in this function
+    is one, whatever the order of the lines. Tables handed to another
+    function, or kept in a list or a dict, are not followed.
+    """
+    assignments, names, known = list(_assignments(function)), set(), -1
+    while len(names) > known:
+        known = len(names)
+        names |= {target.id for target, value in assignments if isinstance(target, ast.Name) and _holds_accounts(value, names)}
+    for node in ast.walk(function):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in LOOKS_BACK:
+            if _holds_accounts(node.func.value, names):
+                yield node.lineno
+
+
 def lint_source(source: str) -> LintReport:
     try:
         tree = ast.parse(source)
@@ -210,6 +275,8 @@ def lint_source(source: str) -> LintReport:
     }
     same_shape = _same_shape_labels(tree)
     found |= {Finding(line=node.lineno, rule=rule) for node in ast.walk(tree) for rule in _node_rules(node, same_shape)}
+    functions = [statement for statement in tree.body if isinstance(statement, ast.FunctionDef)]
+    found |= {Finding(line=line, rule="accounts-shift") for function in functions for line in _accounts_shifts(function)}
     return LintReport(tuple(sorted(found)))
 
 
