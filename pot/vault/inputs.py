@@ -47,19 +47,31 @@ def _unusable(what: str, error: ValueError) -> ContractError:
 # the owner which file it is. What was wrong in it stays in the vault's log.
 
 
+def _whole_or_zero(column: pd.Series, name: str) -> pd.Series:
+    """A whole-number column that the file may leave empty. Empty becomes 0, which for an industry code means not known."""
+    filled = column.fillna(0.0)
+    broken = int((filled % 1 != 0).sum())
+    if broken:
+        raise ContractError(f"{name} is not a whole number in {broken} rows")
+    return filled.astype("int64")
+
+
 def load_crsp_monthly(vault) -> pd.DataFrame:
     """The monthly panel from <vault>/raw. Names, tickers and CUSIPs are not even read.
 
     The month comes from MthCalDt, written year first (2001-02-28).
     """
     try:
-        raw = _read_columns(raw_file(vault, MONTHLY), {**{name: KINDS[MONTHLY_COLUMNS[name]] for name in FROM_FILE}, "mthcaldt": str})
+        kinds = {**{name: KINDS[MONTHLY_COLUMNS[name]] for name in FROM_FILE}, "mthcaldt": str}
+        raw = _read_columns(raw_file(vault, MONTHLY), {**kinds, "siccd": "float64"})  # the code may be empty: made whole below
         dates = pd.to_datetime(raw["mthcaldt"], format=DATE)
     except ValueError as error:
         raise _unusable("the monthly file", error) from error
     if dates.isna().any():
         raise ContractError(f"mthcaldt is empty in {int(dates.isna().sum())} rows")
     panel = raw[FROM_FILE].assign(yyyymm=(dates.dt.year * 100 + dates.dt.month).astype("int64"))
+    panel["siccd"] = _whole_or_zero(panel["siccd"], "siccd")
+    panel["mthprc"] = panel["mthprc"].abs()  # an older file format marks a price taken from quotes with a minus sign
     for name, kind in MONTHLY_COLUMNS.items():
         if kind == "text":
             panel[name] = panel[name].fillna("")

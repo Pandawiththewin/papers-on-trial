@@ -53,7 +53,7 @@ Code is licensed GPL-2.0-only (see `LICENSE`); text is CC BY 4.0.
 
 ## The wall around licensed data
 
-Some of the data comes under a licence that forbids loading it into AI tools, and this project is built with one. So licensed files live on an encrypted drive that is open only while no AI is running, and only a small report leaves it: monthly returns of portfolios with at least 20 stocks a side, rounded, with no names or stock numbers. The rules are in `protocol/release_rules.yaml`, the code in `pot/vault/`, and the owner's setup steps in `docs/owner-setup.md`.
+Some of the data comes under a licence that forbids loading it into AI tools, and this project is built with one. So licensed files live on an encrypted drive that is open only while no AI is running, and only a small report leaves it: monthly returns of portfolios with at least 20 stocks a side, rounded, with no names or stock numbers, and for the final run the trading costs as one total per year. The rules are in `protocol/release_rules.yaml`, the code in `pot/vault/`, and the owner's setup steps in `docs/owner-setup.md`.
 
 This guards against accidents and careless code, not against code written to leak on purpose. A report's signature shows that it was signed with the vault's key and not changed since; it does not prove the numbers are right. So far the wall has only been tested on made-up data.
 

@@ -45,6 +45,33 @@ def test_a_missing_column_is_named(tmp_path):
         load_crsp_monthly(tmp_path)
 
 
+def test_an_empty_industry_code_means_unknown_and_a_broken_one_is_refused(tmp_path):
+    """The real file leaves the code empty for some rows. That must not stop the load, and it is not a financial firm."""
+    path = write_canary_vault(tmp_path, new_marks(), n_stocks=3, n_months=24)
+    table = pd.read_csv(path)
+    table["SICCD"] = table["SICCD"].astype("float64")
+    table.loc[[0, 5], "SICCD"] = np.nan
+    table.to_csv(path, index=False)
+    panel = load_crsp_monthly(tmp_path)
+    assert panel["siccd"].dtype == "int64" and list(panel["siccd"].iloc[[0, 5]]) == [0, 0]
+    assert (panel["siccd"].drop(index=[0, 5]) == table["SICCD"].drop(index=[0, 5]).astype("int64")).all()
+    table.loc[1, "SICCD"] = 6021.5
+    table.to_csv(path, index=False)
+    with pytest.raises(ContractError, match="siccd is not a whole number in 1 rows"):
+        load_crsp_monthly(tmp_path)
+
+
+def test_a_price_with_a_minus_sign_is_read_as_the_price(tmp_path):
+    """Older files mark a price taken from quotes with a minus sign. Paper code must never see the mark as a price."""
+    path = write_canary_vault(tmp_path, new_marks(), n_stocks=3, n_months=24)
+    table = pd.read_csv(path)
+    before = load_crsp_monthly(tmp_path)
+    table.loc[[2, 7], "MthPrc"] = -table.loc[[2, 7], "MthPrc"]
+    table.to_csv(path, index=False)
+    after = load_crsp_monthly(tmp_path)
+    assert (after["mthprc"] >= 0).all() and np.allclose(after["mthprc"], before["mthprc"])
+
+
 def test_panels_and_signals_survive_the_trip(tmp_path):
     save_panel(tmp_path / "panel.npz", PANEL)
     panel = load_panel(tmp_path / "panel.npz")

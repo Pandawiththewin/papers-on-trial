@@ -136,7 +136,7 @@ def _scan(args) -> int:
 
 def _make_canary_vault(args) -> int:
     write_canary_vault(args.folder, new_marks())
-    print("wrote a fake monthly file and the drill's tag")
+    print("wrote the fake files (monthly, daily quotes, public signals, price level) and the drill's tag")
     return 0
 
 
