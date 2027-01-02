@@ -766,3 +766,10 @@ def test_R13_R14_the_whole_case_holds_my_weights_one_month_later_from_january_19
     assert months_of(run.held.index[:1]) == [(1966, 1)]
     assert_weights(run.held["mkt"], mine)
     assert_weights(run.periods["judged"], mine * data.series("mkt")[mine.index])
+
+
+# Added by the lead at the merge (2027-01-02), not by the breaker: while the case has no code, the tests that
+# call it cannot run, and a failing file would stop the merge of every other paper. Inert once signal.py exists.
+pytestmark = pytest.mark.skipif(
+    not (Path(__file__).parent / "signal.py").exists(), reason="the case has no code yet"
+)
