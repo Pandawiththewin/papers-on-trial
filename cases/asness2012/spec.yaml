@@ -1,0 +1,200 @@
+# Gap: the format has no place for the constant of rule R7, which sets the size of every position.
+# The paper picks it after the fact, from the whole sample, so signal.py cannot work it out without
+# looking ahead (the cut-off check of the battery would rightly fail it), and the paper does not print it.
+# Rules concerned: R7, and R9 for the comparison portfolio, which the project must supply as a ready series.
+# Without the constant the fields build the same portfolio at another size, in every month by the same factor.
+paper_id: asness2012
+title: Leverage Aversion and Risk Parity
+kind: market
+calendar: monthly
+series:
+  - {name: mkt, lag: 0}
+  - {name: bond, lag: 0}
+  - {name: vwport, lag: 0}
+traded: [mkt, bond]
+benchmark: vwport
+judged: alpha
+sample:
+  start_year: 1926
+  end_year: 2010
+publication_year: 2012
+sign: 1
+rules:
+  - id: R1
+    text: >-
+      Two assets are held, both of the United States. Stocks (mkt): the CRSP value-weighted stock index, monthly
+      return with dividends. Government bonds (bond): the average of the monthly holding-period returns of the
+      single bonds in the CRSP monthly Treasury database, each bond weighted by its face value outstanding.
+    source: "p. 57, Appendix A, second paragraph; p. 52, Table 1, panel A"
+    basis: stated
+  - id: R2
+    text: >-
+      The data run from January 1926 to June 2010, one value a month. The sample fields hold whole years, so they
+      also count July to December 2010, which the paper does not have.
+    source: "p. 57, Appendix A, first paragraph"
+    basis: stated
+  - id: R3
+    text: >-
+      Every return used below is an excess return: the month's return of the asset in US dollars minus the
+      one-month Treasury bill rate of the same month. The series mkt, bond and vwport already hold excess returns,
+      as decimals, so nothing more is taken off.
+    source: "p. 57, Appendix A, second paragraph and the last formula of the section on constructing RP portfolios"
+    basis: translation
+  - id: R4
+    text: >-
+      Months are counted from the month t at whose end the portfolio is formed; it earns the return of month t+1.
+      The paper's formula dates the same things in the same way: a weight dated t is set at the end of month t and
+      multiplies the excess return of the month after.
+    source: "p. 57, Appendix A, the formula for the weight and the formula for the monthly return"
+    basis: translation
+  - id: R5
+    text: >-
+      At the end of every month t, for each asset separately, estimate its volatility as the sample standard
+      deviation (divisor n-1) of its 36 monthly excess returns of months t-36 to t-1. The return of month t itself
+      is not used. If any of the 36 returns is missing, there is no volatility and no portfolio for month t, so the
+      first portfolio is formed once 36 returns and one further month exist.
+    source: "p. 57, Appendix A, section on constructing RP portfolios; p. 51, left column"
+    basis: translation
+  - id: R6
+    text: >-
+      The raw weight of each asset at the end of month t is one divided by its volatility from R5. No covariance or
+      correlation between the assets is used. Both weights are always positive.
+    source: "p. 57, Appendix A, the formula for the weight; p. 51, left column"
+    basis: stated
+  - id: R7
+    text: >-
+      The weight held is the raw weight times a constant k, the same number for both assets and for all months. k is
+      the number for which the strategy's monthly excess returns (the sum over the two assets of weight times next
+      month's excess return) have the same standard deviation as the excess returns of the value-weighted portfolio
+      of R9. Both standard deviations are taken over the same months, those of the paper's sample in which the
+      strategy has a return. k is fixed from the paper's sample alone and used unchanged in all later months. The
+      weights do not sum to 1. What they exceed 1 by is borrowed at the Treasury bill rate, and what they
+      fall short of 1 by is held in bills.
+    source: "p. 57, Appendix A, paragraph on the second, levered portfolio; p. 51, left column"
+    basis: translation
+  - id: R8
+    text: >-
+      The portfolio is formed anew at the end of every calendar month and held for one month. No cost of trading and
+      no borrowing cost above the bill rate is taken off.
+    source: "p. 57, Appendix A, section on constructing RP portfolios; p. 51, right column, last paragraph"
+    basis: stated
+  - id: R9
+    text: >-
+      The comparison portfolio (vwport) holds the same two assets, stocks and government bonds, each in proportion to
+      its total market capitalization, and is brought back to those proportions every month. Its return is in excess of
+      the one-month Treasury bill rate. It is an input from outside: signal.py reads no market capitalization and has
+      no use for this series except for the constant of R7.
+    source: "p. 53, notes to Table 2; p. 48, notes to Figure 1; p. 51, right column"
+    basis: stated
+  - id: R10
+    text: >-
+      Measurement: regress the strategy's monthly excess return on a constant and the excess return of the
+      value-weighted portfolio of R9 over the sample. The result is the intercept, stated per year. The paper also
+      gives the plain average excess return, and the average of the strategy's return minus that of the value-weighted
+      portfolio.
+    source: "p. 52, left column; p. 53, notes to Table 2"
+    basis: stated
+ambiguities:
+  - id: A1
+    text: >-
+      Which months enter the volatility. The text says the weights are set at each month end with data up to month
+      t-1, without saying in the running text which month is t.
+    options:
+      - "t is the month at whose end the weight is set, so one month is skipped: returns of t-36 to t-1"
+      - "t is the month in which the return is earned, so nothing is skipped: returns of t-35 to t"
+    choice: "t is the month at whose end the weight is set, so one month is skipped: returns of t-36 to t-1"
+    reason: >-
+      The appendix gives formulas with dates. The volatility and the weight carry the date t, and the return of a month
+      is earned on the weight dated one month earlier. With data up to t-1 that leaves one month out. The section that
+      defines the portfolio outweighs the passing descriptions.
+    source: "p. 57, Appendix A; p. 51, left column; p. 48, notes to Figure 1"
+  - id: A2
+    text: How the three-year volatility is computed.
+    options:
+      - "standard deviation around the average of the window, equal weights, divisor n-1"
+      - "the same with divisor n"
+      - "root of the average squared return, without taking off the average"
+    choice: "standard deviation around the average of the window, equal weights, divisor n-1"
+    reason: >-
+      The paper says only that it is a three-year rolling volatility of monthly excess returns. This is the ordinary
+      meaning. The first two options give the same portfolio once the constant of R7 is applied.
+    source: "p. 57, Appendix A, section on constructing RP portfolios"
+  - id: A3
+    text: What is done at the start, before three years of returns exist.
+    options:
+      - "no portfolio until the window of 36 months is full"
+      - "a shorter window at the start"
+    choice: "no portfolio until the window of 36 months is full"
+    reason: The paper names a three-year window and no exception to it. This is also the simplest reading.
+    source: "p. 57, Appendix A, section on constructing RP portfolios"
+  - id: A4
+    text: >-
+      How the constant k gets its value, since it needs the whole sample and the paper does not print it.
+    options:
+      - "a number worked out once from the paper's own sample and then written down as a fixed number"
+      - "worked out again each month from the months so far"
+      - "no constant: weights scaled to sum to 1 each month, the paper's unlevered portfolio"
+    choice: "a number worked out once from the paper's own sample and then written down as a fixed number"
+    reason: >-
+      The paper keeps the constant the same in all periods and sets it after the fact to match the benchmark. It notes
+      that the level of a constant does not matter for statistical inference. The second option is a strategy the paper does not
+      define; the third is another of its portfolios, whose total size changes from month to month.
+    source: "p. 57, Appendix A, section on constructing RP portfolios"
+  - id: A5
+    text: Which benchmark's volatility the levered portfolio is matched to.
+    options:
+      - the value-weighted market portfolio
+      - the 60/40 portfolio of stocks and bonds
+    choice: the value-weighted market portfolio
+    reason: >-
+      The appendix allows either. The notes to the table of the long sample name the value-weighted benchmark. The 60/40
+      portfolio takes its place in the table by country.
+    source: "p. 57, Appendix A; p. 53, notes to Table 2; p. 54, Table 3"
+  - id: A6
+    text: >-
+      What the total market capitalization of bonds is in the value-weighted portfolio, and of which date. Single bonds
+      are weighted by face value outstanding, and the notes speak of total market capitalization each month.
+    options:
+      - "total face value outstanding, as of the end of the month before the return is earned"
+      - "total market value (price times face value), as of the end of the month before the return is earned"
+      - "either of them as of the month of the return itself"
+    choice: "total face value outstanding, as of the end of the month before the return is earned"
+    reason: >-
+      Face value is the only measure of size of a bond the paper names. A portfolio that can be held has to use the size
+      known before the return. The point turns on the data behind the series vwport, not on the code.
+    source: "p. 57, Appendix A, second paragraph; p. 53, notes to Table 2"
+  - id: A7
+    text: >-
+      Which government securities are in the bond average. The paper says every bond in the database and does not say
+      whether Treasury bills, inflation-linked or callable issues are left out.
+    options:
+      - every coupon bond and note in the database, without bills
+      - every security in the database, bills included
+    choice: every coupon bond and note in the database, without bills
+    reason: >-
+      The paper speaks of bonds and uses the Treasury bill as its riskless rate. The point turns on what the database
+      held, which the paper does not describe.
+    source: "p. 57, Appendix A, second paragraph; p. 58, note 4"
+  - id: A8
+    text: Which of the paper's three samples the strategy is written for.
+    options:
+      - "the long sample: US stocks and government bonds from 1926"
+      - "the broad sample: stocks, government bonds, credit and commodities from 1973"
+      - "the global sample: stocks and bonds in 11 countries from 1986"
+    choice: "the long sample: US stocks and government bonds from 1926"
+    reason: >-
+      It comes first in the paper, it is the one the figures on the portfolio's growth and on the efficient
+      frontier show, and the simple construction in the main text is described for stocks and bonds.
+    source: "p. 51, both columns; p. 48, Figure 1; p. 57, Appendix A"
+  - id: A9
+    text: Which return is the one that the paper's claim rests on.
+    options:
+      - "alpha: the intercept on the value-weighted portfolio"
+      - "the average excess return of the strategy alone"
+      - "the average of the strategy's return minus that of the value-weighted portfolio"
+    choice: "alpha: the intercept on the value-weighted portfolio"
+    reason: >-
+      The paper's claim is that the portfolio does better than the market portfolio for its risk, and the intercept is the
+      test it names first for this. The excess return alone also pays for simply holding stocks and bonds. The third
+      option is a further test in the paper, and the field judged has no value for it.
+    source: "p. 52, left column; p. 53, notes to Table 2"

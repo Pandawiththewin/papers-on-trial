@@ -1,0 +1,257 @@
+paper_id: asness2012
+version_read: published
+evidence: portfolio
+primary: T1
+claims:
+  - id: T1
+    text: "Levered risk parity portfolio of US stocks and government bonds: intercept of its monthly excess return on that of the value-weighted stock and bond portfolio, per year."
+    source: "Table 2, panel A, p. 53"
+    sample: {start: 192601, end: 201006}
+    value: 0.0550
+    unit: annual_return
+    t_statistic: 4.30
+    matches_spec: close
+    note: "Alpha: intercept on the value-weighted portfolio. The t-statistic is that of a regression intercept. It is what judged alpha with benchmark vwport measures. Close and not exact for three reasons. The constant of rule R7 has no field, and the number is proportional to it (the t-statistic is not). The fields count July to December 2010. The bond series and vwport will come from other sources. The paper prints the same alpha and t-statistic for the portfolio minus the value-weighted one."
+  - id: T2
+    text: "Levered risk parity portfolio of US stocks and government bonds: average excess return over Treasury bills, per year."
+    source: "Table 2, panel A, p. 53"
+    sample: {start: 192601, end: 201006}
+    value: 0.0799
+    unit: annual_return
+    t_statistic: 4.78
+    matches_spec: close
+    note: "Plain average return of the portfolio of the fields, before the benchmark is taken off: the engine's strategy column, not its judged one. Proportional to the constant of rule R7."
+  - id: T3
+    text: "Levered risk parity portfolio minus the value-weighted stock and bond portfolio, average return per year."
+    source: "Table 2, panel A, p. 53"
+    sample: {start: 192601, end: 201006}
+    value: 0.0415
+    unit: annual_return
+    t_statistic: 2.95
+    matches_spec: different
+    note: "Difference with a slope fixed at 1. The field judged has no value for it."
+  - id: T4
+    text: "Levered risk parity portfolio minus the 60/40 portfolio of stocks and bonds, average return per year."
+    source: "Table 2, panel A, p. 53"
+    sample: {start: 192601, end: 201006}
+    value: 0.0334
+    unit: annual_return
+    t_statistic: 2.93
+    matches_spec: different
+    note: "The risk parity portfolio is the one matched to the volatility of the value-weighted portfolio, since the number equals the difference of the two rows of the table."
+  - id: T5
+    text: "Levered risk parity portfolio minus the 60/40 portfolio: intercept on the value-weighted portfolio, per year."
+    source: "Table 2, panel A, p. 53"
+    sample: {start: 192601, end: 201006}
+    value: 0.0376
+    unit: annual_return
+    t_statistic: 3.33
+    matches_spec: different
+    note: "Alpha. The regressor is the value-weighted portfolio, not the 60/40 one: see decisions.md for the arithmetic. It is not what the engine gives with a 60/40 benchmark."
+  - id: T6
+    text: "Unlevered risk parity portfolio of US stocks and government bonds (weights sum to 1 each month): average excess return over Treasury bills, per year."
+    source: "Table 2, panel A, p. 53"
+    sample: {start: 192601, end: 201006}
+    value: 0.0220
+    unit: annual_return
+    t_statistic: 4.67
+    matches_spec: different
+    note: "The same raw weights, scaled every month to sum to 1. Needs no constant."
+  - id: T7
+    text: "Unlevered risk parity portfolio of US stocks and government bonds: intercept on the value-weighted portfolio, per year."
+    source: "Table 2, panel A, p. 53"
+    sample: {start: 192601, end: 201006}
+    value: 0.0139
+    unit: annual_return
+    t_statistic: 4.44
+    matches_spec: different
+    note: "Alpha: intercept on the value-weighted portfolio. The t-statistic is that of a regression intercept. Needs no constant."
+  - id: T8
+    text: "Broad sample (stocks, government bonds, credit, commodities), levered risk parity portfolio: average excess return, per year."
+    source: "Table 2, panel B, p. 53"
+    sample: {start: 197301, end: 201006}
+    value: 0.0615
+    unit: annual_return
+    t_statistic: 3.57
+    matches_spec: different
+    note: "Four asset classes."
+  - id: T9
+    text: "Broad sample, levered risk parity portfolio: intercept on the value-weighted portfolio of the four asset classes, per year."
+    source: "Table 2, panel B, p. 53"
+    sample: {start: 197301, end: 201006}
+    value: 0.0303
+    unit: annual_return
+    t_statistic: 2.52
+    matches_spec: different
+    note: "Alpha: intercept on the value-weighted portfolio. The t-statistic is that of a regression intercept. The same alpha is printed for the portfolio minus the value-weighted one."
+  - id: T10
+    text: "Broad sample, levered risk parity portfolio minus the value-weighted portfolio, average return per year."
+    source: "Table 2, panel B, p. 53"
+    sample: {start: 197301, end: 201006}
+    value: 0.0184
+    unit: annual_return
+    t_statistic: 1.43
+    matches_spec: different
+    note: "Not marked significant in the table, while the text on p. 52 calls it significant."
+  - id: T11
+    text: "Broad sample, unlevered risk parity portfolio: average excess return, per year."
+    source: "Table 2, panel B, p. 53"
+    sample: {start: 197301, end: 201006}
+    value: 0.0339
+    unit: annual_return
+    t_statistic: 3.65
+    matches_spec: different
+    note: "Four asset classes, weights sum to 1 each month."
+  - id: T12
+    text: "Broad sample, unlevered risk parity portfolio: intercept on the value-weighted portfolio, per year."
+    source: "Table 2, panel B, p. 53"
+    sample: {start: 197301, end: 201006}
+    value: 0.0168
+    unit: annual_return
+    t_statistic: 2.65
+    matches_spec: different
+    note: "Alpha: intercept on the value-weighted portfolio. The t-statistic is that of a regression intercept."
+  - id: T13
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in Austria, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0077
+    unit: annual_return
+    t_statistic: 1.00
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T14
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in Belgium, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0127
+    unit: annual_return
+    t_statistic: 1.26
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T15
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in Canada, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0165
+    unit: annual_return
+    t_statistic: 1.71
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T16
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in France, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0051
+    unit: annual_return
+    t_statistic: 0.43
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T17
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in Germany, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0089
+    unit: annual_return
+    t_statistic: 0.62
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T18
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in Italy, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0053
+    unit: annual_return
+    t_statistic: 0.34
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T19
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in Japan, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0285
+    unit: annual_return
+    t_statistic: 2.27
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T20
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in the Netherlands, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0088
+    unit: annual_return
+    t_statistic: 0.83
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T21
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in Spain, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0100
+    unit: annual_return
+    t_statistic: 0.74
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T22
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in the United Kingdom, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0052
+    unit: annual_return
+    t_statistic: 0.58
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T23
+    text: "Levered risk parity portfolio minus the 60/40 portfolio in the United States, average return per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0264
+    unit: annual_return
+    t_statistic: 2.13
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio."
+  - id: T24
+    text: "Levered risk parity portfolio in the United States, average excess return, per year."
+    source: "Table 3, panel A, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0743
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: "Levered portfolio of MSCI country stocks and the J.P. Morgan government bond index of the country, matched to the volatility of the 60/40 portfolio. The table gives no t-statistic for it."
+  - id: T25
+    text: "Global levered risk parity portfolio of 11 countries minus the global 60/40 portfolio, average return per year."
+    source: "Table 3, panel B, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0235
+    unit: annual_return
+    t_statistic: 2.42
+    matches_spec: different
+    note: "Countries pooled, each weighted by the market capitalization of its stocks."
+  - id: T26
+    text: "Global levered risk parity portfolio of 11 countries, average excess return, per year."
+    source: "Table 3, panel B, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0462
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: "Countries pooled, each weighted by the market capitalization of its stocks. The table gives no t-statistic for it."
+  - id: T27
+    text: "Global levered risk parity portfolio without the United States minus the 60/40 portfolio, average return per year."
+    source: "Table 3, panel B, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0184
+    unit: annual_return
+    t_statistic: 2.04
+    matches_spec: different
+    note: "Countries pooled, each weighted by the market capitalization of its stocks."
+  - id: T28
+    text: "Global levered risk parity portfolio without the United States, average excess return, per year."
+    source: "Table 3, panel B, p. 54"
+    sample: {start: 198601, end: 201006}
+    value: 0.0211
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: "Countries pooled, each weighted by the market capitalization of its stocks. The table gives no t-statistic for it."
