@@ -46,18 +46,21 @@ rules:
   - id: R5
     text: >-
       On every other trading day hold no stocks and keep all the money in Treasury bills (weight 0). This
-      covers all days from Day +4 to Day -2, however many trading days the month has,
-      the days in the middle of the month included. This is the project's translation, not a strategy of the
+      covers the returns of all days from Day +4 to Day -2, however many trading days the month has,
+      the days in the middle of the month included. In the engine the weight is 0 on the rows of Day +3 to
+      Day -3, because a weight on a row earns the return of the next row. These are all the rows that R4
+      does not name, so every row falls under exactly one of R4 and R5. This is the project's translation, not a strategy of the
       paper: when a paper reports no strategy but compares average returns on certain days with the others,
       the case holds the market on those days and bills on all others.
     source: "p. 49, section Prior Studies, the switching strategy of an earlier study"
     basis: translation
   - id: R6
     text: >-
-      The positions follow from the exchange's calendar alone, which is known in advance. The trading days
+      The positions follow from the exchange's calendar alone, which is taken as known in advance. The trading days
       are the dates present in the daily market series, Saturdays included in the years when the exchange
-      traded on Saturdays. The first day held is the first of the four days that exists in the data. Nothing is
-      estimated, no price or return enters the decision, and there is no start-up window. No month and no
+      traded on Saturdays. The engine cannot hold the first date of the data, because its weight would have
+      to stand on a row before the data begin, so the first return the strategy can earn is that of the
+      second date. Nothing is estimated, no price or return enters the decision, and there is no start-up window. No month and no
       day is left out.
     source: "p. 51, notes to Table 1"
     basis: translation
@@ -70,8 +73,9 @@ rules:
     text: >-
       Measurement: the paper compares the mean daily return of the index over Days -1 to +3 with its mean
       daily return over the other days, which for this purpose are Days -10 to -2 and Days +4 to +10, and
-      tests whether the difference is zero. Day -1 is counted with the month that follows it. The returns are those of the index itself, with no bill rate
-      taken off. The project judges instead what the strategy of R4 and R5 earns beyond what its average
+      tests whether the difference is zero. The paper's own unit is one change of month with the trading
+      days around it, and no weight depends on this. The returns are those of the index itself, with no
+      bill rate taken off. The project judges instead what the strategy of R4 and R5 earns beyond what its average
       position alone would have earned.
     source: "p. 51, notes to Table 1"
     basis: translation
@@ -131,7 +135,9 @@ ambiguities:
     choice: with dividends
     reason: >-
       The paper speaks of market returns without naming a price index, and the project's market series is a
-      total return. The point turns on which column of the CRSP file the authors used.
+      total return. The point turns on which column of the CRSP file the authors used, and the paper cannot
+      settle it. It does not touch the weights, because no return enters them, and it moves both averages
+      of the paper's comparison about equally. Settled by the lead on 2027-01-02.
     source: "p. 50, section Aggregate Market Returns at the Turn of the Month, first paragraph"
   - id: A6
     text: >-
