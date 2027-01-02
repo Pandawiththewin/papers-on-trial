@@ -10,7 +10,7 @@
  "journal": "AER",
  "kind": "market",
  "links": {
-  "code": null,
+  "code": "cases/kamstra2003/signal.py",
   "review": "cases/kamstra2003/review.md",
   "spec": "cases/kamstra2003/spec.yaml"
  },
@@ -18,7 +18,7 @@
  "protocol_version": "draft",
  "provisional": true,
  "schema": "pot.site/1",
- "state": "rules_written",
+ "state": "coded",
  "title": "Winter Blues: A SAD Stock Market Cycle",
  "uses_wrds": false,
  "year": 2003
