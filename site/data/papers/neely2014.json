@@ -12,7 +12,7 @@
  "kind": "market",
  "links": {
   "code": null,
-  "review": null,
+  "review": "cases/neely2014/review.md",
   "spec": "cases/neely2014/spec.yaml"
  },
  "not_tested_reason": null,
