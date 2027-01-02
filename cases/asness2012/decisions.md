@@ -138,3 +138,10 @@ The paper prints no count of months. What it does give:
 10. **The sample of a claim.** The page wants the paper's stated months. Where a start-up window shortens the sample without the paper saying so, there is no field for the months really used.
 11. **Reading a file in one request** worked here.
 12. **"Engine gaps" for the checks.** A gap can also lie in the battery's made-up markets (gap 3). The page speaks only of the engine.
+
+## Correction by the lead (2027-01-02)
+
+The reason given for decision 1 was wrong in one point. The levered portfolio is not the unlevered one times a constant. The unlevered weights are scaled anew each month so that they add up to one, while the levered weights use one constant for all months. The two are different portfolios, and the paper reports both. The decision stands for another reason: the unlevered portfolio is the version the paper reports that needs no constant fitted on the whole sample. Its test is close to the levered one's, not the same.
+
+Two more facts belong to decision 4. The paper's bonds are Treasury bonds of all maturities, with an average duration of about 5.6 years, and the paper's own note says that longer bonds would weaken its results. The project's `bond` series is a long-term bond return, the only free one. So the built strategy differs from the paper's in the direction that, by the paper's own note, weakens its result, and the site must say so. And the engine multiplies the weights by the series as it gets them, so `bond` must reach the engine as a return over the bill rate. Taking the bill rate off inside the code would correct only the volatilities.
+
