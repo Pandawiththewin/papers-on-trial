@@ -163,3 +163,14 @@ Two choices of the breaker's tests are accepted as they are: weights must not ch
 ## What to expect, written before any run
 
 From the rounded numbers of the paper's Table 2 (p. 53), with an assumed correlation of 0.73 to 0.83 between the two portfolios, the unlevered portfolio's yearly alpha against 60/40 comes out near 0.8 to 1.0 percent, with a t-statistic near 3.0. That is for the paper's own bonds and years. The project's longer bonds should lower it, by the paper's own note (note 4, pp. 58-59). This is the breaker's arithmetic and not a claim of the paper, and no check uses it.
+
+## Settled after the breaker's second stage (2027-01-02)
+
+The breaker accepted the code. The lead's decisions on its findings, by their numbers:
+
+1. A volatility of zero. Accepted as proposed. R5 gains a sentence: if the 36 returns of an asset are all equal, there is no portfolio for that month and both weights are empty. The code must look at the returns themselves (the highest of the 36 above the lowest) and not at a deviation that rounding can leave a hair above zero. The breaker's test for this was marked as an expected failure; the mark comes off with the correction of the code. Neither real series is expected to have 36 equal monthly returns, so this should change no real month; the count of months in the check run shows it (point 4).
+2. The tests of the first stage on the bill rate had become empty when the bill rate left the list of series. The breaker's new test stands in their place.
+3. The battery's market in which nothing works says little for this case: weights upside down and half and half pass it too. Noted for the project's battery. For this case the breaker's own tests carry the check, and they caught every wrong version tried.
+4. A gap in the first 36 months of a series would only delay the first portfolio, without an error. At the check run the lead checks that the first month with a position is August 1929 and that the months counted match the sample.
+
+The open point A1 (whether month t itself is left out of the 36) stays as settled after the first stage. The second breaker, too, found that the paper cannot settle it.

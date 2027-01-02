@@ -56,7 +56,8 @@ The lead's decisions on the breaker's findings, by the numbers of the findings i
 - (a) From 1 September 1994 to 31 March 2011 the public list equals the dates of the paper's own table of meetings (p. 56) plus 26 March 1996.
 - (b) Every listed date from 1995 on is a trading day of the market series.
 - (c) Every meeting was known earlier than the trading day before its date.
-- (d) None of the unscheduled days the paper names (p. 6, footnote 8) is in the list, and there are eight dates a year.
+- (d) None of the unscheduled days the paper names (p. 6, footnote 8) is in the list. The count of dates in each year is listed: eight scheduled meetings a year are expected from 1981 on, and each year with another count is explained (a scheduled meeting that was called off, for one).
+- (e) No date is listed twice.
 
 ### What to expect, written before any run
 
@@ -165,3 +166,12 @@ Other: 98 of the 131 returns from 2 pm to 2 pm are positive and 33 negative (p. 
 - **Publication year of a working paper.** The page does not say whether the year of the working paper or of the article counts when the copy read is the working paper.
 - **Kinds of security.** The rule about ordinary common shares does not apply.
 - **Meetings as data.** The page has no place for a rule about which events are dropped. The lead has settled it: a dropped date is a rule that the code applies (R5).
+
+## Settled after the breaker's second stage (2027-01-02)
+
+The breaker accepted the code, which needs no change. The lead's decisions on its findings, by their numbers:
+
+1. When a meeting was known. The project's public list takes every scheduled meeting as known from 1 January of its year. That is an assumption of the project's data and not a record of the day each date was announced, so the code's check of what was known, though right, never decides anything on the real list. The paper treats the dates of scheduled meetings as known in advance. Check (c) above is therefore passed by construction, and is kept only as a guard against a change of the list.
+2. The comparison of the real list with the paper's own table is check (a) above. It is made before the check run.
+3. Six wrong versions had slipped past the tests; the breaker's five new tests catch them and stand. That includes the test on a date listed twice, and check (e) was added to the list above for it.
+4. The battery lets most wrong versions of this case through, because no cut of the data can change a weight that is compared. Noted for the project's battery. The case's own tests catch every wrong version tried.

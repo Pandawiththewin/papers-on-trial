@@ -104,3 +104,12 @@ These points describe the brief as I first read it. The lead has since reworded 
 - **How it is judged.** The sentence on `alpha` speaks of a strategy always invested in several assets. This one is always invested, but in one of two at a time. I read it as covered, as in `toy_stock_bond`. For this paper `timing` would be closer to the printed number.
 - **Whole years.** The data stop on December 18, 2001. The brief does not say whether such a year is whole. I read it strictly and ended in 2000.
 - **Claims per country.** The role page asks for slopes where the evidence is a regression, the brief asks for pooled rows at most, and there are none. I put the two countries' figures under "Other numbers".
+
+## Settled after the breaker's second stage (2027-01-02)
+
+The breaker accepted the code. The lead's decisions on its findings, by their labels:
+
+- S1, S2 and S3 (the year of publication, years after the paper's sample, and very short tables were not tested): closed by the breaker's three new tests, which stand.
+- S4 (the battery alone stops few wrong versions of this case): noted for the project's battery. The case's own tests catch every wrong version tried.
+- S5: the average weights are exactly one half each only if the returns cover every month of the sample. The engine refuses a gap inside the data but not a late start. At the check run the lead checks that the record shows 216 months in the sample and 216 covered.
+- S6: the breaker found that the project's `country_` series are offered as returns over the US bill rate. In the measure judged this cancels, because the strategy and the half-and-half portfolio are both fully invested. The levels are another matter: the strategy's and the benchmark's own returns, where the site shows them, would be returns over US bills and must be labelled so. The lead confirms this against the loader before the first run, and the data notes say what the series are.

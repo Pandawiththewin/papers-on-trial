@@ -52,8 +52,9 @@ rules:
       At the end of every month t, for each asset separately, estimate its volatility as the sample standard
       deviation (divisor n-1) of its 36 monthly excess returns of months t-36 to t-1. The return of month t itself
       is not used. If any of the 36 returns is missing, there is no volatility and no portfolio for month t, so the
-      first portfolio is formed once 36 returns and one further month exist. The rule for a missing return is the
-      project's own; the paper does not give one.
+      first portfolio is formed once 36 returns and one further month exist. If the 36 returns of an asset are all
+      equal, its volatility is zero and there is no portfolio for month t: both weights are empty. The rules for a
+      missing return and for 36 equal returns are the project's own; the paper gives neither.
     source: "p. 57, Appendix A, section on constructing RP portfolios; p. 51, left column"
     basis: translation
   - id: R6
