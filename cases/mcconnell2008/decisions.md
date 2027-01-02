@@ -26,7 +26,25 @@ Decided before any run on real data.
 5. **Primary claim.** T1 stays, `different`, with `other_statistic`. Its note now says that the paper's returns have no bill rate taken off while the project's series is a return over the bill rate. The marks and units of the other claims stand.
 6. **Value-weighted. Closes A1.** It comes first in the table, and it is the series the project has.
 
-Still open: A5, whether the paper's index includes dividends.
+A5, whether the paper's index includes dividends, was left open here. It is closed in the next part, number 8.
+
+## Settled after the breaker's first stage (2027-01-02)
+
+Decided before any run on real data. The numbers are those of the findings in `review.md`.
+
+1. **A primary claim that cannot be compared.** T1 is marked `different` from what the case builds, so it cannot be compared with the project's number. The case does not change. The project's rule for such claims, fixed before any real run, applies. The check run is still made once. It records the project's own number for the paper's own years, with the words "not comparable" and the reason. The sealed run may follow, because the claims file said so in advance. The site says that the number was not checked against the paper's own number, and why.
+2. **The rows of R5.** R5 named its days by their returns, while a weight sits on a row and earns the return of the next row. It now also says that the weight is 0 on the rows of Day +3 to Day -3. R4 has the rows of Day -2 to Day +2, so every row falls under exactly one of the two rules.
+3. **The calendar.** R6 now says that the calendar is taken as known in advance. There is an exception. When the market is closed at short notice on what would have been the last trading day of a month, the weight on the row before the new last day rests on something nobody knew that day. This is one day's return in a handful of months over eighty years, and the paper's own count of days moves the same way.
+4. **The first day held.** The wording of R6 is corrected. The engine cannot hold the first date of the data, so the first return the strategy can earn is that of the second date.
+5. **The month of Day -1.** R8 and "Engine gaps" said that the last trading day of a month is counted with the month that follows it. The paper does not say that, and the statement is taken out. The paper's own unit is one change of month with the trading days around it. No weight depends on this.
+6. **The note of T1.** It now names all three reasons why the number differs from what the case builds: `other_statistic` first, then `other_years` and `other_series`.
+7. **A last month that ends a day or two early.** The project's tolerance for this stays, and the case does not change. Two checks on dates are listed under "Checks on dates before the first run".
+8. **Dividends. Closes A5.** The paper cannot settle whether its index includes them. The point does not touch the weights, because no return enters them, and it moves both averages about equally.
+
+## Checks on dates before the first run (dates only, no returns; the lead makes them)
+
+- (a) The daily series has a row for each Saturday session in the years when the exchange traded on Saturdays. The lead's fourth decision under "Settled by the lead (2027-01-02)" rests on it.
+- (b) For each run, the daily file holds days after the last day of the run's last month, so that the last trading day of that month is certain.
 
 ## Series in the paper
 
@@ -48,7 +66,7 @@ Still open: A5, whether the paper's index includes dividends.
 None at the heart of the strategy. Three small differences:
 
 - **The statistic.** The paper's number is a difference of mean daily returns. The engine gives returns per calendar month of a strategy. They can be linked by arithmetic but not compared directly. If a month has N trading days of which a share p = 4/N is held, the timing return per month is about N x p x (1 - p) times the difference of the two means, when the means cover all days of the month. This formula is the reader's and not in the paper.
-- **The month a turn belongs to.** The paper counts Day -1 with the new month. The engine's monthly table puts Day -1 in the old month and Days +1 to +3 in the new one. This does not change the average, but the single months differ.
+- **The month a turn belongs to.** The paper's own unit is one change of month with the trading days around it. The engine's monthly table puts Day -1 in the old month and Days +1 to +3 in the new one. This does not change the average, but the single months differ. No weight depends on this.
 - **Bill rate.** The paper's returns are not reduced by the bill rate, the engine's are. Over a single day this is very small.
 
 ## Data needed
