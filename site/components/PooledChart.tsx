@@ -71,7 +71,7 @@ export function PooledChart({ pooled, fake }: { pooled: Shown; fake: boolean }) 
   return (
     <figure className="sheet" style={{ margin: 0 }}>
       <header>
-        <h2>Average monthly return, before and after publication{!pooled.net && ": whole-market strategies"}</h2>
+        <h2>Average monthly return, before and after publication</h2>
         <p className="small">Every paper counts equally. The bar through each dot is a {level} interval, the range of averages that fit the data.</p>
       </header>
       <ul className="legend">
@@ -96,7 +96,7 @@ export function PooledChart({ pooled, fake }: { pooled: Shown; fake: boolean }) 
         {!pooled.net && (
           <>
             Averaged are {pooled.papers.own} papers in their own years, {pooled.papers.gap} in the gap and {pooled.papers.post}{" "}
-            after publication, all before costs, because no researched cost exists for them. Papers that were not tested are
+            after publication, all before trading costs, because no researched cost exists for trading a whole market decades ago. Papers that were not tested are
             left out.
           </>
         )}

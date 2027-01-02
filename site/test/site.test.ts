@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ScoreboardRow } from "../lib/contract.ts";
 import { dayName, fixed, monthName, names, paperName, percent, years } from "../lib/format.ts";
-import { parseMarkdown } from "../lib/markdown.ts";
+import { parseMarkdown, type Block } from "../lib/markdown.ts";
 import { DEMO_NOTICE, WRDS_LINE, demoNotice, wrdsLine } from "../lib/notices.ts";
 import { runningTotal, ticks, yearEnds } from "../lib/series.ts";
 import { NO_FILTERS, filterRows, sortRows } from "../lib/table.ts";
@@ -114,4 +115,12 @@ it("reads the Markdown the guide uses", () => {
     },
     { kind: "list", ordered: false, items: [[{ kind: "text", text: "x y" }], [{ kind: "code", text: "z" }]] },
   ]);
+});
+
+it("shows the whole guide of the repository, with no mark left over that the parser does not know", () => {
+  const blocks = parseMarkdown(readFileSync("../docs/how-it-works.md", "utf8"));
+  const parts = (block: Block) => (block.kind === "list" ? block.items.flat() : block.content);
+  const text = blocks.flatMap(parts).filter((part) => part.kind !== "code").map((part) => part.text);
+  expect(blocks.filter((block) => block.kind === "heading").length).toBeGreaterThan(10);
+  expect(text.filter((words) => /\*\*|`|\]\(|^[>|#]|\n/.test(words))).toEqual([]);
 });

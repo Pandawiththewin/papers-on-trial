@@ -3,27 +3,36 @@ import { PooledChart } from "@/components/PooledChart";
 import { Scoreboard } from "@/components/Scoreboard";
 import { PageLink } from "@/components/PageLink";
 import { GLYPH_LIMIT } from "@/components/WindowGlyph";
-import { OUTCOMES, STATES } from "@/lib/contract";
-import { paperName, percent } from "@/lib/format";
+import { MARKET_OUTCOMES, STATES } from "@/lib/contract";
+import { monthName, paperName, percent } from "@/lib/format";
 import { siteData } from "@/lib/load";
-import { COSTS_EXCLUDED, OUTCOME_MEANING, STATE_LABEL, STATE_MEANING } from "@/lib/words";
+import { OUTCOME_MEANING, STATE_LABEL, STATE_MEANING, WHY_BEFORE_COSTS } from "@/lib/words";
 
 export default function Home() {
   const { board } = siteData();
   const { totals } = board;
+  const notTested = board.unfinished.filter((p) => p.state === "not_tested").length;
   return (
     <>
       <section className="wrap hero">
         <div className="hero-text">
           <h1>A strategy was published. Did it keep working?</h1>
           <p>
-            Papers on Trial takes {totals.planned} published trading-strategy papers, turns each one&apos;s rules into code,
-            and tests it on the years the authors studied. Then it runs the same code on the years after publication, with
-            trading costs, and gives the paper one of five outcomes whose rules were fixed in advance.
+            Papers on Trial takes {totals.planned} published strategies that trade whole markets, or ready-made groups of
+            shares, and never pick single stocks. It turns each paper&apos;s rule into code and tests it on the years the
+            authors studied. Then it runs the same code on the years after the paper came out, up to{" "}
+            {monthName(board.data_through)}. All of that is recorded history: nothing is traded, and nothing is tested on the
+            future.
+          </p>
+          <p>
+            Each paper gets one of four outcomes, by rules that are fixed and published before the first real run, or is listed
+            as not tested, with the reason.
           </p>
           <p className="small">
             {totals.finished} of {totals.planned} papers have an outcome.
-            {board.provisional && " Every outcome shown here is provisional until all of them are in."}
+            {board.protocol_version === "draft" && " The rules are still drafts, and no strategy has been run on real data."}
+            {board.provisional && totals.finished > 0 &&
+              ` Every outcome shown here is provisional until each of the ${totals.planned} papers has a result or is recorded as not tested.`}
           </p>
         </div>
         {totals.pooled ? (
@@ -34,7 +43,7 @@ export default function Home() {
           <p className="sheet">
             {totals.finished === 0
               ? "No paper has an outcome yet, so there is no average to show."
-              : "The average over all papers is shown once every whole-market paper is finished."}
+              : "The average over all papers is shown once every paper is finished and all are judged together."}
           </p>
         )}
       </section>
@@ -47,7 +56,7 @@ export default function Home() {
       <section className="wrap band" aria-labelledby="outcomes">
         <h2 id="outcomes">Papers per outcome</h2>
         <dl className="tally">
-          {OUTCOMES.map((outcome) => (
+          {MARKET_OUTCOMES.map((outcome) => (
             <div key={outcome}>
               <dt>
                 <OutcomeLabel outcome={outcome} />
@@ -61,6 +70,16 @@ export default function Home() {
               <dd className="small">{OUTCOME_MEANING[outcome]}</dd>
             </div>
           ))}
+          <div>
+            <dt>{STATE_LABEL.not_tested}</dt>
+            <dd className="count">{notTested}</dd>
+            <dd className="ticks" aria-hidden="true">
+              {Array.from({ length: notTested }, (_, i) => (
+                <i key={i} />
+              ))}
+            </dd>
+            <dd className="small">No fair test was possible. The paper stays in the count, and its page gives the reason.</dd>
+          </div>
         </dl>
       </section>
 
@@ -72,8 +91,7 @@ export default function Home() {
             per year. That ratio is descriptive, not tested. Open a paper to see its rules, its chart and its checks.
           </p>
           <p className="small">
-            Returns are averages per month, after costs where a cost series exists. {COSTS_EXCLUDED} Papers tagged
-            &quot;before costs&quot; have none. In the small bars the red line is publication, and a bar stops at{" "}
+            Returns are averages per month, beyond what the strategy is compared with. {WHY_BEFORE_COSTS} Each paper&apos;s page gives the cost that would have used up its return. In the small bars the red line is publication, and a bar stops at{" "}
             {percent(GLYPH_LIMIT, 0)} a month. &quot;n/a&quot; means too few months, or an original return too weak to take a
             share of.
           </p>

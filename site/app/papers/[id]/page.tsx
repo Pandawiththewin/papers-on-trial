@@ -7,8 +7,8 @@ import { FINISHED, WINDOWS, type Card, type Stat, type UnfinishedPaper } from "@
 import { fixed, names, paperName, percent, years } from "@/lib/format";
 import { siteData } from "@/lib/load";
 import {
-  CHECK_LABEL, COSTS_EXCLUDED, EVIDENCE_LABEL, EVIDENCE_MEANING, KIND_LABEL, OUTCOME_LABEL, REPLICATION_LABEL,
-  REPLICATION_MEANING, REPOSITORY, STATE_LABEL, STATE_MEANING, TAG_LABEL, TAG_MEANING, WINDOW_LABEL,
+  BREAK_EVEN, CHECK_LABEL, COSTS_EXCLUDED, EVIDENCE_LABEL, EVIDENCE_MEANING, KIND_LABEL, OUTCOME_LABEL, REPLICATION_LABEL,
+  REPLICATION_MEANING, REPOSITORY, STATE_LABEL, STATE_MEANING, TAG_LABEL, TAG_MEANING, WHY_BEFORE_COSTS, WINDOW_LABEL,
 } from "@/lib/words";
 
 type Props = { params: Promise<{ id: string }> };
@@ -87,7 +87,7 @@ function WindowTable({ card }: { card: Card }) {
       </div>
       <p className="small">
         A t-statistic says how far an average is from zero, measured in units of its own uncertainty; about 2 or more is hard
-        to get by luck in a single test. Windows with fewer than 20 months show n/a. {net && COSTS_EXCLUDED}
+        to get by luck in a single test. {card.kind === "market" && "Returns are beyond what the strategy is compared with. "}Windows with fewer than 20 months show n/a. {net && COSTS_EXCLUDED}
       </p>
       <Retained card={card} />
       <p>
@@ -112,12 +112,11 @@ function Costs({ card }: { card: Card }) {
       <section className="sheet">
         <h2>Trading costs</h2>
         <p>
-          No researched cost exists for trading the whole market in the early decades, so market strategies are shown before
-          costs.
+          {WHY_BEFORE_COSTS} {BREAK_EVEN}
         </p>
         <dl className="facts">
           <div><dt>Position changes after publication</dt><dd>{costs.position_changes}</dd></div>
-          <div><dt>One-way cost that would use up the whole return after publication</dt><dd>{percent(costs.break_even_one_way)}</dd></div>
+          <div><dt>Break-even cost of one purchase or one sale (n/a if there was no return above zero to use up)</dt><dd>{percent(costs.break_even_one_way)}</dd></div>
         </dl>
       </section>
     );
@@ -278,7 +277,7 @@ export default async function PaperPage(props: Props) {
               {card.tags.map((tag) => <li key={tag}><strong>{TAG_LABEL[tag]}:</strong> {TAG_MEANING[tag]}</li>)}
             </ul>
           )}
-          {card.provisional && <p className="small">Provisional: outcomes are final only when all papers are in.</p>}
+          {card.provisional && <p className="small">Provisional: outcomes are final only when every paper has a result or is recorded as not tested, and all are judged together.</p>}
           {card.windows.own.net && <p className="small">{COSTS_EXCLUDED}</p>}
         </div>
       </header>
@@ -288,7 +287,10 @@ export default async function PaperPage(props: Props) {
           <WindowTable card={card} />
           <section className="sheet">
             <h2>The rules</h2>
-            <p>What the stocks or the market are judged by, as named in the rules file: {card.signal}</p>
+            <p>
+              {card.kind === "market" ? "The series and dates the rule looks at" : "What the stocks are ranked by"}, as named in the
+              rules file: {card.signal}
+            </p>
             <ol className="rules">
               {card.rules.map((rule) => (
                 <li key={rule.id}>
@@ -319,7 +321,7 @@ export default async function PaperPage(props: Props) {
             <h2>How much we built ourselves</h2>
             <h3>{EVIDENCE_LABEL[card.evidence]}</h3>
             <p>{EVIDENCE_MEANING[card.evidence]} {card.evidence_note}</p>
-            <h3>Replication: {REPLICATION_LABEL[card.replication].toLowerCase()}</h3>
+            <h3>Check against the number in the paper: {REPLICATION_LABEL[card.replication].toLowerCase()}</h3>
             <p>{REPLICATION_MEANING[card.replication]} {card.replication_note}</p>
             {ratio && (
               <p>
