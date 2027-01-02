@@ -1,0 +1,221 @@
+paper_id: mcconnell2008
+version_read: published
+evidence: event_study
+primary: T1
+claims:
+  - id: T1
+    text: "Mean daily return of the value-weighted US market over Days -1 to +3 minus its mean daily return over the other days, whole period."
+    source: "Table 1, panel C, column Difference, p. 51"
+    sample: {start: 192601, end: 200512}
+    value: 0.0015
+    unit: slope
+    t_statistic: 8.06
+    matches_spec: different
+    note: "why_different: other_statistic. The paper forms no portfolio and prints no monthly or yearly return of being in the market only at the turn of the month. Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.15 percent. The returns have no bill rate taken off. The other days are Days -10 to -2 and +4 to +10 only. The t appears to come from one observation per month (see decisions.md), so it is not a t of daily returns. The public daily market series begins in July 1926, six months after the panel."
+  - id: T2
+    text: "Mean daily return of the value-weighted US market over Days -1 to +3, the days the strategy holds the market; nothing taken off."
+    source: "Table 1, panel C, column Day (-1, +3), p. 51"
+    sample: {start: 192601, end: 200512}
+    value: 0.0016
+    unit: slope
+    t_statistic: 9.60
+    matches_spec: different
+    note: "Kind: mean return per day, not per month or year; filed under slope for want of a unit for daily returns. Printed as 0.16 percent."
+  - id: T3
+    text: "Mean daily return of the value-weighted US market over the other days, when the strategy is in bills; nothing taken off."
+    source: "Table 1, panel C, column Other Days, p. 51"
+    sample: {start: 192601, end: 200512}
+    value: 0.0001
+    unit: slope
+    t_statistic: 0.87
+    matches_spec: different
+    note: "Kind: mean return per day, not per month or year; filed under slope for want of a unit for daily returns. Printed as 0.01 percent."
+  - id: T4
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, value-weighted US market, years after the earlier study."
+    source: "Table 1, panel A, column Difference, p. 51"
+    sample: {start: 198701, end: 200512}
+    value: 0.0015
+    unit: slope
+    t_statistic: 3.78
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.15 percent."
+  - id: T5
+    text: "Mean daily return of the value-weighted US market over Days -1 to +3, the days the strategy holds the market; nothing taken off."
+    source: "Table 1, panel A, column Day (-1, +3), p. 51"
+    sample: {start: 198701, end: 200512}
+    value: 0.0015
+    unit: slope
+    t_statistic: 4.35
+    matches_spec: different
+    note: "Kind: mean return per day, not per month or year; filed under slope for want of a unit for daily returns. Printed as 0.15 percent."
+  - id: T6
+    text: "Mean daily return of the value-weighted US market over the other days, when the strategy is in bills; nothing taken off."
+    source: "Table 1, panel A, column Other Days, p. 51"
+    sample: {start: 198701, end: 200512}
+    value: -0.00001
+    unit: slope
+    t_statistic: -0.07
+    matches_spec: different
+    note: "Kind: mean return per day, not per month or year; filed under slope for want of a unit for daily returns. Printed as -0.00 percent in the table; the text on the same page gives -0.001 percent, which is used here."
+  - id: T7
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, value-weighted US market, years of the earlier study."
+    source: "Table 1, panel B, column Difference, p. 51"
+    sample: {start: 192601, end: 198612}
+    value: 0.0015
+    unit: slope
+    t_statistic: 7.07
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.15 percent."
+  - id: T8
+    text: "Mean daily return of the value-weighted US market over Days -1 to +3, the days the strategy holds the market; nothing taken off."
+    source: "Table 1, panel B, column Day (-1, +3), p. 51"
+    sample: {start: 192601, end: 198612}
+    value: 0.0016
+    unit: slope
+    t_statistic: 8.50
+    matches_spec: different
+    note: "Kind: mean return per day, not per month or year; filed under slope for want of a unit for daily returns. Printed as 0.16 percent."
+  - id: T9
+    text: "Mean daily return of the value-weighted US market over the other days, when the strategy is in bills; nothing taken off."
+    source: "Table 1, panel B, column Other Days, p. 51"
+    sample: {start: 192601, end: 198612}
+    value: 0.0001
+    unit: slope
+    t_statistic: 0.98
+    matches_spec: different
+    note: "Kind: mean return per day, not per month or year; filed under slope for want of a unit for daily returns. Printed as 0.01 percent."
+  - id: T10
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, value-weighted US market, first half of the later years."
+    source: "p. 52, text"
+    sample: {start: 198701, end: 199606}
+    value: 0.0017
+    unit: slope
+    t_statistic: 3.63
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.17 percent. The paper says from 1987 to the middle of 1996; the months are those of two equal halves of 228 months."
+  - id: T11
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, value-weighted US market, second half of the later years."
+    source: "p. 52, text"
+    sample: {start: 199607, end: 200512}
+    value: 0.0014
+    unit: slope
+    t_statistic: 2.00
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.14 percent. The paper says from the middle of 1996 to December 2005; the months are those of two equal halves of 228 months."
+  - id: T12
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, value-weighted US market, months with fund-flow data."
+    source: "p. 61, text"
+    sample: {start: 199802, end: 200512}
+    value: 0.0012
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.12 percent. The sentence says 1998-2005; the fund-flow data it is matched to begin in February 1998."
+  - id: T13
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, equal-weighted US market."
+    source: "Table 1, panel F, column Difference, p. 51"
+    sample: {start: 192601, end: 200512}
+    value: 0.0018
+    unit: slope
+    t_statistic: 9.23
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.18 percent. A variant of the same rule with equal weights. The text on p. 61 gives 0.16 percent for the same years; the table is followed."
+  - id: T14
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, equal-weighted US market."
+    source: "Table 1, panel D, column Difference, p. 51"
+    sample: {start: 198701, end: 200512}
+    value: 0.002
+    unit: slope
+    t_statistic: 6.01
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.20 percent. A variant of the same rule with equal weights."
+  - id: T15
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, equal-weighted US market."
+    source: "Table 1, panel E, column Difference, p. 51"
+    sample: {start: 192601, end: 198612}
+    value: 0.0017
+    unit: slope
+    t_statistic: 7.39
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.17 percent. A variant of the same rule with equal weights."
+  - id: T16
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, largest tenth of US stocks by market value, value-weighted."
+    source: "Table 2, panel A, column Difference, p. 54"
+    sample: {start: 192601, end: 200512}
+    value: 0.0014
+    unit: slope
+    t_statistic: 7.81
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.14 percent."
+  - id: T17
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, smallest tenth of US stocks by market value, value-weighted."
+    source: "Table 2, panel B, column Difference, p. 54"
+    sample: {start: 192601, end: 200512}
+    value: 0.0023
+    unit: slope
+    t_statistic: 8.54
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.23 percent. The two printed means, 0.25 and 0.03, differ by 0.22: rounding."
+  - id: T18
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, US stocks priced above 5 dollars, value-weighted."
+    source: "Table 2, panel C, column Difference, p. 54"
+    sample: {start: 192601, end: 200512}
+    value: 0.0015
+    unit: slope
+    t_statistic: 8.22
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.15 percent."
+  - id: T19
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, US stocks priced at 5 dollars or less, value-weighted."
+    source: "Table 2, panel D, column Difference, p. 54"
+    sample: {start: 192601, end: 200512}
+    value: 0.0024
+    unit: slope
+    t_statistic: 7.53
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.24 percent."
+  - id: T20
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, value-weighted US market, all turns of the month except December to January."
+    source: "Table 2, panel E, column Difference, p. 54"
+    sample: {start: 192601, end: 200512}
+    value: 0.0015
+    unit: slope
+    t_statistic: 7.86
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.15 percent. Covers eleven turns a year."
+  - id: T21
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, value-weighted US market, December-to-January turns only."
+    source: "Table 2, panel F, column Difference, p. 54"
+    sample: {start: 192601, end: 200512}
+    value: 0.0013
+    unit: slope
+    t_statistic: 1.87
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.13 percent. Covers one turn a year."
+  - id: T22
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, value-weighted US market, turns at the end of a quarter only."
+    source: "Table 2, panel G, column Difference, p. 54"
+    sample: {start: 192601, end: 200512}
+    value: 0.0014
+    unit: slope
+    t_statistic: 4.12
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.14 percent. Covers four turns a year."
+  - id: T23
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, value-weighted US market, turns not at the end of a quarter."
+    source: "Table 2, panel H, column Difference, p. 54"
+    sample: {start: 192601, end: 200512}
+    value: 0.0016
+    unit: slope
+    t_statistic: 6.99
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.16 percent. Covers eight turns a year."
+  - id: T24
+    text: "Mean daily return over Days -1 to +3 minus mean daily return over the other days, all 34 stock markets outside the US taken together."
+    source: "Table 4, first row, column Difference, p. 57"
+    sample: {start: 196901, end: 200601}
+    value: 0.0014
+    unit: slope
+    t_statistic: 3.08
+    matches_spec: different
+    note: "Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.14 percent. Each country begins at its own date, the earliest in January 1969 (p. 59) and the latest in April 1990 (p. 58); all end on 31 January 2006 (p. 56). The paper does not say how the countries are pooled."

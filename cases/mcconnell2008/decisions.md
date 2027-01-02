@@ -1,0 +1,82 @@
+# Decisions: mcconnell2008
+
+**What had been read at the start.** The brief for market papers, `docs/roles/reader.md`, most of `docs/writing-a-case.md` (the parts on files, market cases and commands), `pot/market/spec.py`, `engine.py` and `api.py`, `protocol/market_rules.yaml`, and the three files and the code of `cases/toy_turn_of_month`. That toy case, which is made up, has the same four days as this paper; the rules here were taken from the paper's pages, not from it. By mistake `git log` was run once, before the brief that forbids it had been read: it showed the titles of five commits, which name two other papers (asness2012 and lucca2015) and none of their rules except that the first builds an unlevered portfolio. Nothing else about this paper was opened.
+
+**Page numbers.** The pages are cited by their printed numbers, 49 to 64. Page n of the file is printed page n + 48. The file is a scan, so every number was taken from the picture of the page.
+
+## Choices, in order
+
+1. **The strategy (R4, R5, A3).** The paper compares average daily returns and never forms a portfolio. The strategy written here is the plain use of its result: in the market on the four days, in Treasury bills on all others. The paper describes that very rule as an earlier study's (Hensel and Ziemba, with the S&P 500, p. 49), and a like one with a stock fund and a money market fund (Kunkel and Compton, pp. 49-50).
+2. **The four days (R3, A2).** Day -1 to Day +3, as the paper decides on p. 50, though it remarks there that the effect could be said to begin on Day -2. Day -1 is the last trading day of the old month (p. 51).
+3. **The index (R1, A1).** Value-weighted and equal-weighted stand side by side in Table 1 (p. 51). The value-weighted panels come first, and only they can be built.
+4. **The years (R7).** The abstract (p. 49) and panel C of Table 1 (p. 51) put the main result in 1926-2005. Panel A, 1987-2005, comes first in the table, but it is a part of that period. The fields are 1926 and 2005. The project's daily series begins in July 1926, so the first half-year is missing. There is no start-up window. In the paper the first month with a position is January 1926. In the project's data it is July 1926: the first date has no weight from a day before, so the first held return is that of the second trading day, and the first whole month in the engine's monthly table is August 1926.
+5. **What is judged.** `timing`, by the lead's rule for a strategy that is in or out of one market by the calendar. It is also nearest to the paper's own statistic, which sets the days held against the other days.
+6. **The other days (A4).** On p. 51 the text says all other days, and the notes to Table 1 say Days -10 to -2 and +4 to +10. The notes are followed for what the printed numbers hold. The strategy is in bills on every day outside the four.
+7. **The primary claim.** The difference in panel C of Table 1. It is `different`, with the word `other_statistic`, because the paper prints no return per month or year for being in the market on these days only. The format has no unit for a daily return. `slope` was used, because a difference of two means is the slope on a dummy for the four days, a model the paper itself writes down on p. 52 (there for a GARCH test).
+8. **Which claims were copied.** The value-weighted index for the three periods, with the two sides; the halves of the later years; the years with fund-flow data; the equal-weighted index, differences only; the eight panels of Table 2, differences only; the pooled row of Table 4. That is 24.
+
+## Series in the paper
+
+- **US stock market, value-weighted and equal-weighted.** Daily returns of the CRSP market indices, January 1926 to December 2005 (pp. 49-51). Which exchanges they cover and whether dividends are included is not said (A5). No bill rate is taken off.
+- **Groups of US stocks.** Value-weighted indices of the largest and the smallest tenth by market value (p. 53); value- and equal-weighted portfolios of stocks above 5 dollars and of the rest, sorted by the price on 31 December of each year (p. 54).
+- **34 other countries.** Daily market indices from Thomson Datastream, each from its first available date to 31 January 2006; a country needed a reliable daily index no later than 1 January 1990 (p. 56). The currency and dividends are not stated. Bangladesh, Jordan, Nigeria and India were left out for poor data (p. 63, note 6).
+- **Bills and bonds.** Daily returns of a 90-day bill (1954-2005) and a 10-year bond (1962-2005), worked out from Federal Reserve data, and two Lehman Brothers corporate bond indices from Datastream (1989-2005 and 1998-2005) (p. 60). They are tests of an explanation and not part of the strategy.
+- **Trading volume and fund flows.** NYSE daily volume from CRSP, and daily flows of equity funds from TrimTabs, February 1998 to December 2005 (p. 61). Also not part of the strategy.
+- **Event list.** None. The dates follow from the trading calendar, and no date is left out.
+
+## What daily or monthly data can build
+
+- **Can be built:** the value-weighted rule in all three periods of Table 1 (except January to June 1926), and the splits of the value-weighted index by turn of the year and of the quarter (Table 2, panels E to H).
+- **Cannot be built:** everything equal-weighted, the groups by size and price, and the other countries one by one, because the project has no such daily series. `mkt_developed`, daily from July 1990, is not the paper's pool of 34 countries.
+- **Built:** the value-weighted rule for 1926-2005, Table 1, panel C.
+
+## Engine gaps
+
+None at the heart of the strategy. Three small differences:
+
+- **The statistic.** The paper's number is a difference of mean daily returns. The engine gives returns per calendar month of a strategy. They can be linked by arithmetic but not compared directly. If a month has N trading days of which a share p = 4/N is held, the timing return per month is about N x p x (1 - p) times the difference of the two means, when the means cover all days of the month. This formula is the reader's and not in the paper.
+- **The month a turn belongs to.** The paper counts Day -1 with the new month. The engine's monthly table puts Day -1 in the old month and Days +1 to +3 in the new one. This does not change the average, but the single months differ.
+- **Bill rate.** The paper's returns are not reduced by the bill rate, the engine's are. Over a single day this is very small.
+
+## Data needed
+
+- `mkt`, daily: the value-weighted return of all US stocks less the Treasury bill rate. The paper: CRSP value-weighted market index, daily.
+- The dates of the trading days. They come with `mkt`. Until 1952 the New York exchange also traded on many Saturdays (from memory, not from the paper), and the count of days needs them in the series.
+
+The bill rate is not listed as a series, because `mkt` is already less the bill rate and the code does not use it.
+
+## Counts in the paper
+
+- Four days in the turn of the month and 16 other trading days (pp. 51 and 62). The 16 are Days -10 to -2 (nine) and +4 to +10 (seven).
+- 228 months in the sample of the outlier test (p. 63, note 1). That is the number of months in January 1987 to December 2005. The text the note belongs to speaks of 1926-2005 (p. 52), which has 960 months. The note deletes 20 observations, called 1 percent in the text. 1 percent of two averages for each of 960 months is about 19, and for 228 months it is about 5. So the deletion fits the long period and the count of 228 does not.
+- The shares of months with a positive difference in 1987-2005, 61 and 75 percent, come with z-statistics of 3.18 and 7.55 (p. 52). 138 and 171 months of 228 give exactly these. So each month is one observation there, which suggests that the t-statistics also come from one average per month. The paper does not say so outright.
+- No count of trading days or stocks is printed.
+- 34 other countries (p. 56); with the US, 35 (p. 49).
+
+## Other numbers
+
+- **Day by day.** Tables 1 to 5 give the mean for each of the four days, with t-statistics (pp. 51, 54-55, 57-60). Figures 1 and 2 show Days -10 to +10 (pp. 50, 53). For the value-weighted index in 1926-2005: 0.18, 0.12, 0.17 and 0.18 percent on Days -1, +1, +2 and +3 (p. 51).
+- **Share of positive months, value-weighted, 1926-2005:** 68 percent for the four days, 56 percent for the other days, 62 percent for the difference (p. 51).
+- **Without extreme observations, 1926-2005:** value-weighted 0.16 against 0.01 percent a day, equal-weighted 0.22 against 0.05 (p. 52).
+- **GARCH(1,1) likelihood ratios:** 1,729.854 value-weighted and 155.4726 equal-weighted (p. 52).
+- **Risk.** Average standard deviation of daily returns, value-weighted: 0.98 percent in the four days and 1.02 percent on other days (p. 56).
+- **Equal-weighted sides and splits:** Table 1, panels D to F (p. 51), and Table 3 (p. 55).
+- **Single countries:** Table 4 (pp. 57-59).
+- **Bills and bonds:** Table 5 (p. 60).
+- **Earlier studies, not this paper's results.** For the four days, a cumulative 0.473 percent in the Dow Jones average against 0.349 percent for the whole month, 1897-1986 (p. 49). A switching strategy ahead of buy-and-hold by 0.63 percentage points a year with the S&P 500 in 1928-93 (p. 49), and by 2.1 with a stock fund (p. 50). These are the only yearly returns of a switching strategy in the paper. They belong to other authors and other series, so they are not claims.
+- **Trading costs:** the paper does not discuss them.
+
+## Where the paper contradicts itself
+
+- The equal-weighted difference for 1926-2005 is 0.18 in Table 1 (p. 51) and 0.16 in the text on p. 61. The table is followed.
+- The 228 months of note 1, described above.
+- A country had to have a daily index by 1 January 1990 (p. 56), yet Indonesia begins in April 1990 (p. 58).
+- On pp. 56 and 60 two more countries are said to have a t-statistic above 1.50. Table 4 shows one between 1.50 and 1.95, Taiwan with 1.59 (p. 59); the next is France with 1.46 (p. 57). This does not touch the strategy.
+
+## Where the instructions failed
+
+- **No unit for a return per day.** `unit` allows a month, a year or a slope. The brief asks for a return per event "as a decimal, with its kind" but does not say which unit to enter. `slope` was used for all claims, those of the single sides included, with the kind in `note`.
+- **The primary claim** is defined as a number per month or year for the judged measure. Where the paper has none, the brief gives the mark but not which other number to take. The nearest was taken: the difference between the days held and the other days.
+- **`evidence`** has no word for a comparison of averages by calendar day. `event_study` is the nearest.
+- **A paper without a strategy.** The role page assumes that the paper forms a portfolio. Here the position on the other days had to be supplied (A3).
+- **Reading the file.** As the role page says, a request for a range of pages fails on this computer, and a request for the whole file works, also for this scan.

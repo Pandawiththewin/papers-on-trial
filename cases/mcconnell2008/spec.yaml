@@ -1,0 +1,141 @@
+paper_id: mcconnell2008
+title: Equity Returns at the Turn of the Month
+kind: market
+calendar: daily
+series:
+  - {name: mkt, lag: 0}
+traded: mkt
+benchmark: mkt
+judged: timing
+sample:
+  start_year: 1926
+  end_year: 2005
+publication_year: 2008
+sign: 1
+rules:
+  - id: R1
+    text: >-
+      The asset is the whole US stock market, held through the value-weighted CRSP index of US stocks, at
+      daily frequency. In the project's data this is the series mkt, the daily value-weighted return of all
+      US stocks less the Treasury bill rate.
+    source: "p. 50, section Aggregate Market Returns at the Turn of the Month, first paragraph"
+    basis: stated
+  - id: R2
+    text: >-
+      Number the trading days around each change of month. Day -1 is the last trading day of the old month.
+      Days +1, +2 and +3 are the first, second and third trading days of the new month. Only trading days
+      are counted, never weekends or holidays. There is no Day 0.
+    source: "p. 51, notes to Table 1"
+    basis: stated
+  - id: R3
+    text: >-
+      The turn of the month is the four consecutive trading days from Day -1 to Day +3, both included. It
+      is the same four days at every change of month, those at the end of a quarter or a year included.
+    source: "p. 50, section Aggregate Market Returns at the Turn of the Month, second paragraph"
+    basis: stated
+  - id: R4
+    text: >-
+      Be fully invested in the market (weight 1) for the returns of these four days. A day's return runs
+      from the close of the trading day before to the close of the day itself, so the market is bought at
+      the close of Day -2 (the last trading day but one of the old month) and sold at the close of Day +3.
+      In the engine, where a weight dated t earns the return of the next trading day, the weight is 1 on
+      the rows of Day -2, Day -1, Day +1 and Day +2, that is, on each row whose next trading day is the
+      last of its month or one of the first three of its month.
+    source: "p. 51, Table 1, column Day (-1, +3)"
+    basis: translation
+  - id: R5
+    text: >-
+      On every other trading day hold no stocks and keep all the money in Treasury bills (weight 0). This
+      covers all days from Day +4 to Day -2, however many trading days the month has.
+    source: "p. 49, section Prior Studies, the switching strategy of an earlier study"
+    basis: translation
+  - id: R6
+    text: >-
+      The positions follow from the exchange's calendar alone, which is known in advance. Nothing is
+      estimated, no price or return enters the decision, and there is no start-up window. No month and no
+      day is left out.
+    source: "p. 51, notes to Table 1"
+    basis: translation
+  - id: R7
+    text: >-
+      The paper's main period runs from January 1926 to December 2005.
+    source: "p. 51, Table 1, panel C"
+    basis: stated
+  - id: R8
+    text: >-
+      Measurement: the paper compares the mean daily return of the index over Days -1 to +3 with its mean
+      daily return over the other days, which for this purpose are Days -10 to -2 and Days +4 to +10, and
+      tests whether the difference is zero. Day -1 is counted with the month that follows it. The returns are those of the index itself, with no bill rate
+      taken off. The project judges instead what the strategy of R4 and R5 earns beyond what its average
+      position alone would have earned.
+    source: "p. 51, notes to Table 1"
+    basis: translation
+ambiguities:
+  - id: A1
+    text: The paper gives the value-weighted and the equal-weighted index the same standing. Which one is held?
+    options:
+      - the value-weighted index
+      - the equal-weighted index
+    choice: the value-weighted index
+    reason: >-
+      It comes first in the paper's main table, and it is the only one of the two for which the project has
+      daily returns. The rule for market papers is to build the first version that the data allow.
+    source: "p. 51, Table 1"
+  - id: A2
+    text: The paper remarks that the turn of the month could also be taken to begin one day earlier. Which days count?
+    options:
+      - Day -1 to Day +3
+      - Day -2 to Day +3
+    choice: Day -1 to Day +3
+    reason: The paper itself settles on these four days, to stay with the earlier studies, and uses them in every table.
+    source: "p. 50, section Aggregate Market Returns at the Turn of the Month, second paragraph"
+  - id: A3
+    text: >-
+      The paper compares two averages and never forms a portfolio of its own. What is held on the days
+      outside the turn of the month?
+    options:
+      - Treasury bills
+      - a short position in the market
+      - the market at a lower weight
+    choice: Treasury bills
+    reason: >-
+      The one trading rule for the market index that the paper describes, from an earlier study, is in the
+      index over the turn of the month and in Treasury bills on other days. It is also the simplest reading.
+      The paper never speaks of selling short.
+    source: "p. 49, section Prior Studies"
+  - id: A4
+    text: >-
+      The text speaks of all other days of the month, while the notes to the table limit the other days to
+      Days -10 to -2 and Days +4 to +10. What is held on a day that is in neither group, in the middle of a
+      long month?
+    options:
+      - Treasury bills, as on every day outside the turn of the month
+      - nothing, the day is left out of the record
+    choice: Treasury bills, as on every day outside the turn of the month
+    reason: >-
+      A strategy needs a position on every day, and such a day is not in the turn of the month under either
+      description. The limit belongs to the paper's measurement only. The table's notes outweigh the text
+      for what the printed averages hold.
+    source: "p. 51, text on column 6 and notes to Table 1"
+  - id: A5
+    text: Does the index return include dividends? The paper does not say.
+    options:
+      - with dividends
+      - without dividends
+    choice: with dividends
+    reason: >-
+      The paper speaks of market returns without naming a price index, and the project's market series is a
+      total return. The point turns on which column of the CRSP file the authors used.
+    source: "p. 50, section Aggregate Market Returns at the Turn of the Month, first paragraph"
+  - id: A6
+    text: >-
+      The panel begins in January 1926, and Day -1 of that month would be the last trading day of 1925.
+      Is that first turn of the month in the sample?
+    options:
+      - the sample begins with the first turn of the month that the data cover
+      - the sample begins with Day +1 of January 1926
+    choice: the sample begins with the first turn of the month that the data cover
+    reason: >-
+      The paper does not say. It makes no difference here, because the project's daily market series begins
+      only in July 1926.
+    source: "p. 51, Table 1, panel C"
