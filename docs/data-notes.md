@@ -56,6 +56,38 @@ Gaps:
 - **What that means here:** download at run time, never commit or republish the files. Charts and summary numbers built from them are allowed.
 - **Gap:** these are finished portfolios built from CRSP, so anything using them is level B at best.
 
+## The sources of the whole-market papers
+
+Looked at on 2027-01-01. These feed the 15 whole-market papers of version 1. `python -m pot public-data list` names every series and the source it comes from. `python -m pot public-data check` downloads the files into `data/public/`, which git ignores, and prints facts about them only: size, columns, first and last date. It prints no value.
+
+| Source | What is taken from it | First and last date found | Terms |
+|---|---|---|---|
+| Ken French's data library | the US market and bill rate (monthly and daily), ten momentum portfolios, 30, 38 and 49 industries, 21 countries, the market of the developed countries | US market 1926-07 to 2026-10; countries 1975-01 to 2025-12; developed countries from 1990-07-02 | No redistribution in any form (see above). **Checked.** |
+| Amit Goyal's predictor data, two online tables linked from his page | dividends, earnings, rates, yields, inflation, share issues, long-bond returns, the oil price, investment over capital | most from the 1920s, all to 2025-12 | No licence was found on the page, so the data is treated as not ours to pass on. **Checked** that the page names none. |
+| Federal Reserve, pages on past and coming meetings | the last day of each meeting of the Open Market Committee, scheduled or held at short notice | 1978-01-17 to 2027-11-17 | A US government page, taken to be in the public domain. Its terms were not read. **Not checked.** |
+| Bureau of Labor Statistics, release calendars | release days of the jobs report, consumer prices and producer prices | nothing | The site refused the program (error 403). The project does not work around that, so these dates are missing. |
+| The moon | days of new and full moon, 1960 to 2035 | computed, not downloaded | none |
+
+Nothing is taken through FRED, because its terms do not allow its content to be stored.
+
+Things to know before relying on them:
+
+- **Short-notice meetings.** The Fed's pages for 1978 to 1980 do not say which meetings were called at short notice, so for those years all meetings count as scheduled.
+- **When a meeting was known.** Scheduled meetings are treated as known from 1 January of their year. That is an assumption of this project.
+- **When a number was known.** Earnings, inflation and investment are published after the period they cover. `public-data list` gives the delay a rules file should allow for. A run prints a notice when a case allows for less, but does not stop.
+- **Predictors made with later data.** Some columns of Goyal's files are worked out with the whole record, so an early value holds later information. The project offers none of them.
+- **Changing sources.** Goyal's page says that the source of some series changed in recent years.
+
+### Why no return series of a whole-market paper is published
+
+A rule that moves in and out of the market earns the market's own return in every month it is in. A published monthly series would therefore repeat Ken French's figures in those months, and he does not allow that. So the public record of a run holds averages over whole windows, and sums over blocks of five years or more. It also names whose returns the result is built on: the timing rule is this project's work, the returns are not.
+
+### Repeating a run
+
+Anyone can download the same files and run the same code, but may not get exactly the same numbers. French and Goyal revise their files, old versions are not kept at the same address, and this project may not hand out its copy. Each record therefore gives the day of the download and the file's SHA-256, a fingerprint that changes with any change of the file. With the same fingerprint the numbers must be the same. With another one, small differences are expected.
+
+`python -m pot public-data compare` downloads the files again, says which ones changed, and keeps none of them. The copy in use is never replaced silently: a run stops when a file is not the one that was downloaded.
+
 ## SEC EDGAR
 
 - **Source:** [EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) and [Financial Statement Data Sets](https://www.sec.gov/data/financial-statement-data-sets). **Not checked** first-hand: the facts below come from search results of the SEC's pages.

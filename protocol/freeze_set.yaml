@@ -16,6 +16,8 @@ parts:
       - pot/trial/sensitivity.py      # the label at half and at double cost
       - pot/market/judge.py
       - pot/market/engine.py          # which return of a whole-market strategy is judged, and the slope fixed in the paper's own years
+      - pot/market/together.py        # all whole-market papers judged together
+      - pot/public/                   # how the free public files become the returns of a whole-market strategy
 
   window_definitions:
     why: They decide which months count as the paper's own years, the gap and the years after publication.
@@ -45,6 +47,8 @@ parts:
       - protocol/market_rules.yaml
       - pot/market/rules.py
       - pot/market/activity.py
+      - pot/market/realrun.py         # when a real run is allowed, how often, and when a paper is not tested
+      - pot/market/record.py          # what a public record may hold, and what counts as a passed check run
       - protocol/release_rules.yaml
     open:
       - the check of the cost model against published figures (design, section 11) has no file with its tolerances

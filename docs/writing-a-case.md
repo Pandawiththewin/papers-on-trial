@@ -329,7 +329,7 @@ A test may import `pytest`, `numpy`, `pandas` and any public name of `pot`. The 
 
 ## The commands
 
-Run them from the main folder of the repository. All of them use made-up data.
+Run them from the main folder of the repository. The commands in this first table use made-up data.
 
 | Command | What it does |
 |---|---|
@@ -341,6 +341,23 @@ Run them from the main folder of the repository. All of them use made-up data.
 | `python -m pot run-synth cases/<id>` | runs the strategy on made-up data and prints its average return |
 | `python -m pot judge-synth cases/<id>` | runs it through the full verdict rules on made-up data |
 | `python -m pot freeze-case cases/<id>` | runs `check-case` in full and, if all is well, writes `frozen.yaml` |
+
+A market case has more commands. They use the free public files (see `docs/data-notes.md`), and the person who starts the real runs is the only one who uses the second group:
+
+| Command | What it does |
+|---|---|
+| `python -m pot public-data list` | names every series and every kind of date a market case may ask for. No download |
+| `python -m pot public-data check` | downloads the files that are missing and prints facts about them, never a value |
+| `python -m pot public-data compare` | says whether the provider has changed a file since. Replaces nothing |
+
+| Command | What it does |
+|---|---|
+| `python -m pot market-run cases/<id> --run check` | runs the strategy on real data for the paper's own years only, and compares it with the paper. At most three times per paper |
+| `python -m pot market-run cases/<id> --run sealed` | the one run on all years. Only after a check run of the same files has passed |
+| `python -m pot market-not-tested <id> --why <word> --reason "<sentence>"` | records that a paper is not tested, and why. The paper stays in the count |
+| `python -m pot market-judge-all` | gives the outcomes, once every listed paper has a sealed run or is recorded as not tested |
+
+The commands of the second group refuse until the rules of the project and the case are frozen and all changes are committed. Each writes one record under `results/released/market/`, which must be committed before the next run. The record holds averages and sums over at least five years, never the return of a month. The monthly returns stay on the computer, in `data/market-series/`. With `--practice` and a folder of made-up files, `market-run` can be tried out at any time. Its records go to `data/practice/`, and nothing accepts them as real.
 
 `check-case` works from the first day. While there is no `signal.py` it says "rules only" and checks the rest. If anything fails, the command ends with exit code 1, otherwise with 0.
 
