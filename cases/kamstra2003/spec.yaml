@@ -1,0 +1,129 @@
+# An approximation of the paper's strategy, because of the data (R2, R3, R4): the paper moves between two countries
+# at the equinoxes, inside a month, with daily index returns in its data. The project has only monthly country returns,
+# so the fields move at the nearest month end, about ten days later. The markets, the two moves a year and the
+# comparison mix are the paper's. The gap lies in the data, not in the engine.
+paper_id: kamstra2003
+title: "Winter Blues: A SAD Stock Market Cycle"
+kind: market
+calendar: monthly
+series:
+  - {name: country_sweden, lag: 0}
+  - {name: country_australia, lag: 0}
+traded: [country_sweden, country_australia]
+benchmark: {country_sweden: 0.5, country_australia: 0.5}
+judged: alpha
+sample:
+  start_year: 1983
+  end_year: 2000
+publication_year: 2003
+sign: 1
+rules:
+  - id: R1
+    text: >-
+      Two assets are held, never both at once: the whole stock market of Sweden and the whole stock market of Australia.
+      The paper uses the Veckans Affärer index (Stockholm) and the All Ordinaries index (Sydney), both value-weighted
+      and without dividends. Here they are the series country_sweden and country_australia.
+    source: "p. 327, Table 1 and text; p. 338, Section IV.B"
+    basis: translation
+  - id: R2
+    text: >-
+      The seasons are fixed calendar dates, the same every year. Fall and winter together run from September 21 to March 20
+      in the Northern Hemisphere (Sweden) and from March 21 to September 20 in the Southern Hemisphere (Australia).
+    source: "p. 333, footnote 9"
+    basis: stated
+  - id: R3
+    text: >-
+      The whole portfolio is moved twice a year, at the two equinoxes. During the northern fall and winter of R2
+      100 percent is in Sweden and 0 in Australia. During the southern fall and winter 100 percent is in Australia and
+      0 in Sweden. There is no cash, no borrowing and no short position. The length of the night does not change the
+      size of the position, and fall and winter are treated alike.
+    source: "p. 338, Section IV.B"
+    basis: translation
+  - id: R4
+    text: >-
+      With monthly returns each move is made at the month end nearest to the equinox: the end of September and the end of
+      March. So Sweden earns the returns of October, November, December, January, February and March, and Australia those
+      of April, May, June, July, August and September. In the rows of the weights, where the row of month t decides what
+      is held in month t+1: in the rows of September, October, November, December, January and February the weights are
+      country_sweden 1 and country_australia 0; in the rows of March, April, May, June, July and August they are
+      country_sweden 0 and country_australia 1. Every row has both weights, the last one included, because a row's own
+      calendar month is enough to set them.
+    source: "p. 333, footnote 9; p. 338, Section IV.B"
+    basis: translation
+  - id: R5
+    text: >-
+      The rule uses nothing but the calendar. No return, no estimated coefficient and no weather figure enters the
+      weights, so there is no start-up window: a position is held from the first month that has a row before it.
+      A missing return does not change a weight.
+    source: "p. 338, Section IV.B"
+    basis: translation
+  - id: R6
+    text: >-
+      Measurement: the strategy is compared with a neutral portfolio of 50 percent Sweden and 50 percent Australia.
+      The paper subtracts the neutral portfolio's average annual return from the strategy's. The project judges the
+      return beyond the strategy's slope on the same mix. Trading costs are left out.
+    source: "p. 338, Section IV.B and footnote 15"
+    basis: translation
+ambiguities:
+  - id: A1
+    text: The equinoxes fall inside a month, and the project's country returns are monthly. In which months is each market held?
+    options:
+      - "Move at the end of September and of March: Sweden October to March, Australia April to September."
+      - "Move at the end of August and of February: Sweden September to February, Australia March to August."
+      - Split September and March between the two markets in proportion to the days before and after the equinox.
+    choice: "Move at the end of September and of March: Sweden October to March, Australia April to September."
+    reason: >-
+      The end of September is 10 days after September 20 and the end of March 11 days after March 20, while the month ends
+      before them are about 20 days away. Splitting a month would hold both markets at once, and the paper moves everything.
+    source: "p. 333, footnote 9; p. 338, Section IV.B"
+  - id: A2
+    text: Which pair of countries is the strategy? The paper gives one pair as an illustration and mentions others.
+    options:
+      - Sweden and Australia
+      - An average over all pairs of a northern and a southern country
+    choice: Sweden and Australia
+    reason: >-
+      It is the only pair whose strategy the article describes and reports in numbers. The other pairs are only summed up
+      in a footnote that points to a web page.
+    source: "p. 338, Section IV.B and footnote 16"
+  - id: A3
+    text: >-
+      Which years does the strategy cover? The text speaks of the early 1980's and of twenty years. The index
+      returns run from 1982-09-15 to 2001-12-18 for Sweden and from 1980-01-03 to 2001-12-18 for Australia.
+    options:
+      - "1983 to 2000, the whole calendar years in which both indices are complete"
+      - "1983 to 2001, counting 2001 as whole although it stops on December 18"
+      - "1980 to 2001, the years of the Australian index"
+    choice: "1983 to 2000, the whole calendar years in which both indices are complete"
+    reason: The project's rule asks for whole calendar years inside the period. The strategy needs both markets.
+    source: "p. 328, Table 2; p. 338, Section IV.B"
+  - id: A4
+    text: In which currency are the returns of the two markets measured?
+    options:
+      - Each in its own currency, as the named local indices are usually quoted
+      - Both in US dollars
+    choice: Both in US dollars
+    reason: >-
+      The paper does not say. Its named indices suggest local currency, but the project's country series exist only in
+      US dollars. This follows from the data and is not a reading of the paper.
+    source: "p. 326, footnote 7; p. 327, Table 1"
+  - id: A5
+    text: Is the neutral portfolio brought back to 50 and 50 during the years, or left to drift?
+    options:
+      - Brought back to 50 and 50 every month
+      - Bought once and left alone
+    choice: Brought back to 50 and 50 every month
+    reason: >-
+      The paper says only that half is placed in each index and that annualized average daily returns are used, which fits
+      fixed weights better than drifting ones. The engine's benchmark has fixed weights.
+    source: "p. 338, Section IV.B"
+  - id: A6
+    text: Is the strategy judged by its plain difference from the neutral mix or by its return beyond its slope on that mix?
+    options:
+      - "The plain difference (judged: timing gives this, since each market is held half of the time)"
+      - "The return beyond the slope on the mix (judged: alpha)"
+    choice: "The return beyond the slope on the mix (judged: alpha)"
+    reason: >-
+      The project's rule judges a strategy that is always invested in several assets and is set against a named mix by
+      alpha. The two are the same where the slope is one.
+    source: "p. 338, Section IV.B"

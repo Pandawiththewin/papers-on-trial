@@ -1,0 +1,72 @@
+paper_id: kamstra2003
+version_read: published
+evidence: portfolio
+primary: T1
+claims:
+  - id: T1
+    text: >-
+      Average annual return of the pro-SAD allocation (all in Sweden in the northern fall and winter, all in Australia in
+      the southern fall and winter) minus that of the neutral portfolio, half in each.
+    source: "Section IV.B, p. 338"
+    sample: {start: 198209, end: 200112}
+    value: 0.079
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: >-
+      why_different: other_series. The paper uses daily price indices without dividends, apparently in local currency, and
+      moves at the equinoxes; the project has monthly country returns in US dollars and moves at the month ends after them.
+      Printed as 7.9 percent more than the neutral strategy. A plain difference, while the spec judges the return beyond
+      the slope on the same mix; the two agree where the slope is one. The paper prints no t-statistic and no exact months;
+      the months given are those in which Table 2 (p. 328) has both indices. Before trading costs.
+  - id: T2
+    text: Average annual return of the pro-SAD allocation itself, nothing subtracted.
+    source: "Section IV.B, p. 338"
+    sample: {start: 198209, end: 200112}
+    value: 0.211
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: Printed as 21.1 percent. A raw return, not above the bill rate. Same series and dates as T1.
+  - id: T3
+    text: Average annual return of the neutral portfolio, 50 percent Sweden and 50 percent Australia. This is the benchmark, not the strategy.
+    source: "Section IV.B, p. 338"
+    sample: {start: 198209, end: 200112}
+    value: 0.132
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: >-
+      Printed as 13.2 percent, a raw return from annualized daily means of Table 2. Those means may cover each index's
+      own period, which for Australia begins in January 1980.
+  - id: T4
+    text: Average annual return of the allocation against the SAD effect (Sweden in the northern spring and summer, Australia in the southern spring and summer).
+    source: "Section IV.B, p. 338"
+    sample: {start: 198209, end: 200112}
+    value: 0.052
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: Printed as 5.2 percent, a raw return. The opposite allocation to the one in the spec.
+  - id: T5
+    text: Average annual return of the allocation against the SAD effect minus that of the neutral portfolio.
+    source: "Section IV.B, p. 338"
+    sample: {start: 198209, end: 200112}
+    value: -0.080
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: Printed as 8.0 percent less than the neutral strategy; the minus sign is added here. The opposite allocation to the one in the spec.
+  - id: T6
+    text: >-
+      Average annual return per dollar invested of the long-short variant, which holds the market that is in its fall and
+      winter and sells the other one short.
+    source: "Section IV.B, p. 338"
+    sample: {start: 198209, end: 200112}
+    value: 0.159
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: >-
+      Printed as 15.9 percent. It equals T2 minus T4, and is about twice T1, as it must be for a long and a short position
+      of one dollar each.
