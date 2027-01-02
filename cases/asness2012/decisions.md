@@ -15,10 +15,11 @@ Decided before any run on real data. The sections below this one are the reading
    - *What the paper also reports:* the levered portfolio, which it calls simply "RP". Raw weights times one constant k, the same in all months, set so that the volatility over the sample equals that of the value-weighted portfolio (p. 57). Borrowing is at the Treasury bill rate. Its numbers are T1 to T5.
 2. **Benchmark: 60% stocks and 40% bonds.** The value-weighted portfolio needs the size of the Treasury market in every month, which is not free public data. 60/40 is the paper's second benchmark. `vwport` is no longer a series. The point A5 in `spec.yaml` now records this choice. The old A6 (how the size of the bond market is measured) no longer matters and is gone from `spec.yaml`.
 3. **Measure: alpha stays.** The strategy is always invested and claims to beat a mix for its risk. Closes A9.
-4. **Series: `mkt`, `bond`, `rf`.** `bond` is a long-term US government bond from a public file. Volatilities and returns are of returns over the bill rate. Whether `bond` is a full return is still being checked; if it is, the code takes `rf` off. Closes A7.
+4. **Series: `mkt`, `bond`, `rf`.** `bond` is a long-term US government bond from a public file. Volatilities and returns are of returns over the bill rate. The project's `bond` series is offered as a return over the bill rate, and the case relies on that. Closes A7.
    - *Reader's remark on the engine:* taking `rf` off in the code corrects the volatilities only. The engine multiplies the weights by the series itself, for the strategy and for the benchmark, and expects a return over the bill rate there. So a full return must also be turned into one over the bill rate before it reaches the engine.
    - *Reader's remark on the paper:* its bonds are the average of all Treasury bonds, with an average duration of 5.6 years. Note 4 (pp. 58-59) says its results would be weaker with longer-term bonds.
 5. **Window: returns of months t-36 to t-1.** The appendix's formulas, as the paper dates them. Closes A1.
+   - *Breaker's view:* the paper's words support this reading, about four to one. Whether the authors' own program left the month out cannot be told from the paper. On made-up markets the returns of the two readings correlate 0.9997.
 6. **Sample fields: 1929 to 2009.** Whole calendar years inside the period that the main table covers. Publication year 2012. Months without a position stay in the sample.
    - *First position:* with series that begin in July 1926, the first 36 returns are July 1926 to June 1929. July 1929 is skipped, the first weights are set at the end of July 1929, and **August 1929** is the first month in which a position is held. With the paper's own data, from January 1926, it would be February 1929.
    - The paper's months January to June 2010 fall outside the fields.
@@ -48,7 +49,6 @@ A8 (the long sample) stands as chosen. A2 and A3 were not touched: they stand as
 - **End of the data.** June 2010 in Appendix A (p. 57), September 2010 for the most recent weights in the notes to Table 1 (p. 52), June 2010 for the latest risk parity weights (p. 51).
 - **Figure 2 and Table 2.** The text on p. 49 gives stocks 10.8% a year and bills 3.6%, a difference of 7.2. Table 2 gives an excess return of 6.71%. The figure may use 1926 to 2010 and the table only the months in which risk parity has a return.
 - **Figure 5 and Table 2.** By eye, the figure (p. 56) puts stocks near 4.9% and commodities near 4.5%. Table 2 has 5.96% and 3.10% for the same sample.
-- **An average weight.** Page 51 gives 15% stocks and 85% bonds on average, and 14% and 86% in June 2010.
 
 None of these touches the rules of the long sample.
 
@@ -59,7 +59,7 @@ All monthly, all in US dollars, all returns in excess of the one-month Treasury 
 - `mkt`: the CRSP Value-Weighted Index, return including dividends (p. 57; Table 1, p. 52). January 1926 to June 2010. The paper does not say which exchanges the index covers.
 - `bond`: the average of the unadjusted holding-period returns of all bonds in the CRSP Monthly US Treasury Database, weighted by face value outstanding (p. 57). January 1926 to June 2010. The paper does not say whether coupons are in the holding-period return, nor whether bills are among the bonds. The average duration is 5.6 years (note 4, p. 58). It is a mix of all maturities, neither a ten-year nor a long bond.
 - `vwport`: the portfolio of the two above, weighted by total market capitalization and rebalanced monthly (notes to Table 2, p. 53). The capitalizations come from CRSP (p. 57). This is the paper's own construction, not a published index.
-- The Treasury bill rate: one month (p. 57). The paper names no source for it. It is not a series in the spec, because the engine's series already have it taken off.
+- The Treasury bill rate: one month (p. 57). The paper names no source for it. It was a series in the spec from the lead's first decisions until the breaker's first stage. It is not one now, because `mkt` and `bond` already have it taken off and no weight depends on it.
 
 ## Engine gaps
 
@@ -121,6 +121,7 @@ The paper prints no count of months. What it does give:
 - Figure 3 (p. 54) shows Sharpe ratios for stocks and bonds in 1973 to 2010 as well, as bars without figures. It is the only later part of the sample for the two-asset portfolio.
 - Page 56: the Sharpe ratio is 0.27 above that of the market portfolio (the rounded figures of Table 2 give 0.28), worth 2.7% a year at a volatility of 10%.
 - Robustness that the paper reports in words only (p. 57): other volatility estimates, and a k that changes to match the benchmark's volatility expected when the portfolio is formed, give similar results. That last version could be coded without looking ahead, but the paper says neither how the volatility is estimated nor what it earned.
+- **A free check: the average weights.** Page 51 gives 15% stocks and 85% bonds on average for the unlevered portfolio, and 14% and 86% in June 2010. The volatilities of Table 2 agree: 3.28 / (3.28 + 19.05) = 0.147 for stocks. The engine reports the average weight of the built portfolio. With a long-term bond the weight in stocks should come out higher, and the gap shows how far the project's bond is from the paper's.
 - Trading costs: none are taken off, and the paper gives no turnover.
 - Yearly figures: the paper does not say how it turns monthly averages into yearly ones. The ratio of t-statistic to Sharpe ratio fits twelve times the monthly average.
 
@@ -145,3 +146,20 @@ The reason given for decision 1 was wrong in one point. The levered portfolio is
 
 Two more facts belong to decision 4. The paper's bonds are Treasury bonds of all maturities, with an average duration of about 5.6 years, and the paper's own note says that longer bonds would weaken its results. The project's `bond` series is a long-term bond return, the only free one. So the built strategy differs from the paper's in the direction that, by the paper's own note, weakens its result, and the site must say so. And the engine multiplies the weights by the series as it gets them, so `bond` must reach the engine as a return over the bill rate. Taking the bill rate off inside the code would correct only the volatilities.
 
+## Settled after the breaker's first stage (2027-01-02)
+
+The lead's decisions, by the numbers of the breaker's findings in `review.md`. Decided before any code or any run on real data. Where an earlier part of this file differs, this part counts.
+
+1. **R3 is rewritten.** The series `mkt` and `bond` both hold returns over the bill rate, as decimals. The code uses them as they are: it takes nothing off and adds nothing back, and no weight depends on `rf`. So `rf` leaves `series`. The stale clause in point 4 of "Settled by the lead" is replaced.
+2. **A1 stays as settled.** The window is the 36 months that end one month before the month whose weight it sets, as the appendix dates its formulas (p. 57). The breaker's view stands next to point 5 of "Settled by the lead".
+3. **What to expect is now written down,** in the part of that name at the end of this file.
+4. **No change.** The breaker confirmed the lead's two parts of this file against the paper.
+5. **`sample.start_year` stays 1929.** The paper's own table begins in early 1929, after its first 36 months, and the project's first position is in August 1929. The months of 1929 before that are start-up months without a position.
+6. **The note of the primary claim T7 names all three differences:** the benchmark, the bond series, and the months (August 1929 to December 2009 here, early 1929 to June 2010 in the paper).
+7. **Wording.** R5 says that its rule for a missing return is the project's own. R8 is now marked as a translation, since its source on p. 51 is about the cost of borrowing and the paper says nothing on the cost of trading. R3's source is now the last sentence of the third paragraph of Appendix A (p. 57), checked in the paper. The sentence above on the bill rate as a series is corrected. The average weights of p. 51 moved from the contradictions to a free check under "Other numbers".
+
+Two choices of the breaker's tests are accepted as they are: weights must not change when `rf` is unknown, and two numbers count as equal within 1e-9.
+
+## What to expect, written before any run
+
+From the rounded numbers of the paper's Table 2 (p. 53), with an assumed correlation of 0.73 to 0.83 between the two portfolios, the unlevered portfolio's yearly alpha against 60/40 comes out near 0.8 to 1.0 percent, with a t-statistic near 3.0. That is for the paper's own bonds and years. The project's longer bonds should lower it, by the paper's own note (note 4, pp. 58-59). This is the breaker's arithmetic and not a claim of the paper, and no check uses it.
