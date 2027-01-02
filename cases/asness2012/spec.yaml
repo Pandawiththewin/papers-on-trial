@@ -1,0 +1,179 @@
+# The fields build the paper's unlevered portfolio. Two inputs differ from the paper by decision of the lead (2027-01-02):
+# the benchmark is a fixed mix of 60% stocks and 40% bonds, not the value-weighted portfolio (R9, R10),
+# and the bond series is a long-term government bond, not the average of all Treasury bonds (R1).
+paper_id: asness2012
+title: Leverage Aversion and Risk Parity
+kind: market
+calendar: monthly
+series:
+  - {name: mkt, lag: 0}
+  - {name: bond, lag: 0}
+  - {name: rf, lag: 0}
+traded: [mkt, bond]
+benchmark: {mkt: 0.6, bond: 0.4}
+judged: alpha
+sample:
+  start_year: 1929
+  end_year: 2009
+publication_year: 2012
+sign: 1
+rules:
+  - id: R1
+    text: >-
+      Two assets are held, both of the United States. Stocks (mkt): the CRSP value-weighted stock index, monthly
+      return with dividends. Government bonds (bond): the average of the monthly holding-period returns of the
+      single bonds in the CRSP monthly Treasury database, each bond weighted by its face value outstanding. In their
+      place the project uses public series: mkt for the stock market and bond for a long-term US government bond.
+    source: "p. 57, Appendix A, second paragraph; p. 52, Table 1, panel A"
+    basis: stated
+  - id: R2
+    text: >-
+      The paper's data run from January 1926 to June 2010, one value a month. The sample fields hold whole years
+      inside the period in which the strategy can have a return, 1929 to 2009. Months of 1929 before the first position
+      have no return. The code uses all months the series have, also those before 1929.
+    source: "p. 57, Appendix A, first paragraph"
+    basis: stated
+  - id: R3
+    text: >-
+      Every return used below is an excess return: the month's return of the asset in US dollars minus the
+      one-month Treasury bill rate (rf) of the same month. This holds for the volatilities and for the portfolio's
+      returns. The series mkt already holds excess returns, as decimals. If the series bond holds full returns, the code
+      must subtract rf from it, month by month, before R5; if it already holds excess returns, nothing is taken off.
+    source: "p. 57, Appendix A, second paragraph and the last formula of the section on constructing RP portfolios"
+    basis: translation
+  - id: R4
+    text: >-
+      Months are counted from the month t at whose end the portfolio is formed; it earns the return of month t+1.
+      The paper's formula dates the same things in the same way: a weight dated t is set at the end of month t and
+      multiplies the excess return of the month after.
+    source: "p. 57, Appendix A, the formula for the weight and the formula for the monthly return"
+    basis: translation
+  - id: R5
+    text: >-
+      At the end of every month t, for each asset separately, estimate its volatility as the sample standard
+      deviation (divisor n-1) of its 36 monthly excess returns of months t-36 to t-1. The return of month t itself
+      is not used. If any of the 36 returns is missing, there is no volatility and no portfolio for month t, so the
+      first portfolio is formed once 36 returns and one further month exist.
+    source: "p. 57, Appendix A, section on constructing RP portfolios; p. 51, left column"
+    basis: translation
+  - id: R6
+    text: >-
+      The raw weight of each asset at the end of month t is one divided by its volatility from R5. No covariance or
+      correlation between the assets is used. Both weights are always positive.
+    source: "p. 57, Appendix A, the formula for the weight; p. 51, left column"
+    basis: stated
+  - id: R7
+    text: >-
+      The weight held of each asset is its raw weight divided by the sum of the two raw weights of the same month t, so
+      that the two weights add up to 1 every month. Nothing is borrowed and nothing is held in Treasury bills.
+    source: "p. 57, Appendix A, paragraph on the first, unlevered portfolio; p. 53, notes to Table 2"
+    basis: stated
+  - id: R8
+    text: >-
+      The portfolio is formed anew at the end of every calendar month and held for one month. No cost of trading is
+      taken off.
+    source: "p. 57, Appendix A, section on constructing RP portfolios; p. 51, right column, last paragraph"
+    basis: stated
+  - id: R9
+    text: >-
+      The comparison portfolio holds 60 percent stocks and 40 percent bonds and is brought back to these weights every
+      month. Its return is an excess return as in R3. It is the second benchmark of the paper, whose first one is the
+      portfolio of the same two assets weighted by market capitalization. The engine builds it from the field benchmark.
+    source: "p. 53, notes to Table 2; p. 48, notes to Figure 1"
+    basis: stated
+  - id: R10
+    text: >-
+      Measurement: regress the strategy's monthly excess return on a constant and the excess return of the comparison
+      portfolio over the sample. The result is the intercept. The paper does this with the value-weighted portfolio; the
+      project does it with the 60/40 portfolio of R9. The paper states it per year and also gives the plain average
+      excess return.
+    source: "p. 52, left column; p. 53, notes to Table 2"
+    basis: translation
+ambiguities:
+  - id: A1
+    text: >-
+      Which months enter the volatility. The text says the weights are set at each month end with data up to month
+      t-1, without saying in the running text which month is t.
+    options:
+      - "t is the month at whose end the weight is set, so one month is skipped: returns of t-36 to t-1"
+      - "t is the month in which the return is earned, so nothing is skipped: returns of t-35 to t"
+    choice: "t is the month at whose end the weight is set, so one month is skipped: returns of t-36 to t-1"
+    reason: >-
+      The appendix gives formulas with dates. The volatility and the weight carry the date t, and the return of a month
+      is earned on the weight dated one month earlier. With data up to t-1 that leaves one month out. The section that
+      defines the portfolio outweighs the passing descriptions.
+    source: "p. 57, Appendix A; p. 51, left column; p. 48, notes to Figure 1"
+  - id: A2
+    text: How the three-year volatility is computed.
+    options:
+      - "standard deviation around the average of the window, equal weights, divisor n-1"
+      - "the same with divisor n"
+      - "root of the average squared return, without taking off the average"
+    choice: "standard deviation around the average of the window, equal weights, divisor n-1"
+    reason: >-
+      The paper says only that it is a three-year rolling volatility of monthly excess returns. This is the ordinary
+      meaning. The first two options give the same portfolio once the weights are scaled by R7.
+    source: "p. 57, Appendix A, section on constructing RP portfolios"
+  - id: A3
+    text: What is done at the start, before three years of returns exist.
+    options:
+      - "no portfolio until the window of 36 months is full"
+      - "a shorter window at the start"
+    choice: "no portfolio until the window of 36 months is full"
+    reason: The paper names a three-year window and no exception to it. This is also the simplest reading.
+    source: "p. 57, Appendix A, section on constructing RP portfolios"
+  - id: A4
+    text: Which of the paper's two scalings of the raw weights is built.
+    options:
+      - "unlevered: weights scaled to add up to 1 each month"
+      - "levered: weights times one constant, fitted on the whole sample"
+    choice: "unlevered: weights scaled to add up to 1 each month"
+    reason: >-
+      Closed by the lead on 2027-01-02. The constant of the levered portfolio can only be known after the sample has
+      ended, and the project never builds such a step. The unlevered portfolio needs only what is known at the time.
+    source: "p. 57, Appendix A, section on constructing RP portfolios"
+  - id: A5
+    text: Which benchmark the strategy is compared with.
+    options:
+      - the value-weighted portfolio of stocks and bonds
+      - the 60/40 portfolio of stocks and bonds
+    choice: the 60/40 portfolio of stocks and bonds
+    reason: >-
+      Closed by the lead on 2027-01-02. The value-weighted portfolio needs the size of the Treasury market in every
+      month, which is not free public data. The 60/40 portfolio is the paper's other benchmark.
+    source: "p. 51, right column; p. 53, notes to Table 2"
+  - id: A7
+    text: >-
+      Which government bonds the bond series holds. The paper averages every bond in its database, by face value, and does
+      not say whether Treasury bills are among them.
+    options:
+      - an average of all US government bonds
+      - a long-term US government bond
+    choice: a long-term US government bond
+    reason: >-
+      Closed by the lead on 2027-01-02. It is the series available to the project in a public file. It is riskier than the
+      paper's average, which has bonds of all maturities.
+    source: "p. 57, Appendix A, second paragraph; p. 58, note 4"
+  - id: A8
+    text: Which of the paper's three samples the strategy is written for.
+    options:
+      - "the long sample: US stocks and government bonds from 1926"
+      - "the broad sample: stocks, government bonds, credit and commodities from 1973"
+      - "the global sample: stocks and bonds in 11 countries from 1986"
+    choice: "the long sample: US stocks and government bonds from 1926"
+    reason: >-
+      It comes first in the paper, it is the one the figures on the portfolio's growth and on the efficient
+      frontier show, and the simple construction in the main text is described for stocks and bonds.
+    source: "p. 51, both columns; p. 48, Figure 1; p. 57, Appendix A"
+  - id: A9
+    text: Which return is the one that the paper's claim rests on.
+    options:
+      - "alpha: the intercept on the benchmark"
+      - "the average excess return of the strategy alone"
+      - "the average of the strategy's return minus that of the benchmark"
+    choice: "alpha: the intercept on the benchmark"
+    reason: >-
+      The paper's claim is that the portfolio does better than the usual mixes of stocks and bonds for its risk, and the intercept is the
+      test it names first for this. The excess return alone also pays for simply holding stocks and bonds. The third
+      option is a further test in the paper, and the field judged has no value for it.
+    source: "p. 52, left column; p. 53, notes to Table 2"
