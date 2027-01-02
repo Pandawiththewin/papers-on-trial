@@ -436,29 +436,30 @@
   ]
  },
  "series_note": null,
+ "blocks": null,
  "costs": {
   "kind": "stock",
   "shares": {
    "closing_quotes": 0.36,
-   "estimated": 0.57,
-   "similar_stock": 0.03,
+   "estimated": 0.58,
+   "similar_stock": 0.02,
    "rule_of_thumb": 0.04
   },
   "windows": {
    "own": {
-    "turnover_long": 0.2814,
-    "turnover_short": 0.3439,
-    "spread_paid": 0.0018
+    "turnover_long": 0.1969,
+    "turnover_short": 0.2406,
+    "spread_paid": 0.0026
    },
    "gap": {
-    "turnover_long": 0.2814,
-    "turnover_short": 0.3439,
-    "spread_paid": 0.0018
+    "turnover_long": 0.1969,
+    "turnover_short": 0.2406,
+    "spread_paid": 0.0026
    },
    "post": {
-    "turnover_long": 0.2814,
-    "turnover_short": 0.3439,
-    "spread_paid": 0.0018
+    "turnover_long": 0.1969,
+    "turnover_short": 0.2406,
+    "spread_paid": 0.0026
    }
   },
   "half": {

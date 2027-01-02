@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  DataError, EVIDENCE, OUTCOMES, REPLICATION, TAGS, addMonths, checkAgreement, netReturns, parseCard, parsePaper, parseScoreboard,
+  DataError, EVIDENCE, OUTCOMES, REPLICATION, TAGS, addMonths, checkAgreement, netReturns, parseCard, parsePaper, parseScoreboard, rowOf,
 } from "../lib/contract.ts";
 import { DEMO_FOLDER, REAL_FOLDER, loadFrom, loadSite } from "../lib/load.ts";
-import { goodBoard, goodCard, unfinishedPaper } from "./fixtures.ts";
+import { goodBoard, goodCard, goodMarketCard, unfinishedPaper } from "./fixtures.ts";
 
 /** Change one value deep inside a copy; undefined removes the field. */
 function broken(good: object, path: string, value: unknown): unknown {
@@ -81,6 +81,7 @@ describe("a card", () => {
     ["series.cost_blocks.0", { months: 12, cost: 0.05 }, "windows.own.net.mean"],
     ["series.gross.3", 11, "series.gross[3]"],
     ["costs", null],
+    ["blocks", []],
     ["costs.kind", "market", "costs.position_changes"],
     ["costs.shares.estimated", 0.43, "costs.shares"],
     ["costs.windows.gap.turnover_long", -0.1],
@@ -107,7 +108,47 @@ describe("a card", () => {
   });
 });
 
+describe("the card of a whole-market paper", () => {
+  it("is read unchanged when it is good", () => {
+    expect(parseCard(goodMarketCard())).toEqual(goodMarketCard());
+    expect(parseCard({ ...goodMarketCard(), blocks: [] }).blocks).toEqual([]);
+  });
+
+  it.each<[string, unknown, string?]>([
+    ["series", goodCard().series, "series_note"],
+    ["series_note", null],
+    ["blocks", null],
+    ["blocks.0.first_year", 2001, "blocks[0].months"],
+    ["blocks.0", { first_year: 2002, last_year: 2005, months: 48, sum: 0.1 }, "blocks[0]"],
+    ["blocks.1", { first_year: 2007, last_year: 2011, months: 60, sum: 0.1 }, "blocks[1].first_year"],
+    ["blocks.0", { first_year: 1999, last_year: 2004, months: 72, sum: 0.1 }, "blocks"],
+    ["evidence", "stock_level"],
+    ["evidence_note", null],
+    ["costs", null],
+    ["tags", []],
+    ["windows.own.gross.mean", null],
+    ["outcome", "no_profit_after_costs", "tags"],
+  ])("with %s set to %j is refused", (path, value, field = path) => {
+    const named = fieldOf(() => parseCard(broken(goodMarketCard(), path, value)));
+    if (path === "tags") expect(named).toMatch(/^windows|^tags/);
+    else expect(named).toBe(field);
+  });
+
+  it("cannot show its months", () => {
+    const { first_month, gross } = goodCard().series!;
+    const card = { ...goodMarketCard(), series_note: null, series: { first_month, gross, cost_blocks: null } };
+    expect(fieldOf(() => parseCard(card))).toBe("series");
+  });
+});
+
 describe("a paper without an outcome", () => {
+  it("says why exactly when it is not tested", () => {
+    const closed = { ...unfinishedPaper(), state: "not_tested" };
+    expect(fieldOf(() => parsePaper(closed))).toBe("not_tested_reason");
+    expect(parsePaper({ ...closed, not_tested_reason: "No data." }).state).toBe("not_tested");
+    expect(fieldOf(() => parsePaper({ ...unfinishedPaper(), not_tested_reason: "No data." }))).toBe("not_tested_reason");
+  });
+
   it("is read unchanged, and may have no title", () => {
     expect(parsePaper(unfinishedPaper())).toEqual(unfinishedPaper());
   });
@@ -129,6 +170,7 @@ describe("the scoreboard", () => {
     ["provisional", false],
     ["as_of", "2027-02-30 10:00"],
     ["totals.pooled", null],
+    ["totals.pooled_market", undefined],
     ["totals.pooled.papers.own", 2, "totals.pooled.papers"],
     ["totals.pooled.papers.gap", 1, "totals.pooled.gross.gap"],
     ["totals.pooled.net.own", null],
@@ -142,10 +184,29 @@ describe("the scoreboard", () => {
     expect(fieldOf(() => parseScoreboard(broken(goodBoard(), path, value)))).toBe(field);
   });
 
+  it("is final once every paper has an outcome or is not tested", () => {
+    const board = { ...goodBoard(), provisional: false };
+    board.unfinished[0].state = "not_tested";
+    expect(parseScoreboard(board).provisional).toBe(false);
+  });
+
+  it("shows whole-market papers in an average of their own", () => {
+    const card = goodMarketCard();
+    const board = goodBoard();
+    const interval = { mean: 0.01, low: 0.005, high: 0.015 };
+    const pooled_market = { level: 0.9, papers: { own: 1, gap: 0, post: 1 }, gross: { own: interval, gap: null, post: interval } };
+    board.papers = [rowOf(card)];
+    board.totals = { ...board.totals, pooled: null, pooled_market };
+    expect(parseScoreboard(board).totals.pooled_market).toEqual(pooled_market);
+    expect(fieldOf(() => parseScoreboard(broken(board, "totals.pooled_market.papers.own", 2)))).toBe("totals.pooled_market.papers");
+    expect(fieldOf(() => parseScoreboard(broken(board, "totals.pooled_market.papers.gap", 1)))).toBe("totals.pooled_market.gross.gap");
+    expect(fieldOf(() => parseScoreboard(broken(board, "totals.pooled", goodBoard().totals.pooled)))).toBe("totals.pooled");
+  });
+
   it("may have no paper with an outcome yet", () => {
     const board = goodBoard();
     board.papers = [];
-    board.totals = { planned: 1, finished: 0, outcomes: { ...board.totals.outcomes, faded: 0 }, pooled: null };
+    board.totals = { planned: 1, finished: 0, outcomes: { ...board.totals.outcomes, faded: 0 }, pooled: null, pooled_market: null };
     expect(parseScoreboard(board).papers).toEqual([]);
   });
 

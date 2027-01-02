@@ -8,10 +8,10 @@
  "as_of": null,
  "totals": {
   "planned": 100,
-  "finished": 98,
+  "finished": 97,
   "outcomes": {
    "still_works": 29,
-   "faded": 16,
+   "faded": 15,
    "never_worked": 16,
    "no_profit_after_costs": 11,
    "too_early": 26
@@ -19,42 +19,67 @@
   "pooled": {
    "level": 0.9,
    "papers": {
-    "own": 75,
-    "gap": 74,
-    "post": 75
+    "own": 74,
+    "gap": 73,
+    "post": 74
    },
    "gross": {
     "own": {
-     "mean": 0.0137,
-     "low": 0.0118,
-     "high": 0.0156
+     "mean": 0.0136,
+     "low": 0.0117,
+     "high": 0.0155
     },
     "gap": {
-     "mean": 0.0231,
-     "low": 0.0195,
-     "high": 0.0266
+     "mean": 0.0228,
+     "low": 0.0192,
+     "high": 0.0263
     },
     "post": {
-     "mean": 0.0056,
+     "mean": 0.0057,
      "low": 0.0046,
-     "high": 0.0067
+     "high": 0.0068
     }
    },
    "net": {
     "own": {
-     "mean": 0.011,
-     "low": 0.009,
-     "high": 0.0129
+     "mean": 0.0108,
+     "low": 0.0088,
+     "high": 0.0128
     },
     "gap": {
-     "mean": 0.0204,
-     "low": 0.0167,
-     "high": 0.024
+     "mean": 0.02,
+     "low": 0.0164,
+     "high": 0.0237
     },
     "post": {
      "mean": 0.0029,
-     "low": 0.0018,
-     "high": 0.0039
+     "low": 0.0019,
+     "high": 0.004
+    }
+   }
+  },
+  "pooled_market": {
+   "level": 0.9,
+   "papers": {
+    "own": 14,
+    "gap": 14,
+    "post": 14
+   },
+   "gross": {
+    "own": {
+     "mean": 0.012,
+     "low": 0.0065,
+     "high": 0.0176
+    },
+    "gap": {
+     "mean": 0.0213,
+     "low": 0.0116,
+     "high": 0.031
+    },
+    "post": {
+     "mean": 0.004,
+     "low": 0.0016,
+     "high": 0.0064
     }
    }
   }
@@ -2350,7 +2375,9 @@
    },
    "retained": 0.35,
    "sharpe_post": 0.89
-  },
+  }
+ ],
+ "unfinished": [
   {
    "id": "demo_098",
    "title": "Demo strategy 98: a made-up value rule",
@@ -2359,25 +2386,11 @@
     "E. Invented",
     "F. Nobody"
    ],
-   "year": 1983,
+   "year": 1998,
+   "journal": "Journal of Invented Examples",
    "kind": "stock",
-   "category": "value",
-   "outcome": "faded",
-   "tags": [
-    "robust"
-   ],
-   "evidence": "their_signal",
-   "replication": "fallback",
-   "mean": {
-    "own": 0.0202,
-    "gap": 0.0429,
-    "post": -0.0031
-   },
-   "retained": -0.15,
-   "sharpe_post": -0.22
-  }
- ],
- "unfinished": [
+   "state": "not_tested"
+  },
   {
    "id": "demo_099",
    "title": "Demo strategy 99: a made-up value rule",

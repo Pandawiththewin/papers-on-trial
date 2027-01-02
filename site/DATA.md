@@ -9,7 +9,7 @@ There are two such folders, and they never mix:
 
 | Folder | Written by | Holds |
 |---|---|---|
-| `site/data/` | `python -m pot site-data`, from the main folder of the repository | what the project publishes: the sealed releases in `results/released/`, the files in `cases/` and the two lists in `protocol/lists/`, and nothing else |
+| `site/data/` | `python -m pot site-data`, from the main folder of the repository | what the project publishes: the sealed releases and the records of the whole-market papers in `results/released/`, the files in `cases/` and the two lists in `protocol/lists/`, and nothing else |
 | `site/demo-data/` | `npm run demo-data`, in `site/` | made-up papers for building the site. Every file says `"fake": true` |
 
 The build takes `site/data/`, or `site/demo-data/` when `SITE_DATA=demo` is set. It stops if the first holds made-up data or the second holds any other.
@@ -31,7 +31,7 @@ The build takes `site/data/`, or `site/demo-data/` when `SITE_DATA=demo` is set.
 |---|---|---|
 | `schema` | `"pot.site/1"` | |
 | `fake` | true or false | Made-up data. One `true` in any file puts the demo notice on every page. |
-| `provisional` | true or false | Labels may still change, because fewer than all 100 papers have an outcome. The same in every file. |
+| `provisional` | true or false | Labels may still change, because some of the 100 papers have neither an outcome nor the state `not_tested`, or because the whole-market papers were not yet judged together. The same in every file. |
 | `uses_wrds` | true or false | The file holds results computed from WRDS data. One `true` in any file puts the WRDS credit line in every footer. |
 | `protocol_version` | text | Version of the frozen rules, for example `1.1`. |
 | `data_through` | yyyymm | Last month of data. |
@@ -42,12 +42,12 @@ The build takes `site/data/`, or `site/demo-data/` when `SITE_DATA=demo` is set.
 |---|---|
 | outcome | `still_works`, `faded`, `never_worked`, `no_profit_after_costs`, `too_early` |
 | tag | `weaker` (only with still_works), `robust` (still_works or faded), `before_costs`, `leaning_still_works` or `leaning_faded` (only with too_early) |
-| evidence | `stock_level` (rebuilt from stock-level data), `public_series` (rebuilt from public series), `their_signal` (their signal, our portfolios), `evaluated_only` |
+| evidence | `stock_level` (rebuilt from stock-level data), `public_series` (the rule that decides when to trade is rebuilt by this project, the returns it trades are a public source's), `their_signal` (their signal, our portfolios), `evaluated_only` |
 | replication | `matched`, `approximately_matched`, `not_matched`, `not_comparable` (how our number compares with the one in the paper), `fallback` (judged on the fallback) |
-| state | `listed`, `rules_written`, `coded`, `waiting_for_data`, `frozen`, `needs_outside_series`, `finished` |
+| state | `listed`, `rules_written`, `coded`, `waiting_for_data`, `frozen`, `needs_outside_series`, `not_tested`, `finished` |
 | kind | `stock`, `market` |
 | stock band | `20-49`, `50-99`, `100-199`, `200-499`, `500-999`, `1000+` |
-| check name | `truncation`, `poison`, `availability`, `null_world`, `lint`, `planted_bugs`, `real_data_truncation` |
+| check name | `truncation`, `poison`, `availability`, `null_world`, `lint`, `planted_bugs`, `real_data_truncation`, `real_data_poison`, `real_data_later_years` |
 | check result | `pass`, `fail`, `not_applicable` |
 
 The outcome names are those of `pot/stats/verdict.py`, and the stock bands those of `pot/vault/report.py`. The engine's `reason` and `leaning` become tags.
@@ -59,14 +59,16 @@ The state of a paper follows from which files exist:
 | `listed` | on a list, no `spec.yaml` |
 | `rules_written` | there is a `spec.yaml` |
 | `coded` | there is a `signal.py` too |
-| `waiting_for_data` | `frozen.yaml` matches the files, and no report of this paper has come out of the vault |
-| `frozen` | the same, and some report has, but not the sealed release |
+| `waiting_for_data` | `frozen.yaml` matches the files, and no report of this paper has come out of the vault. For a whole-market paper: no check run is on record |
+| `frozen` | the same, and some report has, but not the sealed release. For a whole-market paper: a check run is on record, but not the sealed run |
 | `needs_outside_series` | there is a sealed release, but the design (section 12) also asks for a public return series before the paper gets an outcome: the rebuild missed 1.96 in the paper's own years, or more than a fifth of the sample months were left out. No input holds such a series yet |
-| `finished` | there is a sealed release and an outcome |
+| `not_tested` | a whole-market paper with the record `not_tested.json`. It gets no outcome and stays in the count |
+| `finished` | there is a sealed release, or for a whole-market paper a sealed run, and an outcome |
 
 The reason on a card is one of these sentences, kept in `pot/site_data.py` (`REASONS`) and chosen by the outcome and the reason the engine gives:
 
 - In the paper's own years, before costs, the average return is too close to zero to rule out luck, in our rebuild and in the outside check.
+- In the paper's own years, before costs, the average return is too close to zero to rule out luck. (A whole-market paper, which has no outside check. Kept in `pot/site_market.py`.)
 - Too few months have passed since publication to test the strategy.
 - The average return after publication is above zero by more than luck explains.
 - The average return after publication is above zero by more than luck explains, but it is also lower than in the paper's own years by more than luck explains.
@@ -76,7 +78,7 @@ The reason on a card is one of these sentences, kept in `pot/site_data.py` (`REA
 
 ## `papers/<id>.json` of a paper without an outcome
 
-The header, and `id`, `title`, `authors`, `year`, `journal`, `kind`, `state` and `links`, with the meanings below. `state` is not `finished`. `title` is null until the rules are written down, because the lists do not hold titles. There is no other field, so such a file cannot carry a result.
+The header, and `id`, `title`, `authors`, `year`, `journal`, `kind`, `state`, `links` and `not_tested_reason`, with the meanings below. `not_tested_reason` is a sentence that says why the paper is not tested, and null in every other state. `state` is not `finished`. `title` is null until the rules are written down, because the lists do not hold titles. There is no other field, so such a file cannot carry a result.
 
 ## `papers/<id>.json` of a paper with an outcome
 
@@ -91,7 +93,7 @@ The header, and:
 | `authors` | list of text, at least one | |
 | `year` | whole number | Publication year. |
 | `kind` | kind | |
-| `signal` | text | The short name of the signal in `spec.yaml`. |
+| `signal` | text | The short name of the signal in `spec.yaml`. For a whole-market paper the names of the series and dates its rules look at. |
 | `rules` | list of `{id, text, source, basis}`, at least one | As in `spec.yaml`. `basis` is `stated` or `translation`. |
 | `ambiguities` | list of `{question, choice}` | May be empty. |
 | `links` | `{spec, code, review}` | Paths inside the repository such as `cases/abc/spec.yaml`, or null. Not web addresses. |
@@ -100,7 +102,7 @@ The header, and:
 | `reason` | text | One of the fixed sentences above. |
 | `negative_since_publication` | true or false | The engine's flag of the same name. |
 | `evidence`, `replication` | see above | |
-| `evidence_note` | text or null | For example that a public series is itself a portfolio someone computed. |
+| `evidence_note` | text or null | For a whole-market paper always given: whose returns the result is built on, for example Ken French's market factor. |
 | `replication_note` | text or null | How the comparison with the paper's number was judged, in the fixed words of `pot/trial/anchor.py`, or why the paper is judged on the fallback. |
 | `paper_ratio` | `{mean, t_stat}` or null | Our average return and t-statistic in the paper's own years, before costs, each divided by the paper's. Null where the two cannot be divided. |
 | `windows` | `{own, gap, post}` | See below. |
@@ -108,6 +110,7 @@ The header, and:
 | `sharpe_post` | number or null | Yearly Sharpe ratio after publication of the judged series. |
 | `series` | `{first_month, gross, cost_blocks}` or null | See below. |
 | `series_note` | text or null | Given exactly when `series` is null: why it cannot be shown. |
+| `blocks` | list of `{first_year, last_year, months, sum}` or null | See below. Given exactly for a whole-market paper. |
 | `costs` | see below, or null | |
 | `checks` | `{lookahead, thin_months, stocks_long, stocks_short}` | `lookahead` is a list of `{name, result}` and may be empty: only checks whose result is on record are listed. `thin_months` is the number of months left out at the start of the record, or null. The other two are bands or null. |
 
@@ -126,7 +129,11 @@ Released months form one unbroken run, so the month is not repeated on every row
 
 The parser checks that the three window lengths add up to the length of the series, that the years fit, and that each mean, before and after costs, is the mean of its months (to four decimals).
 
-Set `series` to null where a source forbids republishing it (results built on Ken French's files, design section 9).
+`series` is null where a source does not allow its data to be passed on. That is so for every whole-market paper (design, section 9): in the months in which the strategy holds the market, its return is the source's own figure.
+
+### The blocks
+
+A whole-market paper shows `blocks` in place of the series. Each covers five calendar years or more, and they follow each other up to the last year of data. `sum` is the sum of the monthly returns of the block, before costs and less what the strategy is compared with, to four decimals. The first block starts in the first full year of the record. The list is empty when the record is too short for one block. No single return can be worked out from these sums.
 
 ### Costs
 
@@ -148,16 +155,17 @@ For a stock paper with a net series:
 
 `shares` are shares of all trading. Each is rounded to two decimals, so they add up to 1 within 0.02. Null when nothing was traded. `windows` repeats the release: the share of each side replaced in an average month and the full spread paid, or null for a window with fewer than 20 months. `half` and `double` give the outcome when all papers are judged together again at that cost, and `changes` must be true exactly when it differs from the paper's outcome.
 
-For a market paper: `{"kind": "market", "position_changes": 120, "break_even_one_way": 0.004}`. Both are for the years after publication; the second is null when nothing was traded. For a stock paper without a net series: null.
+For a market paper: `{"kind": "market", "position_changes": 120, "break_even_one_way": 0.004}`. Both are for the years after publication; the second is null when nothing was traded or the return was not above zero. For a stock paper without a net series: null.
 
 ## `scoreboard.json`
 
 The header, and:
 
-- `as_of`: the day the results stand at, `yyyy-mm-dd`: the one given with `--as-of`, otherwise that of the latest sealed release. Null when there is neither.
+- `as_of`: the day the results stand at, `yyyy-mm-dd`: the one given with `--as-of`, otherwise that of the latest sealed release or final record of a whole-market paper. Null when there is neither.
 - `totals.planned`: how many papers the project set out to test. `totals.finished`: how many have a card.
 - `totals.outcomes`: the number of papers for each of the five outcomes, zeros included.
-- `totals.pooled`: `{level, papers, gross, net}`, or null while no paper has a card. `level` is the level of the intervals, for example 0.9. `papers` is `{own, gap, post}`: how many papers have a month in each window. `gross` and `net` are `{own, gap, post}` with `{mean, low, high}` for each window, or null for a window without papers. Both are averages over the same papers, those with a card and a series after costs.
+- `totals.pooled`: `{level, papers, gross, net}`, or null while no paper with a series after costs has a card. `level` is the level of the intervals, for example 0.9. `papers` is `{own, gap, post}`: how many papers have a month in each window. `gross` and `net` are `{own, gap, post}` with `{mean, low, high}` for each window, or null for a window without papers. Both are averages over the same papers, those with a card and a series after costs.
+- `totals.pooled_market`: the same for the whole-market papers, as `{level, papers, gross}`, before costs only. Null until all of them were judged together.
 - `papers`: one entry per card, in any order, with `id`, `title`, `authors`, `year`, `kind`, `category`, `outcome`, `tags`, `evidence`, `replication`, `sharpe_post` copied from the card, and:
   - `mean`: `{own, gap, post}`, the window means of the judged series: net where it exists, otherwise gross.
   - `retained`: the card's `retained.share`, or null.
@@ -171,6 +179,7 @@ It writes nothing, says why and ends with exit code 1 when:
 
 - a file under `results/released/` fails `python -m pot verify-released`;
 - a sealed release belongs to a paper that is not on the lists, or whose case is not frozen, or whose files changed since the freeze;
+- a record of a whole-market paper contradicts its case, the other records or the joint judging;
 - a sealed release does not run to the last month of the data, or contradicts its own months on whether it reproduces the paper;
 - a case does not load, stands on the other list, or carries another paper's id; or a frozen case without a release has changed;
 - the two lists do not hold 100 different papers;

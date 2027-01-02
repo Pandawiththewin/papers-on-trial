@@ -14,6 +14,7 @@
   "review": null,
   "spec": null
  },
+ "not_tested_reason": null,
  "protocol_version": "draft",
  "provisional": true,
  "schema": "pot.site/1",

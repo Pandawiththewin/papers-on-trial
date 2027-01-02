@@ -10,7 +10,7 @@ import pytest
 import public_files as made
 from market_world import CASES, CLOSED, NO_BATTERY, OUTCOMES, REPO, MarketWorld, commit, copy_of, public_files
 from pot.cli import main
-from pot.market import real_commands, realrun, together
+from pot.market import real_commands, realrun
 from pot.market.data import yyyymm
 from pot.market.realrun import RunRefused, block_sums, check_run, record_not_tested, sealed_run
 from pot.market.record import PRACTICE_SCHEMA, from_bytes, to_bytes
@@ -19,8 +19,6 @@ from pot.market.spec import load_market_spec
 from pot.market.together import judge_all, market_problems, market_verdicts, read_market_records
 from pot.public.build import case_data
 from pot.stats.params import load_params
-
-FAST = 300  # draws of the bootstrap
 
 
 @pytest.fixture(scope="module")
@@ -35,14 +33,7 @@ def finished(built, tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def judged(finished, tmp_path_factory):
-    from dataclasses import replace
-
-    world = copy_of(finished, tmp_path_factory.mktemp("judged"))
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(together, "load_params", lambda: replace(load_params(), bootstrap_draws=FAST))
-        judge_all(world.root)
-    commit(world.root)
-    return world
+    return copy_of(finished, tmp_path_factory.mktemp("judged")).judge()
 
 
 @pytest.fixture

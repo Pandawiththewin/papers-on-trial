@@ -15,6 +15,7 @@ from vault_keys import protect_copied_key
 from pot import site_contract, site_data
 from pot.battery.run import BatteryReport
 from pot.cli import main
+from pot.site_market import MARKET_REASONS, SERIES_NOTE
 from pot.site_data import REASONS, SiteDataError, build_site_data, listed_papers, to_bytes
 from pot.stats.se import series_stats
 from pot.stats.verdict import judge
@@ -429,7 +430,7 @@ def test_the_date_must_be_a_day(made, day):
 def test_the_date_comes_from_the_releases_or_the_argument(made, files):
     assert files["scoreboard.json"]["as_of"] == "2027-02-06"
     assert build(made, as_of="2027-03-01")["scoreboard.json"]["as_of"] == "2027-03-01"
-    refused(made, "before the latest release", as_of="2027-02-05")
+    refused(made, "before the latest result", as_of="2027-02-05")
 
 
 def test_a_field_the_contract_does_not_name(made, monkeypatch):
@@ -505,7 +506,9 @@ def test_the_sites_own_parser_accepts_the_files(world, quick):
 def test_the_demonstration_is_marked_and_uses_the_fixed_phrases():
     papers = [json.loads(path.read_text(encoding="utf-8")) for path in (REPO / "site" / "demo-data").rglob("*.json")]
     assert len(papers) == 101 and all(paper["fake"] is True for paper in papers)
-    assert {paper["reason"] for paper in papers if "reason" in paper} == set(REASONS.values())
+    assert {paper["reason"] for paper in papers if "reason" in paper} == {*REASONS.values(), *MARKET_REASONS.values()}
+    notes = {paper["series_note"] for paper in papers if paper.get("kind") == "market" and "reason" in paper}
+    assert notes == {SERIES_NOTE}
 
 
 def test_every_field_is_described_in_the_document():
@@ -517,7 +520,7 @@ def test_every_field_is_described_in_the_document():
 
     fields = names(site_contract.SCOREBOARD) | names(site_contract.CARD) | names(site_contract.UNFINISHED)
     assert {name for name in fields if name not in text} == set()
-    assert {phrase for phrase in REASONS.values() if phrase not in text} == set()
+    assert {phrase for phrase in [*REASONS.values(), *MARKET_REASONS.values()] if phrase not in text} == set()
 
 
 def test_the_real_lists_are_read():

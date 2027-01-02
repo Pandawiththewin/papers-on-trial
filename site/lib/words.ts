@@ -33,13 +33,13 @@ export const TAG_MEANING: Record<Tag, string> = {
 };
 export const EVIDENCE_LABEL: Record<Evidence, string> = {
   stock_level: "Rebuilt from stock-level data",
-  public_series: "Rebuilt from public series",
+  public_series: "Rule rebuilt on public returns",
   their_signal: "Their signal, our portfolios",
   evaluated_only: "Evaluated only",
 };
 export const EVIDENCE_MEANING: Record<Evidence, string> = {
   stock_level: "Our code computed the signal and the portfolios from stock records (CRSP) and company accounts (Compustat).",
-  public_series: "Our code applied the paper's rules to free public data series.",
+  public_series: "Our code applied the paper's rules to free public data. The rule that decides when to trade is rebuilt by this project. The returns it trades are not: they are the source's own figures.",
   their_signal:
     "The signal comes from Open Source Asset Pricing, a public academic project. Our code built the portfolios on CRSP stock returns, so the costs are ours.",
   evaluated_only:
@@ -52,6 +52,7 @@ export const STATE_LABEL: Record<State, string> = {
   waiting_for_data: "Waiting for data",
   frozen: "Frozen",
   needs_outside_series: "Waiting for an outside comparison",
+  not_tested: "Not tested",
 };
 export const STATE_MEANING: Record<State, string> = {
   listed: "The paper is on the list. Its rules have not been written down yet.",
@@ -61,6 +62,7 @@ export const STATE_MEANING: Record<State, string> = {
   frozen: "The rules and the code are frozen and have been tried on real data. The one final run is not released yet.",
   needs_outside_series:
     "The final run is done, but our rebuild alone may not decide this paper: it missed the bar in the paper's own years, or too many early months had to be left out. The rules then ask for a public return series of the same signal, and that comparison has not been made.",
+  not_tested: "This paper was not tested and gets no outcome. It stays in the count.",
 };
 export const REPLICATION_LABEL: Record<Replication, string> = {
   matched: "Matched",
@@ -90,6 +92,8 @@ export const CHECK_LABEL: Record<CheckName, string> = {
   lint: "The code has none of the known bad patterns",
   planted_bugs: "Ten look-ahead bugs planted on purpose are all caught",
   real_data_truncation: "The cut-off test repeated on the real data",
+  real_data_poison: "The corruption test repeated on the real data",
+  real_data_later_years: "The results in the paper's own years stay the same when all later real data is removed",
 };
 export const COSTS_EXCLUDED =
   "Not included: price impact, short-selling fees, commissions, taxes and financing.";

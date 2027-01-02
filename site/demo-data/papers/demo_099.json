@@ -19,5 +19,6 @@
   "spec": "cases/demo_099/spec.yaml",
   "code": "cases/demo_099/signal.py",
   "review": null
- }
+ },
+ "not_tested_reason": null
 }

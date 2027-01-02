@@ -57,7 +57,7 @@
  "reason": "The return after publication is too uncertain: it is neither clearly above zero nor clearly lower than in the paper's own years.",
  "negative_since_publication": false,
  "evidence": "public_series",
- "evidence_note": null,
+ "evidence_note": "Built on: a made-up market factor. This project did not compute those returns.",
  "replication": "matched",
  "replication_note": null,
  "paper_ratio": {
@@ -104,11 +104,85 @@
  },
  "sharpe_post": 0.32,
  "series": null,
- "series_note": "Demo of a card whose monthly series may not be republished under its source's terms. The statistics are still shown.",
+ "series_note": "The monthly returns are not shown. In the months in which the strategy holds the market, its return is the source's own figure, and the project has no permission to pass that on. The sums over several years are shown instead.",
+ "blocks": [
+  {
+   "first_year": 1962,
+   "last_year": 1966,
+   "months": 60,
+   "sum": 0.6026
+  },
+  {
+   "first_year": 1967,
+   "last_year": 1971,
+   "months": 60,
+   "sum": 0.5979
+  },
+  {
+   "first_year": 1972,
+   "last_year": 1976,
+   "months": 60,
+   "sum": 0.3574
+  },
+  {
+   "first_year": 1977,
+   "last_year": 1981,
+   "months": 60,
+   "sum": 0.0551
+  },
+  {
+   "first_year": 1982,
+   "last_year": 1986,
+   "months": 60,
+   "sum": 0.0831
+  },
+  {
+   "first_year": 1987,
+   "last_year": 1991,
+   "months": 60,
+   "sum": -0.0061
+  },
+  {
+   "first_year": 1992,
+   "last_year": 1996,
+   "months": 60,
+   "sum": 0.3593
+  },
+  {
+   "first_year": 1997,
+   "last_year": 2001,
+   "months": 60,
+   "sum": 0.5604
+  },
+  {
+   "first_year": 2002,
+   "last_year": 2006,
+   "months": 60,
+   "sum": 0.5328
+  },
+  {
+   "first_year": 2007,
+   "last_year": 2011,
+   "months": 60,
+   "sum": 0.0534
+  },
+  {
+   "first_year": 2012,
+   "last_year": 2016,
+   "months": 60,
+   "sum": 0.685
+  },
+  {
+   "first_year": 2017,
+   "last_year": 2025,
+   "months": 108,
+   "sum": -0.1028
+  }
+ ],
  "costs": {
   "kind": "market",
-  "position_changes": 355,
-  "break_even_one_way": 0.0055
+  "position_changes": 261,
+  "break_even_one_way": 0.0051
  },
  "checks": {
   "lookahead": [

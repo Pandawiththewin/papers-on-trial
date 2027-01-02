@@ -28,10 +28,21 @@ export default function Home() {
         </div>
         {totals.pooled ? (
           <PooledChart pooled={totals.pooled} fake={board.fake} />
+        ) : totals.pooled_market ? (
+          <PooledChart pooled={{ ...totals.pooled_market, net: null }} fake={board.fake} />
         ) : (
-          <p className="sheet">No paper has an outcome yet, so there is no average to show.</p>
+          <p className="sheet">
+            {totals.finished === 0
+              ? "No paper has an outcome yet, so there is no average to show."
+              : "The average over all papers is shown once every whole-market paper is finished."}
+          </p>
         )}
       </section>
+      {totals.pooled && totals.pooled_market && (
+        <section className="wrap band">
+          <PooledChart pooled={{ ...totals.pooled_market, net: null }} fake={board.fake} />
+        </section>
+      )}
 
       <section className="wrap band" aria-labelledby="outcomes">
         <h2 id="outcomes">Papers per outcome</h2>

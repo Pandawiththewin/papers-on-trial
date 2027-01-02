@@ -1,4 +1,4 @@
-"""Write the files the site reads, from the sealed releases, the case folders and the two paper lists.
+"""Write the files the site reads, from the public results, the case folders and the two paper lists.
 
 Nothing else is read: no clock, no made-up data, no file the site holds already. Every statistic comes
 from the project's own functions. What an outcome needs but no input supplies is not guessed: the paper
@@ -20,7 +20,9 @@ import yaml
 
 from pot import site_contract
 from pot.data.months import month_index
+from pot.market.together import MarketRecords, is_market_path, market_problems, market_verdicts, read_market_records
 from pot.site_contract import WINDOWS, ContractError, check_fields
+from pot.site_market import MARKET_REASONS, market_fields, market_pooled, record_dates, signal_of
 from pot.stats.params import VerdictParams, load_params
 from pot.stats.pooled import Estimate, pooled_decay
 from pot.stats.together import PaperSeries, panel, stricter_check
@@ -50,7 +52,7 @@ FROZEN_GATE = "frozen files"  # the name check-case gives to the comparison with
 
 # The states of a paper, in the order it goes through them. All but the last are papers without an outcome.
 LISTED, RULES_WRITTEN, CODED, WAITING_FOR_DATA = "listed", "rules_written", "coded", "waiting_for_data"
-FROZEN_STATE, NEEDS_OUTSIDE_SERIES, FINISHED = "frozen", "needs_outside_series", "finished"
+FROZEN_STATE, NEEDS_OUTSIDE_SERIES, NOT_TESTED, FINISHED = "frozen", "needs_outside_series", "not_tested", "finished"
 
 # Why a paper has its outcome, by the outcome and the reason the verdict gives. A card never says it in other words.
 REASONS = {
@@ -155,12 +157,15 @@ def _check_frozen(case: Path, paper: ListedPaper) -> None:
         raise SiteDataError(f"the frozen files of {paper.id} do not match: {gate.reason}")
 
 
-def _state(repository: Path, paper: ListedPaper) -> str:
-    """How far a paper without a sealed release has come, from the files that exist."""
+def _state(repository: Path, paper: ListedPaper, market: MarketRecords) -> str:
+    """How far a paper without a final result has come, from the files that exist."""
+    if paper.id in market.not_tested:
+        return NOT_TESTED
     case = repository / "cases" / paper.id
     if (case / FROZEN).is_file():
         _check_frozen(case, paper)
-        tried = (repository / RELEASED_FOLDER / paper.id).is_dir()  # some report has come out of the vault
+        # Some report has come out of the vault, or a market paper has had a check run.
+        tried = (repository / RELEASED_FOLDER / paper.id).is_dir() or paper.id in market.checks
         return FROZEN_STATE if tried else WAITING_FOR_DATA
     if not (case / SPEC).is_file():
         return LISTED
@@ -233,6 +238,10 @@ def _text(value) -> str:
     return " ".join(str(value).split())
 
 
+def _sentence(words: str) -> str:
+    return f"{words[0].upper()}{words[1:]}."
+
+
 def _links(repository: Path, paper: ListedPaper) -> dict:
     files = {"spec": SPEC, "code": CODE, "review": REVIEW}
     return {name: f"cases/{paper.id}/{file}" if (repository / "cases" / paper.id / file).is_file() else None
@@ -271,7 +280,7 @@ def _comparison(one: Released, rules: ReleaseRules, params: VerdictParams) -> di
     ratios = {"mean": _rounded(found.mean_ratio, decimals), "t_stat": _rounded(found.t_ratio, decimals)}
     return {
         "replication": REPLICATION[found.verdict],
-        "replication_note": f"{found.reason[0].upper()}{found.reason[1:]}.",
+        "replication_note": _sentence(found.reason),
         "paper_ratio": None if set(ratios.values()) == {None} else ratios,
     }
 
@@ -304,10 +313,8 @@ def _costs(one: Released, verdict: Verdict, scaled: dict[str, dict[str, Verdict]
     }
 
 
-def _card(repository: Path, one: Released, verdict: Verdict, scaled, rules: ReleaseRules, params: VerdictParams) -> dict:
-    paper, spec, report = one.paper, one.spec, one.report
-    first_month = report["series"][0]["month"]
-    windows = _windows(one, rules, params)
+def _about(repository: Path, paper: ListedPaper, spec, signal: str) -> dict:
+    """What a card says of the paper and its rules."""
     return {
         "state": FINISHED,
         "id": paper.id,
@@ -317,14 +324,44 @@ def _card(repository: Path, one: Released, verdict: Verdict, scaled, rules: Rele
         "journal": paper.journal,
         "kind": paper.kind,
         "category": paper.category,
-        "signal": _text(spec.signal_name),
+        "signal": signal,
         "rules": [{name: _text(value) for name, value in rule.items()} for rule in spec.rules],
         "ambiguities": [{"question": _text(point["text"]), "choice": _text(point["choice"])} for point in spec.ambiguities],
         "links": _links(repository, paper),
+    }
+
+
+def _outcome(verdict: Verdict, reasons: dict) -> dict:
+    return {
         "outcome": verdict.outcome,
         "tags": _tags(verdict),
-        "reason": REASONS[verdict.outcome, verdict.reason],
+        "reason": reasons[verdict.outcome, verdict.reason],
         "negative_since_publication": verdict.negative_since_publication,
+    }
+
+
+def _market_card(repository: Path, paper: ListedPaper, record: dict, verdict: Verdict, rules: ReleaseRules, params: VerdictParams) -> dict:
+    """The card of a whole-market paper. Everything in it comes from the public record and the case."""
+    spec = _spec(repository / "cases" / paper.id, paper)
+    found = record["comparison"]
+    outcome = _outcome(verdict, REASONS | MARKET_REASONS)
+    return {
+        **_about(repository, paper, spec, signal_of(spec)),
+        **outcome,
+        "tags": [*outcome["tags"], "before_costs"],
+        "replication": REPLICATION[found["verdict"]],
+        "replication_note": _sentence(found["reason"]),
+        **market_fields(record, verdict, rules, params),
+    }
+
+
+def _card(repository: Path, one: Released, verdict: Verdict, scaled, rules: ReleaseRules, params: VerdictParams) -> dict:
+    paper, spec, report = one.paper, one.spec, one.report
+    first_month = report["series"][0]["month"]
+    windows = _windows(one, rules, params)
+    return {
+        **_about(repository, paper, spec, _text(spec.signal_name)),
+        **_outcome(verdict, REASONS),
         "evidence": "stock_level",
         "evidence_note": None,
         **_comparison(one, rules, params),
@@ -337,6 +374,7 @@ def _card(repository: Path, one: Released, verdict: Verdict, scaled, rules: Rele
             "cost_blocks": [{"months": block["months"], "cost": block["cost"]} for block in report["costs"]["blocks"]],
         },
         "series_note": None,
+        "blocks": None,
         "costs": _costs(one, verdict, scaled),
         "checks": {
             # The vault refuses a release that fails this check. Of the checks on made-up data no record is kept.
@@ -351,11 +389,11 @@ def _card(repository: Path, one: Released, verdict: Verdict, scaled, rules: Rele
 def _row(card: dict) -> dict:
     """A card's line on the scoreboard."""
     row = {name: card[name] for name in site_contract.ROW if name in card}
-    mean = {name: window["net"]["mean"] for name, window in card["windows"].items()}
+    mean = {name: (window["net"] or window["gross"])["mean"] for name, window in card["windows"].items()}
     return {**row, "mean": mean, "retained": card["retained"] and card["retained"]["share"]}
 
 
-def _unfinished(repository: Path, paper: ListedPaper, state: str) -> dict:
+def _unfinished(repository: Path, paper: ListedPaper, state: str, reason: str | None) -> dict:
     case = repository / "cases" / paper.id
     spec = _spec(case, paper) if (case / SPEC).is_file() else None
     return {
@@ -367,6 +405,7 @@ def _unfinished(repository: Path, paper: ListedPaper, state: str) -> dict:
         "kind": paper.kind,
         "state": state,
         "links": _links(repository, paper),
+        "not_tested_reason": reason,
     }
 
 
@@ -393,9 +432,10 @@ def _pooled(released: list[Released], rules: ReleaseRules, params: VerdictParams
     return {"level": level, "papers": papers, **rows}
 
 
-def _as_of(asked: str | None, released: list[Released]) -> str | None:
-    """The date the site shows: the one asked for, or that of the latest sealed release."""
+def _as_of(asked: str | None, released: list[Released], market: MarketRecords) -> str | None:
+    """The date the site shows: the one asked for, or that of the latest final result."""
     dates = [datetime.fromtimestamp(midnight(one.report["run_id"]), timezone.utc).date() for one in released]
+    dates += [date.fromisoformat(day) for day in record_dates(market)]
     if asked is None:
         return max(dates).isoformat() if dates else None
     try:
@@ -405,13 +445,14 @@ def _as_of(asked: str | None, released: list[Released]) -> str | None:
     if day.isoformat() != asked:
         raise SiteDataError("--as-of must be a day written yyyy-mm-dd")
     if dates and day < max(dates):
-        raise SiteDataError("--as-of is before the latest release")
+        raise SiteDataError("--as-of is before the latest result")
     return asked
 
 
 def _check_releases(repository: Path, papers: list[ListedPaper], rules: ReleaseRules, params: VerdictParams) -> set[str]:
     """The ids with a sealed release, once every file under results/released/ has passed verify-released."""
-    problems = released_problems(repository, rules, params)
+    problems = [found for found in released_problems(repository, rules, params) if not is_market_path(found[0])]
+    problems += market_problems(repository, params)
     if problems:
         kinds = ", ".join(sorted({problem for _, problem in problems}))
         raise SiteDataError(f"{len(problems)} files in results/released fail verify-released: {kinds}")
@@ -429,6 +470,7 @@ def build_site_data(repository, as_of: str | None = None, rules=None, params=Non
     papers = listed_papers(repository)
     sealed = _check_releases(repository, papers, rules, params)
     released = [_released(repository, paper, params) for paper in papers if paper.id in sealed]
+    market = read_market_records(repository)
     judged = _may_be_judged(released, params)
     verdicts = _verdicts(judged, params)
     scaled = {name: {v.paper_id: v for v in judge([_stats(one, params, scale) for one in judged], params)}
@@ -437,41 +479,53 @@ def build_site_data(repository, as_of: str | None = None, rules=None, params=Non
     header = {
         "schema": SCHEMA,
         "fake": False,
-        "provisional": len(judged) < PLANNED,
+        "provisional": _is_provisional(len(judged), market),
         "uses_wrds": False,
         "protocol_version": params.version,
         "data_through": params.data_end,
     }
-    cards = [_card(repository, one, verdicts[one.paper.id], scaled, rules, params) for one in judged]
+    stock_cards = [_card(repository, one, verdicts[one.paper.id], scaled, rules, params) for one in judged]
+    market_outcomes = market_verdicts(market, params)
+    market_cards = [_market_card(repository, paper, market.sealed[paper.id], market_outcomes[paper.id], rules, params)
+                    for paper in papers if paper.id in market.sealed]  # fmt: skip
+    cards = sorted(stock_cards + market_cards, key=lambda card: card["id"])
     with_outcome = {card["id"] for card in cards}
-    unfinished = [_unfinished(repository, paper, NEEDS_OUTSIDE_SERIES if paper.id in sealed else _state(repository, paper))
+    unfinished = [_unfinished(repository, paper, NEEDS_OUTSIDE_SERIES if paper.id in sealed else _state(repository, paper, market),
+                              market.not_tested.get(paper.id, {}).get("reason"))
                   for paper in papers if paper.id not in with_outcome]  # fmt: skip
     outcomes = Counter(card["outcome"] for card in cards)
     scoreboard = {
         **header,
-        "uses_wrds": bool(cards),
-        "as_of": _as_of(as_of, released),
+        "uses_wrds": bool(stock_cards),
+        "as_of": _as_of(as_of, released, market),
         "totals": {
             "planned": PLANNED,
             "finished": len(cards),
             "outcomes": {outcome: outcomes[outcome] for outcome in LABELS},
             "pooled": _pooled(judged, rules, params),
+            "pooled_market": market_pooled(market, rules),
         },
         "papers": [_row(card) for card in cards],
         "unfinished": [{name: paper[name] for name in site_contract.UNFINISHED_ROW} for paper in unfinished],
     }
     files = {"scoreboard.json": scoreboard}
-    files |= {f"papers/{card['id']}.json": {**header, "uses_wrds": True, **card} for card in cards}
+    files |= {f"papers/{card['id']}.json": {**header, "uses_wrds": card["kind"] == STOCK, **card} for card in cards}
     files |= {f"papers/{paper['id']}.json": {**header, **paper} for paper in unfinished}
     _check_contract(files)
     return files
+
+
+def _is_provisional(stock_papers: int, market: MarketRecords) -> bool:
+    """Whether an outcome may still change: a paper is open, or the market papers were not judged together yet."""
+    return stock_papers + len(market.sealed) + len(market.not_tested) < PLANNED or bool(market.sealed and not market.joint)
 
 
 def _check_contract(files: dict[str, dict]) -> None:
     for name, content in files.items():
         shape = site_contract.SCOREBOARD
         if name != "scoreboard.json":
-            shape = site_contract.CARD if content["state"] == FINISHED else site_contract.UNFINISHED
+            card = site_contract.CARD if content["kind"] == STOCK else site_contract.MARKET_CARD
+            shape = card if content["state"] == FINISHED else site_contract.UNFINISHED
         try:
             check_fields(content, shape, name)
         except ContractError as error:

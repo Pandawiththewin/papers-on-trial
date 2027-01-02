@@ -51,6 +51,7 @@ export function goodCard(): Card {
     sharpe_post: 0.4,
     series: { first_month: 200001, gross, cost_blocks: Array(6).fill({ months: 12, cost: 0.012 }) },
     series_note: null,
+    blocks: null,
     costs: {
       kind: "stock",
       shares: { closing_quotes: 0.5, estimated: 0.4, similar_stock: 0.05, rule_of_thumb: 0.05 },
@@ -67,6 +68,23 @@ export function goodCard(): Card {
   };
 }
 
+/** The same years for a whole-market strategy: sums over blocks of years in place of the months. */
+export function goodMarketCard(): Card {
+  const card = goodCard();
+  for (const name of ["own", "gap", "post"] as const) card.windows[name].net = null;
+  return {
+    ...card,
+    kind: "market",
+    tags: ["robust", "before_costs"],
+    evidence: "public_series",
+    evidence_note: "Built on: a made-up market factor.",
+    series: null,
+    series_note: "The source does not allow it.",
+    blocks: [{ first_year: 2000, last_year: 2005, months: 72, sum: 0.84 }],
+    costs: { kind: "market", position_changes: 30, break_even_one_way: 0.004 },
+  };
+}
+
 /** A paper whose rules are not written down yet, so that even its title is missing. */
 export const unfinishedPaper = (): UnfinishedPaper => ({
   ...HEADER,
@@ -78,6 +96,7 @@ export const unfinishedPaper = (): UnfinishedPaper => ({
   kind: "market",
   state: "listed",
   links: { spec: null, code: null, review: null },
+  not_tested_reason: null,
 });
 
 export function goodBoard(): Scoreboard {
@@ -91,6 +110,7 @@ export function goodBoard(): Scoreboard {
       finished: 1,
       outcomes: { still_works: 0, faded: 1, never_worked: 0, no_profit_after_costs: 0, too_early: 0 },
       pooled: { level: 0.9, papers: { own: 1, gap: 0, post: 1 }, gross: pooled(), net: pooled() },
+      pooled_market: null,
     },
     papers: [rowOf(goodCard())],
     unfinished: [unfinishedRowOf(unfinishedPaper())],

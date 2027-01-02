@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "demo-data");
-const PAPERS = 98;
+const PAPERS = 97;
 const LAST_YEAR = 2025;
 const HEADER = {
   schema: "pot.site/1",
@@ -183,11 +183,26 @@ function makePaper(number) {
   return p;
 }
 
+/** The words of pot/site_market.py (SERIES_NOTE). A test there compares them. */
+const SERIES_NOTE = "The monthly returns are not shown. In the months in which the strategy holds the market, its return is the source's own figure, and the project has no permission to pass that on. The sums over several years are shown instead.";
+
+/** Sums over five calendar years, the last block taking the years that are left over. */
+function blocksOf(p) {
+  const [first, total] = [p.start.own, p.gross.length / 12];
+  const many = Math.max(1, Math.floor(total / 5));
+  return Array.from({ length: many }, (_, i) => {
+    const [from, to] = [i * 5, i === many - 1 ? total : i * 5 + 5];
+    const sum = p.gross.slice(from * 12, to * 12).reduce((a, b) => a + b, 0);
+    return { first_year: first + from, last_year: first + to - 1, months: (to - from) * 12, sum: round(sum, 4) };
+  });
+}
+
 /** The fixed phrases of pot/site_data.py (REASONS). A test there compares them. */
-function reasonFor(v) {
+function reasonFor(v, kind) {
   if (v.weaker) return "The average return after publication is above zero by more than luck explains, but it is also lower than in the paper's own years by more than luck explains.";
   if (v.outcome === "still_works") return "The average return after publication is above zero by more than luck explains.";
   if (v.outcome === "faded") return "The average return after publication is lower than in the paper's own years by more than luck explains.";
+  if (v.outcome === "never_worked" && kind === "market") return "In the paper's own years, before costs, the average return is too close to zero to rule out luck.";
   if (v.outcome === "never_worked") return "In the paper's own years, before costs, the average return is too close to zero to rule out luck, in our rebuild and in the outside check.";
   if (v.outcome === "no_profit_after_costs") return "Once trading costs are taken off, the average return in the paper's own years is too close to zero to rule out luck.";
   if (v.post.n < MIN_POST) return "Too few months have passed since publication to test the strategy.";
@@ -271,18 +286,19 @@ function makeCard(p, verdict, half, double) {
     links: { spec: `cases/${p.id}/spec.yaml`, code: `cases/${p.id}/signal.py`, review: p.number % 11 === 0 ? null : `cases/${p.id}/review.md` },
     outcome: v.outcome,
     tags,
-    reason: reasonFor(v),
+    reason: reasonFor(v, p.kind),
     negative_since_publication: v.post.tRobust <= -1.645,
     evidence: p.evidence,
-    evidence_note: p.kind === "market" && p.number % 2 === 0 ? "One of the demo series stands for a portfolio computed by someone else." : null,
+    evidence_note: p.kind === "market" ? "Built on: a made-up market factor. This project did not compute those returns." : null,
     replication: fallback ? "fallback" : p.number % 5 === 1 ? "approximately_matched" : p.number % 13 === 0 ? "not_matched" : p.number % 13 === 7 ? "not_comparable" : "matched",
     replication_note: p.evidence === "evaluated_only" ? "Demo reason: the made-up release was refused because of thin months." : null,
     paper_ratio: fallback || p.number % 13 === 7 ? null : { mean: p.number % 5 === 1 ? 1.62 : p.number % 13 === 0 ? 2.4 : 1.07, t_stat: 0.94 },
     windows: { own: window("own"), gap: window("gap"), post: window("post") },
     retained: kept,
     sharpe_post: round((v.post.mean / v.post.sd) * Math.sqrt(12), 2),
-    series: withheld ? null : { first_month: p.start.own * 100 + 1, gross: p.gross, cost_blocks: p.blocks },
-    series_note: withheld ? "Demo of a card whose monthly series may not be republished under its source's terms. The statistics are still shown." : null,
+    series: withheld || p.kind === "market" ? null : { first_month: p.start.own * 100 + 1, gross: p.gross, cost_blocks: p.blocks },
+    series_note: p.kind === "market" ? SERIES_NOTE : withheld ? "Demo of a card whose monthly series may not be republished under its source's terms. The statistics are still shown." : null,
+    blocks: p.kind === "market" ? blocksOf(p) : null,
     costs: p.net
       ? {
           kind: "stock",
@@ -342,7 +358,8 @@ const tally = Object.fromEntries(
 );
 
 const priced = papers.filter((p) => p.net);
-const unfinished = [[99, "waiting_for_data"], [100, "listed"]].map(([n, state]) => ({
+const marketPapers = papers.filter((p) => p.kind === "market");
+const unfinished = [[98, "not_tested"], [99, "waiting_for_data"], [100, "listed"]].map(([n, state]) => ({
   id: `demo_${String(n).padStart(3, "0")}`,
   title: state === "listed" ? null : `Demo strategy ${n}: a made-up value rule`,
   authors: PEOPLE[n % PEOPLE.length],
@@ -362,7 +379,8 @@ mkdirSync(join(OUT, "papers"), { recursive: true });
 for (const card of cards) write(`papers/${card.id}.json`, card);
 for (const paper of unfinished) {
   const links = paper.state === "listed" ? { spec: null, code: null } : { spec: `cases/${paper.id}/spec.yaml`, code: `cases/${paper.id}/signal.py` };
-  write(`papers/${paper.id}.json`, { ...HEADER, ...paper, links: { ...links, review: null } });
+  const reason = paper.state === "not_tested" ? "Demo reason: a made-up series the paper needs cannot be had for free." : null;
+  write(`papers/${paper.id}.json`, { ...HEADER, ...paper, links: { ...links, review: null }, not_tested_reason: reason });
 }
 write("scoreboard.json", {
   ...HEADER,
@@ -376,6 +394,11 @@ write("scoreboard.json", {
       papers: Object.fromEntries(["own", "gap", "post"].map((name) => [name, priced.filter((p) => count(p, name) > 0).length])),
       gross: pooled(priced, (p) => p.gross),
       net: pooled(priced, (p) => p.net),
+    },
+    pooled_market: {
+      level: LEVEL,
+      papers: Object.fromEntries(["own", "gap", "post"].map((name) => [name, marketPapers.filter((p) => count(p, name) > 0).length])),
+      gross: pooled(marketPapers, (p) => p.gross),
     },
   },
   papers: cards.map(row),

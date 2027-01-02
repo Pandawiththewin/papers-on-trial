@@ -16,7 +16,8 @@
    "too_early": 0
   },
   "planned": 100,
-  "pooled": null
+  "pooled": null,
+  "pooled_market": null
  },
  "unfinished": [
   {

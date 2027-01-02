@@ -5,12 +5,15 @@ The source files are made up, but they are marked as downloads, because only suc
 
 import shutil
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
+import pytest
 import yaml
 
 import public_files as made
 from pot.battery.run import BatteryReport
+from pot.market import together
 from pot.market.realrun import check_run, record_not_tested, sealed_run
 from pot.market.runner import run_market_case
 from pot.market.spec import load_market_spec
@@ -151,6 +154,14 @@ class MarketWorld:
             assert self.check(paper)["passed"]
             self.seal(paper)
         record_not_tested(CLOSED, "data_missing", "A series the paper needs is not free.", self.root)
+        commit(self.root)
+        return self
+
+    def judge(self) -> "MarketWorld":
+        """All papers together, with few draws of the bootstrap."""
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(together, "load_params", lambda: replace(load_params(), bootstrap_draws=300))
+            together.judge_all(self.root)
         commit(self.root)
         return self
 

@@ -22,6 +22,7 @@ ROW = {
     "retained": None,
     "sharpe_post": None,
 }
+POOLED_MARKET = {"level": None, "papers": dict.fromkeys(WINDOWS), "gross": dict.fromkeys(WINDOWS, INTERVAL)}
 UNFINISHED_ROW = dict.fromkeys(("id", "title", "authors", "year", "journal", "kind", "state"))
 SCOREBOARD = {
     **HEADER,
@@ -36,11 +37,12 @@ SCOREBOARD = {
             "gross": dict.fromkeys(WINDOWS, INTERVAL),
             "net": dict.fromkeys(WINDOWS, INTERVAL),
         },
+        "pooled_market": POOLED_MARKET,
     },
     "papers": [ROW],
     "unfinished": [UNFINISHED_ROW],
 }
-UNFINISHED = {**HEADER, **UNFINISHED_ROW, "links": LINKS}
+UNFINISHED = {**HEADER, **UNFINISHED_ROW, "links": LINKS, "not_tested_reason": None}
 CARD = {
     **HEADER,
     **dict.fromkeys(("state", "id", "title", "authors", "year", "journal", "kind", "category", "signal")),
@@ -55,6 +57,7 @@ CARD = {
     "sharpe_post": None,
     "series": {"first_month": None, "gross": None, "cost_blocks": [dict.fromkeys(("months", "cost"))]},
     "series_note": None,
+    "blocks": [dict.fromkeys(("first_year", "last_year", "months", "sum"))],
     "costs": {
         "kind": None,
         "shares": dict.fromkeys(("closing_quotes", "estimated", "similar_stock", "rule_of_thumb")),
@@ -64,6 +67,9 @@ CARD = {
     },
     "checks": {"lookahead": [dict.fromkeys(("name", "result"))], **dict.fromkeys(("thin_months", "stocks_long", "stocks_short"))},
 }
+
+# A whole-market strategy has no researched cost, so its card says something else about costs.
+MARKET_CARD = {**CARD, "costs": dict.fromkeys(("kind", "position_changes", "break_even_one_way"))}
 
 
 class ContractError(ValueError):

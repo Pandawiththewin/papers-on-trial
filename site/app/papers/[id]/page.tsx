@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BlockChart } from "@/components/BlockChart";
 import { CumulativeChart } from "@/components/CumulativeChart";
 import { OutcomeLabel } from "@/components/Outcome";
 import { PageLink } from "@/components/PageLink";
@@ -247,6 +248,7 @@ function Unfinished({ paper }: { paper: UnfinishedPaper }) {
         <div className="ruling">
           <p><strong>{STATE_LABEL[paper.state]}</strong></p>
           <p>{STATE_MEANING[paper.state]}</p>
+          {paper.not_tested_reason && <p>{paper.not_tested_reason}</p>}
         </div>
       </header>
       <Sources card={paper} />
@@ -282,7 +284,7 @@ export default async function PaperPage(props: Props) {
       </header>
       <div className="columns">
         <div>
-          <CumulativeChart card={card} />
+          {card.blocks ? <BlockChart card={card} blocks={card.blocks} /> : <CumulativeChart card={card} />}
           <WindowTable card={card} />
           <section className="sheet">
             <h2>The rules</h2>

@@ -1,21 +1,24 @@
-import { WINDOWS, type Interval, type Pooled } from "@/lib/contract";
+import { WINDOWS, type Interval, type Pooled, type PooledMarket } from "@/lib/contract";
 import { NONE, percent } from "@/lib/format";
 import { ticks } from "@/lib/series";
 import { COSTS_EXCLUDED, WINDOW_LABEL } from "@/lib/words";
 
 const SHORT = { own: ["The paper's", "own years"], gap: ["Gap up to", "publication"], post: ["After", "publication"] };
 
-function Plot({ pooled, fake, width, className }: { pooled: Pooled; fake: boolean; width: number; className: string }) {
+/** The whole-market papers have no researched costs, so there is nothing after costs to draw. */
+type Shown = Pooled | (PooledMarket & { net: null });
+
+function Plot({ pooled, fake, width, className }: { pooled: Shown; fake: boolean; width: number; className: string }) {
   const height = 330;
   const box = { left: 46, right: width - 6, top: 18, bottom: height - 44 };
-  const all = [pooled.gross, pooled.net].flatMap((row) => WINDOWS.flatMap((w) => (row[w] ? [row[w].low, row[w].high] : [])));
+  const all = [pooled.gross, ...(pooled.net ? [pooled.net] : [])].flatMap((row) => WINDOWS.flatMap((w) => (row[w] ? [row[w].low, row[w].high] : [])));
   const marks = ticks(Math.min(...all), Math.max(...all));
   const [low, high] = [marks[0], marks.at(-1)!];
   const y = (v: number) => box.bottom - ((v - low) / (high - low)) * (box.bottom - box.top);
   const band = (box.right - box.left) / 3;
   const series = [
-    { row: pooled.gross, name: "gross", shift: -band * 0.2 },
-    { row: pooled.net, name: "net", shift: band * 0.2 },
+    { row: pooled.gross, name: "gross", shift: pooled.net ? -band * 0.2 : 0 },
+    ...(pooled.net ? [{ row: pooled.net, name: "net", shift: band * 0.2 }] : []),
   ];
   return (
     <svg className={`chart ${className}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
@@ -63,12 +66,12 @@ function Plot({ pooled, fake, width, className }: { pooled: Pooled; fake: boolea
   );
 }
 
-export function PooledChart({ pooled, fake }: { pooled: Pooled; fake: boolean }) {
+export function PooledChart({ pooled, fake }: { pooled: Shown; fake: boolean }) {
   const level = percent(pooled.level, 0);
   return (
     <figure className="sheet" style={{ margin: 0 }}>
       <header>
-        <h2>Average monthly return, before and after publication</h2>
+        <h2>Average monthly return, before and after publication{!pooled.net && ": whole-market strategies"}</h2>
         <p className="small">Every paper counts equally. The bar through each dot is a {level} interval, the range of averages that fit the data.</p>
       </header>
       <ul className="legend">
@@ -76,10 +79,12 @@ export function PooledChart({ pooled, fake }: { pooled: Pooled; fake: boolean })
           <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="gross whisker" d="M0 7H28" /><circle className="dot-gross" cx="14" cy="7" r="5" /></svg>
           Before costs
         </li>
-        <li>
-          <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="net whisker" d="M0 7H28" /><circle className="dot-net" cx="14" cy="7" r="6" /></svg>
-          After costs
-        </li>
+        {pooled.net && (
+          <li>
+            <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="net whisker" d="M0 7H28" /><circle className="dot-net" cx="14" cy="7" r="6" /></svg>
+            After costs
+          </li>
+        )}
         <li>
           <svg viewBox="0 0 28 14" className="chart" aria-hidden="true"><path className="published" d="M14 0V14" /></svg>
           Publication
@@ -88,11 +93,18 @@ export function PooledChart({ pooled, fake }: { pooled: Pooled; fake: boolean })
       <Plot pooled={pooled} fake={fake} width={540} className="wide" />
       <Plot pooled={pooled} fake={fake} width={320} className="narrow" />
       <figcaption className="small">
-        The same papers are averaged before and after costs: {pooled.papers.own} in their own years, {pooled.papers.gap} in the
+        {!pooled.net && (
+          <>
+            Averaged are {pooled.papers.own} papers in their own years, {pooled.papers.gap} in the gap and {pooled.papers.post}{" "}
+            after publication, all before costs, because no researched cost exists for them. Papers that were not tested are
+            left out.
+          </>
+        )}
+        {pooled.net && <>The same papers are averaged before and after costs: {pooled.papers.own} in their own years, {pooled.papers.gap} in the
         gap and {pooled.papers.post} after publication. Papers judged before costs and
         papers without an outcome are left out. The second group includes rebuilds that missed the bar in the paper&apos;s own
         years, so the average in those years may look better than it would with them.{" "}
-        {COSTS_EXCLUDED}
+        {COSTS_EXCLUDED}</>}
       </figcaption>
       <details>
         <summary>The same numbers as a table</summary>
@@ -104,8 +116,8 @@ export function PooledChart({ pooled, fake }: { pooled: Pooled; fake: boolean })
                 <th scope="col" className="num">Papers</th>
                 <th scope="col" className="num">Before costs</th>
                 <th scope="col" className="num">{level} interval</th>
-                <th scope="col" className="num">After costs</th>
-                <th scope="col" className="num">{level} interval</th>
+                {pooled.net && <th scope="col" className="num">After costs</th>}
+                {pooled.net && <th scope="col" className="num">{level} interval</th>}
               </tr>
             </thead>
             <tbody>
@@ -113,7 +125,7 @@ export function PooledChart({ pooled, fake }: { pooled: Pooled; fake: boolean })
                 <tr key={w}>
                   <th scope="row">{WINDOW_LABEL[w]}</th>
                   <td className="num">{pooled.papers[w]}</td>
-                  {[pooled.gross[w], pooled.net[w]].map((value, i) => [
+                  {[pooled.gross[w], ...(pooled.net ? [pooled.net[w]] : [])].map((value, i) => [
                     <td key={`${i}m`} className="num">{percent(value?.mean ?? null)}</td>,
                     <td key={`${i}i`} className="num">{value ? `${percent(value.low)} to ${percent(value.high)}` : NONE}</td>,
                   ])}

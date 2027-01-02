@@ -26,14 +26,18 @@ export const CHECKS = [
   "lint",
   "planted_bugs",
   "real_data_truncation",
+  "real_data_poison",
+  "real_data_later_years",
 ] as const;
 export const CHECK_RESULTS = ["pass", "fail", "not_applicable"] as const;
 /** How far a paper without an outcome has come. */
-export const STATES = ["listed", "rules_written", "coded", "waiting_for_data", "frozen", "needs_outside_series"] as const;
+export const STATES = ["listed", "rules_written", "coded", "waiting_for_data", "frozen", "needs_outside_series", "not_tested"] as const;
 /** The state of a paper that has an outcome, and so a card. */
 export const FINISHED = "finished";
 /** Fewer months than this in a window and the engine prints no mean and no t-statistic. */
 export const MIN_MONTHS = 20;
+/** The sums shown in place of the monthly returns of a market strategy never cover less than this. */
+export const MIN_BLOCK_YEARS = 5;
 
 export type Outcome = (typeof OUTCOMES)[number];
 export type Tag = (typeof TAGS)[number];
@@ -92,6 +96,12 @@ export interface Pooled {
   gross: ByWindow<Interval | null>;
   net: ByWindow<Interval | null>;
 }
+/** The papers judged before costs, averaged once all of them have been judged together. */
+export interface PooledMarket {
+  level: number;
+  papers: ByWindow<number>;
+  gross: ByWindow<Interval | null>;
+}
 export interface Scoreboard extends Header {
   as_of: string | null;
   totals: {
@@ -99,6 +109,7 @@ export interface Scoreboard extends Header {
     finished: number;
     outcomes: Record<Outcome, number>;
     pooled: Pooled | null;
+    pooled_market: PooledMarket | null;
   };
   papers: ScoreboardRow[];
   unfinished: UnfinishedRow[];
@@ -136,12 +147,21 @@ type Links = { spec: string | null; code: string | null; review: string | null }
 /** The file of a paper without an outcome. */
 export interface UnfinishedPaper extends Header, UnfinishedRow {
   links: Links;
+  /** Why the paper is not tested. null in every other state. */
+  not_tested_reason: string | null;
 }
 /** The returns before costs, and what was paid in each block of months, one block after the other. */
 export interface Series {
   first_month: number;
   gross: number[];
   cost_blocks: { months: number; cost: number }[] | null;
+}
+/** The strategy's returns less its benchmark's, before costs, added up over five calendar years or more. */
+export interface Block {
+  first_year: number;
+  last_year: number;
+  months: number;
+  sum: number;
 }
 export interface Card extends Header {
   state: typeof FINISHED;
@@ -171,6 +191,7 @@ export interface Card extends Header {
   sharpe_post: number | null;
   series: Series | null;
   series_note: string | null;
+  blocks: Block[] | null;
   costs: StockCosts | MarketCosts | null;
   checks: {
     lookahead: { name: CheckName; result: (typeof CHECK_RESULTS)[number] }[];
@@ -310,6 +331,13 @@ const pooled: Check<Pooled> = (value, field) => {
   return p;
 };
 
+const pooledMarket: Check<PooledMarket> = (value, field) => {
+  const p = object<PooledMarket>({ level: SHARE, papers: object<ByWindow<number>>(byWindow(whole(0, 10000))), gross: pooledRow })(value, field);
+  for (const name of WINDOWS)
+    need((p.gross[name] === null) === (p.papers[name] === 0), `${field}.gross.${name}`, "must be null exactly when no paper is in it");
+  return p;
+};
+
 /** Tags that contradict the outcome are refused, so a card can never say two things at once. */
 function checkTags(outcome: Outcome, tags: Tag[], where: string) {
   const has = (tag: Tag) => tags.includes(tag);
@@ -337,6 +365,7 @@ export function parseScoreboard(value: unknown): Scoreboard {
         too_early: whole(0, 10000),
       }),
       pooled: orNull(pooled),
+      pooled_market: orNull(pooledMarket),
     }),
     papers: list(
       object<ScoreboardRow>({
@@ -359,9 +388,12 @@ export function parseScoreboard(value: unknown): Scoreboard {
   board.papers.forEach((p, i) => checkTags(p.outcome, p.tags, `papers[${i}].tags`));
   need(board.totals.finished === board.papers.length, "totals.finished", "must equal the number of papers");
   need(board.totals.planned === ids.length, "totals.planned", "must equal the number of papers listed");
-  need(board.provisional || board.unfinished.length === 0, "provisional", "must be true while a paper has no outcome");
+  need(board.provisional || board.unfinished.every((p) => p.state === "not_tested"), "provisional", "must be true while a paper has no outcome");
   const inPool = Object.values(board.totals.pooled?.papers ?? {});
-  need((board.totals.pooled === null) === (board.papers.length === 0), "totals.pooled", "must be null exactly when no paper has an outcome");
+  const priced = board.papers.filter((p) => !p.tags.includes("before_costs"));
+  need((board.totals.pooled === null) === (priced.length === 0), "totals.pooled", "must be null exactly when no paper is judged after costs");
+  const market = board.papers.filter((p) => p.kind === "market").length;
+  need(Object.values(board.totals.pooled_market?.papers ?? {}).every((n) => n <= market), "totals.pooled_market.papers", "is more than the market papers with an outcome");
   need(inPool.every((n) => n <= board.papers.length), "totals.pooled.papers", "is more than the papers with an outcome");
   for (const outcome of OUTCOMES) {
     const count = board.papers.filter((p) => p.outcome === outcome).length;
@@ -409,7 +441,13 @@ export function netReturns(series: Series): number[] | null {
 /** The file of a paper: a card, or the little there is to say before it has an outcome. */
 export function parsePaper(value: unknown): Card | UnfinishedPaper {
   const finished = isObject(value) && value.state === FINISHED;
-  return finished ? parseCard(value) : object<UnfinishedPaper>({ ...HEADER, ...UNFINISHED, links: LINKS })(value, "");
+  return finished ? parseCard(value) : parseUnfinished(value);
+}
+
+function parseUnfinished(value: unknown): UnfinishedPaper {
+  const paper = object<UnfinishedPaper>({ ...HEADER, ...UNFINISHED, links: LINKS, not_tested_reason: orNull(text) })(value, "");
+  need((paper.not_tested_reason !== null) === (paper.state === "not_tested"), "not_tested_reason", "must be given exactly when the paper is not tested");
+  return paper;
 }
 
 export function parseCard(value: unknown): Card {
@@ -465,6 +503,7 @@ export function parseCard(value: unknown): Card {
       }),
     ),
     series_note: orNull(text),
+    blocks: orNull(list(object<Block>({ first_year: YEAR, last_year: YEAR, months: whole(1, 2400), sum: number(-1000, 1000) }))),
     costs: orNull(costs),
     checks: object<Card["checks"]>({
       lookahead: list(object<Card["checks"]["lookahead"][number]>({ name: word(CHECKS), result: word(CHECK_RESULTS) })),
@@ -478,7 +517,27 @@ export function parseCard(value: unknown): Card {
   checkWindows(card);
   checkCosts(card);
   checkSeries(card);
+  checkBlocks(card);
   return card;
+}
+
+/** A market strategy holds the source's own returns in many months, and the source forbids passing them on. */
+function checkBlocks({ kind, blocks, series, evidence, evidence_note, windows }: Card) {
+  need((blocks === null) === (kind !== "market"), "blocks", "must be given exactly for a market strategy");
+  if (blocks === null) return;
+  need(series === null, "series", "a market strategy shows no monthly returns");
+  need(evidence === "public_series", "evidence", "a market strategy is a rule applied to a public series");
+  need(evidence_note !== null, "evidence_note", "must say whose returns the strategy is built on");
+  blocks.forEach((block, i) => {
+    const length = block.last_year - block.first_year + 1;
+    need(length >= MIN_BLOCK_YEARS, `blocks[${i}]`, `must cover at least ${MIN_BLOCK_YEARS} calendar years`);
+    need(block.months <= length * 12 && block.months > (length - 1) * 12, `blocks[${i}].months`, "does not fit the years");
+    need(i === 0 || block.first_year === blocks[i - 1].last_year + 1, `blocks[${i}].first_year`, "must follow the block before");
+  });
+  for (const name of WINDOWS)
+    need((windows[name].gross.mean === null) === windows[name].months < MIN_MONTHS, `windows.${name}.gross.mean`, `must be null exactly when there are fewer than ${MIN_MONTHS} months`);
+  const last = windows.post.last_year;
+  need(blocks.length === 0 || last === null || blocks[blocks.length - 1].last_year === last, "blocks", "must end with the last window");
 }
 
 function checkWindows(card: Card) {
