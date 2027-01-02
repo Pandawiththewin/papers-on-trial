@@ -395,3 +395,38 @@ def test_R6_what_is_judged_is_the_strategy_less_one_half_of_each_market(through)
     moved = found.held[SWEDEN].diff().abs().to_numpy() > 0
     assert sorted(set(dates.month[moved])) == [4, 10]
     assert int(moved.sum()) == 2 * 38
+
+
+# ---- stage two: written with the code in sight, for wrong versions that no test above and no test of the coder stopped ----
+
+
+def test_stage_two_R5_no_return_changes_a_weight_in_any_year():
+    """The test of R5 above looks at 1980 to 1995 only. A rule that leaves the market after a crash, or where a return
+    is missing, but only in later or earlier years, passed it. Here are all the years from 1975 to 2026."""
+    data = long_market(4)
+    table, expected = returns_of(data), my_weights(data.calendar)
+    tables = {
+        "as made up": table,
+        "turned upside down and blown up": -10.0 * table - 0.5,
+        "blown up": 10.0 * table + 0.5,
+        "every return zero": table * 0.0,
+        "no return at all": table * np.nan,
+        "no Swedish return": table.assign(**{SWEDEN: np.nan}),
+        "no Australian return": table.assign(**{AUSTRALIA: np.nan}),
+    }
+    for name, other in tables.items():
+        same(case_weights_on(MarketData(other, "monthly")), expected, name)
+
+
+@pytest.mark.parametrize("rows", range(1, 8))
+def test_stage_two_R4_R5_a_table_of_a_few_rows_is_enough(rows):
+    """A row's own month sets its weights, so a table of one row has them too. The shortest table above has 8 rows."""
+    for month in range(1, 13):
+        calendar = month_ends(f"1990-{month:02d}", rows)
+        same(case_weights_on(made_up(calendar, seed=month)), by_the_month(calendar), f"{rows} rows from month {month}")
+
+
+def test_stage_two_the_year_of_publication():
+    """Needs no code. The journal's issue is of March 2003 (the heads of pp. 324 to 343), so the years after
+    publication begin with 2004. No test of the weights or of the returns sees this field."""
+    assert SPEC.publication_year == 2003

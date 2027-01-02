@@ -159,3 +159,102 @@ Where many tests catch a trap, the most direct are named.
 - **The engine beyond my examples.** Its shift by one period and its `timing` arithmetic agree with three small tables worked by hand and with 38 years of made-up data. That is a test, not a proof.
 - **What is not in the copy.** The paper points elsewhere for the other pairs of countries (pp. 338-339, footnote 16), and it refers to a separate appendix that was not fetched (`paper.yaml`). No rule of this case rests on either.
 - **The code.** There was none.
+
+## Stage two
+
+Written with the code in sight, by another breaker than stage one.
+
+**Read:** `docs/roles/breaker.md`, `docs/writing-a-case.md` (the parts on market cases), the engine under `pot/market/`, the code that builds the public series under `pot/public/` (code only), `pot/synth/market.py`, `protocol/market_rules.yaml`, this case's `spec.yaml`, `paper.yaml`, `signal.py`, `test_signal.py`, `test_breaker.py` and stage one above, and the paper, whole, once. Of `decisions.md` I saw the headings only, and I did not open `targets.yaml`, as the role page asks; `check-case` was run whole, as the brief asks. So I did not check the lead's reasons in `decisions.md` or the copied claims. No real data, no file under `data/`, no web, no `git log`; for that last reason I cannot name the commit of the freeze here.
+
+**In short:** the code does what R1 to R5 say, and nothing else. I could not make it fail. What I found are three holes in the tests, closed by new tests, and two things to know when the results are read.
+
+### The code against the rules
+
+| Rule | Where | Result |
+|---|---|---|
+| R1, R3 | the last line: one column for each market, 1 or 0, the second is one less the first | as the rules say |
+| R2, R4 | `NORTH_ROWS` and `month_of_year(data)` with no `ahead` | the six rows R4 lists. The engine makes the one shift, so Sweden earns October to March |
+| R4, last row | the row's own month is used, so the last row cannot be empty | as the rule says |
+| R5 | no series is read at all | no return can matter, and the first row has weights |
+| R6 | not in the code, and the comment says so | done by the engine from the fields |
+
+- **Row dates.** Only the month of a row counts, so rows dated on the last trading day, or on any other day, are right. The engine refuses a monthly calendar with a month missing or double.
+- **What the engine does with the weights.** It moves them one row, leaves out the first row, which has no weight before it, and refuses a hole between the first and the last complete month. The last row's weight earns nothing in the run.
+- **The fields.** `traded`, `benchmark`, `judged: timing`, `sample` and `sign: 1` give the strategy less one half of each market in every month, which is what R6 says is judged. `timing` takes off the average weights and not the field `benchmark`; the two agree here because each market is held half of the time (see S5).
+- **The rules reworded after stage one** (A1, A4, the new A7, the source of R3) agree with the pages they name. The footnote 7 named in A4 runs on to p. 327. Only the wording; no change is needed.
+
+### Findings
+
+#### S1. No test saw the year of publication
+
+*What happened.* With `publication_year` changed to 2000, 2002 or 2010 every test and the battery passed. The field decides which months count as after publication, so a slip there would change the main result without a sign.
+
+*How sure.* Sure. The value in the spec, 2003, is right: it is the year of the issue.
+
+*How serious.* A weak test. *Settled* by the new test `test_stage_two_the_year_of_publication`.
+
+#### S2. R5 was tested in 1980 to 1995 only
+
+*What happened.* A version that leaves the market after a crash, but only after 2003, passed every test and the battery. So did versions that leave a weight empty where a return is missing, only after 2000 or only before 1980.
+
+*How sure.* Sure. The code is not affected: it reads no return.
+
+*How serious.* A weak test. *Settled* by the new test `test_stage_two_R5_no_return_changes_a_weight_in_any_year`, on 1975 to 2026.
+
+#### S3. Very short tables were hardly tested
+
+*What happened.* A version that puts everything in Australia when the table has one row, or fewer than five, passed every test and the battery. The coder tests a table of one row for July only, where Australia is right.
+
+*How sure.* Sure. It cannot matter on the real data, which are long.
+
+*How serious.* A weak test, and a small one. *Settled* by the new test `test_stage_two_R4_R5_a_table_of_a_few_rows_is_enough`.
+
+#### S4. The battery passes, but for this case it says little
+
+- **Truncation and poison** compare weights after later returns are emptied or spoiled. This code reads no return, so nothing could change. The pass shows that no return is used and says nothing about the months.
+- **Null market.** The two averages, without and with a premium, are the same to two decimals, because under `timing` the two weights less their averages add up to zero and both markets get the same premium. The second run therefore adds nothing for a rule that is always wholly invested. It is not useless for the fields: it stops `judged: excess`. The swapped countries and every wrong month pass the check.
+- **Frozen** is a check of the engine's constants. It passes for the right reason.
+
+No check passes wrongly. But the battery stopped only 20 of my 77 wrong versions, so the tests must cover the rest, and with the new ones they do: all 77 fail.
+
+*How sure.* Sure. *Proposal:* no change to the case. The site should not offer the battery's pass as evidence that the months are right.
+
+#### S5. The average weights are one half only while the paper's own years are complete
+
+*What happened.* On made-up data that begin in April 1984 the average weights are 0.495 and 0.505, and the engine says nothing. A hole inside the data is refused; a late start is not. From December 1982 on, the own years have 216 months and the averages are exactly one half.
+
+*How sure.* Sure of the engine. I do not know where the real series begin.
+
+*How serious.* Nothing is wrong in the case. *Proposal:* when the check run is done, read its number of months for the paper's own years. It must be 216. If it is not, `timing` is not exactly the plain difference that R6 and A6 describe.
+
+#### S6. The series are returns beyond the US bill rate
+
+*What I found.* The code that builds the `country_` series takes the US bill rate off each. In what is judged this drops out, as stage one says, because the weights less their averages add up to zero. In the strategy's own return and in that of the neutral mix it does not.
+
+*How sure.* Sure, from the code.
+
+*How serious.* Nothing is wrong in what is judged. *Proposal:* do not set the level of the strategy's or of the neutral mix's return beside the paper's levels without saying so. Only the difference between the two is free of the bill rate.
+
+### The coder's tests
+
+They test the rules and not the code: each has its numbers from the rules, and the wrong months, the swap, both markets held and sums other than one all fail them. Alone they miss 22 of the 77 wrong versions: slips in leap years, years far from 1990, the day of a row, most ways of using a return. `test_breaker.py` catches all 22. No change is needed.
+
+### What I tried
+
+In a scratch folder, one change each, every version run against `test_signal.py`, `test_breaker.py` and the battery:
+
+- **Four right versions** written in other ways, and one harmless change of a field (the order of `traded`). All pass the tests. One of the four counts rows from the month of the first row; since a monthly calendar cannot have a hole, it is the same rule.
+- **77 wrong versions of the code.** Months: both moves or only one of them early or late, the weights shifted again in the code, the next month read with the wrong rows, fall or winter alone. Countries: swapped, both held, one always held, one or cash. Sums: long and short, double, half, 1.01, off by a billionth, a month split by days. Returns: missing, zero, after a crash, momentum, volatility, the next month's return used always, only in September or only when large, the direction chosen from the whole sample. Edges: first or last row empty or by default, a start-up window, rows counted from either end, short tables. Time: leap years, the day of the row, only some years right, a flip after 2003 or in 2026. Shape: a wrong name, one series, a series not declared.
+- **16 wrong fields:** `judged`, `sign`, both ends of `sample`, `publication_year`, the weights of `benchmark`, a lag, one market missing in `traded`.
+
+Before the new tests, five wrong versions of the code passed both files of tests (S2 and S3), and three wrong fields did (S1). With the new tests none does.
+
+**The new tests** are the last three functions of `test_breaker.py`, whose names begin with `test_stage_two`; they make nine tests. No test of stage one was changed. All 65 tests of the case pass, none skipped, and `python -m pot check-case cases/kamstra2003` passes.
+
+### What I could not test
+
+- Anything on the real series: where they begin, whether they have holes, and whether they hold dividends (F3).
+- How far the month ends, the dollars and the other indices take the case from the paper (F1, F2, F5). No test can show it.
+- The list of wrong versions is mine. That all of them fail is no proof that every wrong version would.
+
+Verdict: accepted
