@@ -39,6 +39,29 @@ These decisions were made before any run on real data. Where they differ from a 
 
 A1, the close-to-close window, is confirmed by decisions 1 and 3. No open point is left.
 
+## Settled after the breaker's first stage (2027-01-02)
+
+The lead's decisions on the breaker's findings, by the numbers of the findings in `review.md`. They were made before any run on real data. All of the breaker's tests stand as written, the boundary test of point 2 and the test with the unscheduled list included.
+
+1. **The list of meetings.** No rule changes. The list is checked on dates before the first run: see "Checks on dates before the first run" below.
+2. **A meeting made known on day t itself.** R4 gets one sentence: such a meeting counts as known at the close of day t. This is the engine's convention, and one test fixes it.
+3. **The primary claim.** It stays as it is. What a perfect rebuild would come to is under "What to expect, written before any run" below.
+4. **A statement on a day when the market is closed.** The rule stays "no position". The breaker's view is that the caption of the paper's main table (p. 37) would support moving the position to the next trading day. If check (b) below finds such a day, the lead looks at this again before the case is frozen.
+5. **The engine's helper.** R8 gets a warning. The helper that counts days to an event moves on to the next trading day when the statement day is closed, so used as it is it breaks R8 and R5. The code must handle a closed statement day itself.
+6. **Dropped dates before the years that count.** No change.
+7. **Claims on another index.** T1, T9 and T10 are on the S&P 500, not on the index that the case trades. They are now marked `different` instead of `close`, and each note begins with `why_different: other_series` and the name of the index.
+
+### Checks on dates before the first run (dates only, no returns; the lead makes them)
+
+- (a) From 1 September 1994 to 31 March 2011 the public list equals the dates of the paper's own table of meetings (p. 56) plus 26 March 1996.
+- (b) Every listed date from 1995 on is a trading day of the market series.
+- (c) Every meeting was known earlier than the trading day before its date.
+- (d) None of the unscheduled days the paper names (p. 6, footnote 8) is in the list, and there are eight dates a year.
+
+### What to expect, written before any run
+
+A perfect rebuild on the paper's years would come to about 94 percent of the primary claim, about 2.73 against 2.90 percent a year, because the measure judged takes off what the strategy's average exposure alone earns. This is the breaker's own arithmetic and not a claim of the paper. No check uses it.
+
 ## Series in the paper
 
 - **`mkt`, the series the case trades.** In the paper: the value-weighted market portfolio of CRSP, daily, close to close, in logs, less the riskless rate (pp. 14-15; p. 58, Table B.3). The caption can be read as naming CRSP as the source of the market portfolios and Ken French's website as that of the size portfolios. The paper does not say outright that dividends are included.

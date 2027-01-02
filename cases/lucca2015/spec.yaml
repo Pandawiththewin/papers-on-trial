@@ -48,6 +48,7 @@ rules:
       the day on which the decision is announced. Unscheduled meetings and telephone conferences are not events, and
       neither are statements released between meetings. The dates are known to investors in advance, because the schedule
       is published ahead of time. A meeting is used only if its date was already known at the close of day t.
+      A meeting made known on day t itself counts as known at the close of day t.
     source: "p. 4, Section 1 and footnote 4; p. 6, footnote 8; p. 56, Table B.1"
     basis: translation
   - id: R5
@@ -75,7 +76,9 @@ rules:
     text: >-
       On all other days the weight is 0 and the money is in cash, which earns the riskless rate, so the excess return is zero.
       The weight is also 0, not empty, when no coming meeting is known, before the first listed meeting, and on the last
-      date of the data. A listed date on which the stock market is closed gives no position. The weight is never anything but 0 or 1.
+      date of the data. A listed date on which the stock market is closed gives no position;
+      the engine's helper that counts days to an event moves on to the next trading day when the statement day is closed, so used as it is
+      it breaks R8 and R5, and the code must handle a closed statement day itself. The weight is never anything but 0 or 1.
     source: "p. 9, Section 3.1, first lines"
     basis: translation
   - id: R9
