@@ -449,3 +449,69 @@ def test_the_whole_case_on_a_made_up_market_with_years_before_and_after_the_samp
     assert [f"{month:%Y-%m}" for month in expected["months"][[0, -1]]] == ["1927-02", "2014-12"]
     assert_run(run_weights(SPEC, table_of_weights(rules_on(data), data.calendar), table_of(data)[ASSETS]), expected)
     assert_run(whole_case(data), expected)
+
+
+# Added in stage two, with the code there. Each closes a hole: a wrong version of the code that passed every test
+# above and every test of the coder. review.md, "Stage two", names the wrong versions.
+
+
+def test_stage_two_R3_the_code_itself_ignores_a_bill_rate_it_can_see():
+    # Since rf left the field series, case_view takes it away before the code runs, so the tests above that change
+    # the bill rate can no longer fail. Here the code gets the table with rf still in it.
+    the_code_must_be_there()
+    data = made_up_market(1950, 1959)
+    compute = load_weights_function(CASE)
+    bare = MarketData(table_of(data)[ASSETS], "monthly")
+    assert months_that_differ(compute(bare), compute(data)) == []
+    assert_weights(compute(data), rules_on(data))
+
+
+@pytest.mark.parametrize("size", [0.001, 10.0])
+def test_stage_two_R6_no_floor_and_no_ceiling_on_a_volatility(size):
+    # Every return a thousandth as large, or ten times as large: a common factor cancels in R7.
+    data = made_up_market(1950, 1959)
+    other = changed(data, mkt=size * data.series("mkt"), bond=size * data.series("bond"))
+    assert months_that_differ(coder_weights(data), coder_weights(other)) == []
+
+
+@pytest.mark.parametrize(("stocks", "bonds", "expected"), [(0.1, 0.001, (1 / 101, 100 / 101)), (0.001, 0.1, (100 / 101, 1 / 101))])
+def test_stage_two_R7_no_limit_on_a_weight(stocks, bonds, expected):
+    # Volatilities of 100 to 1, one way and the other, so the weights are 1/101 and 100/101.
+    data = monthly([stocks, -stocks] * 30, [bonds, -bonds] * 30)
+    assert_weights(coder_weights(data), [None] * 36 + [expected] * 24)
+
+
+@pytest.mark.parametrize("name", ASSETS)
+def test_stage_two_R5_a_return_of_exactly_zero_is_a_return(name):
+    data = with_one_return(made_up_market(1950, 1959), name, 50, 0.0)
+    assert_weights(coder_weights(data), rules_on(data))
+
+
+def test_stage_two_R4_to_R7_every_month_from_1926_to_2025():
+    # The real data run through 2025. The made-up market above stops in 2014.
+    data = made_up_market(1926, 2025)
+    assert_weights(coder_weights(data), rules_on(data))
+
+
+# The code asks whether the volatility is above zero. A rolling deviation that has seen other returns before can come
+# out near 0.000000001 when all 36 returns are equal, and then the code puts almost everything into that asset.
+OPEN_FINDING = pytest.mark.xfail(strict=True, reason="stage two, finding 1: open until the rule is written and the guard is changed")
+
+
+@pytest.mark.parametrize(
+    ("name", "value"), [("mkt", 0.0), ("bond", 0.0), ("bond", 0.01), pytest.param("mkt", 0.01, marks=OPEN_FINDING)]
+)
+def test_stage_two_R5_R6_a_volatility_of_zero_gives_no_portfolio(name, value):
+    # Not in the rules when this was written; review.md proposes it. One over zero is no weight, and R6 wants both
+    # weights positive. The returns of months 40 to 79 are all equal, so the windows of the weights dated 76 to 80
+    # (the first is months 40 to 75, the last months 44 to 79) have no spread. All other months follow the rules.
+    data = made_up_market(1950, 1959)
+    series = data.series(name)
+    series.iloc[40:80] = value
+    data = changed(data, **{name: series})
+    weights = coder_weights(data)
+    assert weights.iloc[76:81].isna().all().all()
+    formed = [*range(36, 76), *range(81, 120)]
+    stocks, bonds = data.series("mkt").tolist(), data.series("bond").tolist()
+    mine = [weights_by_the_rules(stocks[t - 36 : t + 1], bonds[t - 36 : t + 1])[36] for t in formed]
+    np.testing.assert_allclose(weights.iloc[formed].to_numpy(), np.array(mine), rtol=0, atol=NEAR)
