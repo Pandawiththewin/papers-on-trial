@@ -205,3 +205,131 @@ In a scratch folder, with copies of `spec.yaml` and the tests. Nothing of it is 
 4. The role page says that the paper stays in front of the breaker. In a long session it does not (see "One limit" at the top). Notes with page numbers, taken while reading, carried the second half of the work.
 5. `check-case` runs no case tests while there is no `signal.py`, so no command of the project runs the breaker's file at the freeze. I ran it by hand.
 6. The brief's rule for `sample` does not say what to do when the paper's own table leaves out the start-up years without saying so (finding 5).
+
+## Stage two
+
+Written by another breaker than stage one, with `signal.py` and `test_signal.py` there. The checkout was at commit `41ee85c`.
+
+### What I read and what I ran
+
+- **Read.** The brief for this stage, `docs/roles/breaker.md`, `docs/writing-a-case.md`, this file, `spec.yaml`, `signal.py`, both test files, `protocol/market_rules.yaml`, and the code of `pot/market/` and `pot/synth/market.py`. The paper, whole, once. Its SHA-256 is the one in `paper.yaml`; `check-case` could not compare it, because the copy is not in this checkout.
+- **Against the role page.** The role page forbids `decisions.md`. I printed it by mistake and saw its first lines and the first point of "Settled by the lead"; I read no more of it and did not open `targets.yaml`. So I cannot say whether the lead's settling of the stage-one findings is complete, only that `spec.yaml` now holds the changes proposed in findings 1, 6 and 7 (the parts on R3 and R8).
+- **Ran.** The case's tests, `check-case`, the battery, `run-synth`, and 82 wrong versions of the code in a scratch folder. Nothing on real data, and no file under `data/`.
+
+### Findings
+
+In order of weight. All are open until the lead settles them.
+
+#### 1. The guard against a volatility of zero does not always work, and no rule covers the case
+
+*How serious: the code does not do what its comment says. No effect on real returns that I can think of. How sure: certain; there is a failing test.*
+
+**What happens.** The code leaves the weights empty when the volatility is not above zero. But the rolling deviation carries a rounding error from the returns it has seen before. When 36 equal returns follow other, varied ones, the result can be about 0.000000001 and not 0. The guard lets that through, and the asset that did not move gets a weight of nearly 1. In 2,000 made-up tables with 40 equal returns in a row in one asset, 149 (7%) had such a weight, whether the equal return was zero or not. The coder's test misses it, because its bonds are flat from the first month on.
+
+**Judgment of the choice itself.** Leaving both weights empty is right.
+- *The rules:* R6 wants one over the volatility, which does not exist here, and wants both weights positive. All in the flat asset (the limit of the formula) gives the other a weight of zero, and keeping the last weights or using half and half is a rule of its own. None of them is in R5 to R7.
+- *The paper* (p. 57) says nothing about it.
+- *The engine:* an empty weight inside the run stops it with an error, so the fault in the data is seen. Without any guard the code would return one empty weight and one of zero, which the engine treats in the same way. At either end of the data the run is only shortened.
+
+**Does it matter?** Only if stocks or long bonds had the same return over the bill rate 36 months in a row. That would be a fault in the data. But it is just the fault the guard is there for, and with a weight near 1 the engine does not stop.
+
+**Proposal.**
+- Add to R5, as the project's own rule: "If the 36 returns of an asset are all equal, its volatility is zero and there is no portfolio for month t: both weights are empty."
+- Change the guard so that it looks at the returns and not at the rounded deviation: the highest of the 36 returns must be above the lowest. I tried this in the scratch folder: all 54 tests pass.
+
+**Test.** `test_stage_two_R5_R6_a_volatility_of_zero_gives_no_portfolio`, four cases. The case `mkt-0.01` fails on the code as it is. It is marked as an expected failure, because no rule asks for it yet; the mark is strict, so the test will fail as soon as the code is right, and the mark must then be taken off. `check-case` counts it as "1 skipped".
+
+#### 2. Fourteen wrong versions of the code passed every test
+
+*How serious: the tests were weak. The code is right in all these points. Closed by the new tests below.*
+
+Three of the holes could have mattered on real data: nothing tested a year after 2014, a return of exactly zero, or a volatility below 0.5% a month, which a government bond may well have.
+
+#### 3. The stage-one tests on the bill rate can no longer fail for the reason they were written
+
+*How serious: a test is weak. Closed by a new test.*
+
+The stage-one tests load the code's data through `case_view`, which passes on only the series in the field `series`. Since `rf` left that field, the code never sees it, and changing it proves nothing. A version that takes the bill rate off bonds whenever it is there passes all 31 stage-one tests. The coder's test of R3 does catch it, because it gives the table to the code directly. In a real run the code cannot see `rf` either.
+
+#### 4. What the battery does and does not show
+
+*How serious: nothing to change in the case. Worth knowing when "5 checks passed" is read.*
+
+| Check | Result | What it is worth here |
+|---|---|---|
+| lint | no findings | Right. |
+| truncation | 0 of 60 comparisons failed, 0 of 68,132 numbers changed | Passes for the right reason: it compares real numbers, and it fails on versions that use later returns. |
+| poison | 0 of 120, 0 of 136,264 | The same. |
+| frozen | 0 of 1, 0 of 2,988 | The same. It does not see a window that reaches one month ahead, but the two checks above do. |
+| null market | mean t -0.24 and -0.20, bound 0.55 | Passes, but says little about this strategy. |
+
+The made-up stocks and bonds of the battery are equally volatile, so the weight in stocks stays between 0.38 and 0.62 and the strategy is close to half and half. Weights turned upside down, one over the variance, a fixed 50/50 and even a window that holds next month's return pass the null market as well. Of the 82 wrong versions the battery fails ten. In particular it cannot see whether month t is in the window (A1), since both readings are free of look-ahead. That rests on the tests of the case alone, and they fix it.
+
+`run-synth` gives a monthly average of -0.0004 (t -1.38). It plants a trend, which this strategy does not look for, so the number means nothing.
+
+#### 5. Which holes in the data are seen
+
+*How serious: a remark on finding 6 of stage one, which says that a hole in the real series would be seen.*
+
+That holds from the 37th month on: I tried holes in several places, and the engine stops. It does not hold in two places. A hole among the first 36 months only moves the first position to a later month (a hole in November 1926 moved it from February 1929 to January 1930), and a missing last month ends the run a month early. Neither gives an error. The sealed run refuses if the last month is missing. Nothing refuses a late start, but the record shows the first month.
+
+**Proposal.** When the check run is read, see that `first_month` is 192908, the month that series from July 1926 must give.
+
+### The code against the rules, line by line
+
+| Rule | Line | Result |
+|---|---|---|
+| R1, R2, R3 | the table of `mkt` and `bond` | The two series as they are, all months, no bill rate. |
+| R4 | none | Right: the row of month t is not shifted again, and the engine holds it in month t+1 (`held` in `pot/market/engine.py`). |
+| R5, A1, A2, A3 | `rolling(36, min_periods=36).std(ddof=1).shift(1)` | Months t-36 to t-1, divisor n-1, empty unless all 36 are there. The own month's return is neither used nor needed. |
+| R6 | `1.0 / volatility` | Right, each asset on its own. The `where` is the coder's addition: finding 1. |
+| R7, A4 | division by the plain sum | Adds up to 1. The sum is empty if either asset is, so one asset is never held alone. |
+| R8 | none | A new row every month, no cost taken off. |
+| R9, R10, A5, A9 | fields of `spec.yaml` | The engine builds 60/40, takes the slope from 1929 to 2009 and subtracts it. The average over those years is the intercept of the regression. |
+
+Apart from the guard, no line does something that no rule asks for, and no rule is left out. Against the paper (p. 57): the formulas for the weight, for the scaling of the first portfolio and for the monthly return are what the code and the engine do. I read the dates of the appendix as stage one did, and propose no change to A1.
+
+**Timing.** No later return is used. The weights dated t use returns up to t-1, a month less than an investor would have. With series from July 1926 the first weights are dated July 1929 and the first position is August 1929; the last position is the last month of the data.
+
+**An old large return** leaves a trace in the rolling deviation after it has left the window. For a return of 50% it is smaller than 0.000000000000001 in the weight, so it does not matter.
+
+### The wrong versions
+
+One change each, 82 in all; two right versions (the code as it is, and divisor n) pass. Before the new tests 68 were caught and 14 passed. Now all 82 are caught.
+
+| Passed every test before | The new test that catches it |
+|---|---|
+| data used only up to 2014; only up to 2020 | `test_stage_two_R4_to_R7_every_month_from_1926_to_2025` |
+| a bond return of exactly zero taken as missing | `test_stage_two_R5_a_return_of_exactly_zero_is_a_return` |
+| a floor under the volatility: 0.5%, 0.2%, 0.1% and 0.01% a month | `test_stage_two_R6_no_floor_and_no_ceiling_on_a_volatility` |
+| a ceiling of 20% on the volatility; returns cut at plus and minus 50% | the same |
+| no weight above 95%; none above 99% | `test_stage_two_R7_no_limit_on_a_weight` |
+| volatility of zero: the guard on bonds only; the last weights kept; all in stocks when stocks are flat | `test_stage_two_R5_R6_a_volatility_of_zero_gives_no_portfolio` |
+
+Caught before, in groups:
+- *the window:* one month later or earlier, reaching into next month, centred, 12, 24, 35, 37 or 60 months, 24 or 35 returns enough, growing without end, older returns counting less, one missing return allowed;
+- *the deviation:* variance, no average taken off, the average of all years, mean and median absolute deviation, falls only, log returns, three-month returns, another divisor for each asset;
+- *missing returns:* dropped, filled forward or back, counted as zero, the own month's return needed, a stock return of zero taken as missing;
+- *the data:* only from 1927 or from 1929, only to 2009 or to 2012, returns cut at 30% or at the outer 1% of all years, the bill rate taken off;
+- *the volatility:* a floor of 1%, ceilings of 10% and 15%;
+- *the weights:* not scaled, a target volatility, one constant for all years, the sum of the month before, the sum without the missing asset, in proportion to volatility, columns swapped, limits at 85% and 90%, stocks at most 60%, rounded, single precision, 1% leverage, 60/40, 50/50;
+- *the timing:* lagged again, one month early, zeros before the start, the last weights kept over holes, set once a year or once a quarter, smoothed, no new weights from 2015, next month's return needed;
+- *a volatility of zero:* no guard, the guard on stocks only, a small number in place of zero, all in bonds when bonds are flat.
+
+### The new tests
+
+Twelve cases in six tests, all at the end of `test_breaker.py` and all with `stage_two` in their names. No test of stage one was changed. The five named in the table above, and `test_stage_two_R3_the_code_itself_ignores_a_bill_rate_it_can_see` (finding 3).
+
+Today: 53 passed and 1 expected failure (finding 1), of 54: 11 of the coder's, 31 of stage one, 12 new. The top of `test_breaker.py` still says 31, which was right at the freeze.
+
+**The coder's own tests** test the rules and not the code: 60 of the 82 wrong versions fail at least one of them, without the breaker's tests.
+
+### What I could not test, and why
+
+- **Real data.** Whether the two series are whole, are returns over the bill rate and begin in July 1926.
+- **A1.** As stage one says: nothing in the paper's numbers can settle it.
+- **The lead's settling in `decisions.md`,** which I did not read.
+
+### Verdict
+
+**accepted**. No finding changes a weight on returns that vary. Finding 1 should be settled before the case is frozen, since a change of `signal.py` after that is no longer free.
