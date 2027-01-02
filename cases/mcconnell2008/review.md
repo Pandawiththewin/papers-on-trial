@@ -160,3 +160,93 @@ The look-ahead battery alone passes several of these, as it should: a day late, 
 - **The closings of finding 3.** The dates are from memory. The look-ahead checks cannot see them, because they take the calendar as known.
 - **The paper's number** (finding 1). No run on real data is mine to make, and as the engine stands the comparison gives no answer.
 - **A5.** Not in the paper.
+
+## Stage two
+
+With the code, by another breaker than the one of stage one. The worktree stood at commit `a86b0b8`. The stage-one tests were unchanged there (blob `056cf347`, the one named under "The freeze").
+
+**What was read.** `docs/roles/breaker.md`; the parts on market cases of `docs/writing-a-case.md`; `spec.yaml`, `signal.py`, both test files and this review; of `decisions.md` only its list of headings, the two parts settled by the lead and the list of checks on dates; the paper, whole, once; under `pot/market/` the helpers, the data view, the engine, the runner, the battery and the activity count, and parts of the real run. The role page forbids `targets.yaml`: one command of mine wrote it to an output file together with other files, but that part was not shown to me and I did not open it. Nothing was run on real data.
+
+### What the code does, rule by rule
+
+- **R2, R3, R4.** `trading_day_of_month(data, ahead=1) <= 3` is true on the rows whose next row is Day +1, +2 or +3, and `trading_day_from_month_end(data, ahead=1) == 1` on the row whose next row is Day -1. Together these are the rows of Day -2, -1, +1 and +2. The engine moves each weight one row on, so the returns of Day -1 to Day +3 are earned, as on p. 51 of the paper.
+- **R5.** Every other row gets 0. The two conditions are joined by "or", so a day that meets both gets 1 and not 2.
+- **R6.** The code asks the data for its dates only, through the two helpers, which group the rows by year and month. Saturdays, closed days, the turn of the year and a long closed stretch need nothing special. No return is read.
+- **R1, R7, R8.** The code returns one Series for the one traded series. It cuts no years, and the measurement is left to the engine.
+- I found no line that no rule asks for, and no rule without its line.
+
+**The edges.** The first row of the data has no row before it. It gets its weight like any other row, and its own return cannot be earned. The last row has no next row, the helpers give an empty value there, both comparisons are false, and the weight is 0. At the end of a month the rule would say 1, but the engine never uses this weight. Ending a long table in December 2005 or December 2008 changed the weight of the last row and no other.
+
+**The fields.** `traded` and `benchmark` are `mkt`, `judged` is `timing`, `sign` is 1, the calendar is daily, the years are 1926 and 2005. With them the engine measures what R8 says. Each of `judged`, `sign`, `sample.end_year`, `publication_year` and the lag of `mkt`, changed in a scratch copy, makes the case's tests fail.
+
+### Findings, in order of weight
+
+**1. The engine at this commit still refuses what decision 1 promises. Beyond the case.**
+The lead's decision 1 after stage one says that the sealed run may follow a check run whose answer is "not comparable". At this commit `ACCEPTED` in `pot/market/record.py` (line 33) holds only `pass` and `marginal`, and `sealed_run` in `pot/market/realrun.py` refuses unless the last check run passed. So the sealed run of this paper would be refused.
+- How sure: sure of the code at this commit, by reading. I did not try a practice run. The change may be waiting on another branch.
+- What I propose: the engine is changed before the first check run, and a practice run of a case with such a claim shows it. Nothing in the case changes.
+- Status: open.
+
+**2. The tests let eleven wrong versions through. Ten are now caught, and the eleventh is harmless.**
+See the next part. None of the eleven is what the code does.
+- How sure: sure; each was run.
+- Status: the ten are closed by the new tests. The eleventh needs nothing.
+
+**3. The average position is one number for years with different months. Beyond the case, for the site's text only.**
+`timing` takes off the average weight of the paper's own years. Months with Saturday sessions have more trading days, so four days are a smaller share of them. On a made-up calendar with Saturdays until May 1952 the average weight is about 0.17 over the own years and 0.18 after publication. The market's ordinary premium on that difference counts as timing: less than 0.1 percent a year, if the premium is 7 percent a year. It favours the strategy a little after publication.
+- How sure: sure of the mechanism. The size is from a made-up calendar with few holidays, and the premium is an assumption.
+- What I propose: keep the rule, which is the same for all papers. At most one sentence in the notes.
+- Status: open, needs no change of the case.
+
+**4. Checks (a) and (b) on dates in `decisions.md` still matter.**
+The code trusts the dates of the data fully. In a made-up table that ended two weekdays early, the row before the last got weight 1 instead of 0, and the engine's tolerance for a last month lets such a table pass. Without Saturday rows in the daily file the count would be wrong in many months before 1952, and no test on made-up data can show that.
+- How sure: sure. What I propose: the two checks are made before the first run, as written.
+- Status: open until the lead has made them.
+
+### The wrong versions
+
+59 wrong versions of `signal.py` in a scratch folder, one change each, each run against the coder's tests, the stage-one tests and the full battery. 48 failed at least one test:
+
+- a day late; a day early; only one of the two helpers a day late;
+- without Day +3, Day -1 or Day +1; with Day +4 or Day -2; Day -2 in place of Day -1;
+- the two helpers the wrong way round; "and" in place of "or";
+- calendar days; the last calendar day; the last weekday; the month without the year;
+- Saturdays not counted, in all years or from 1931 on; Saturdays at weight 0;
+- nothing held over a closed stretch of more than 4 or more than 9 days;
+- no turn of the year, no quarter ends, no February; nothing after 2005 or after 2008;
+- the first row at 0 or empty; the first month empty; the row before the last at 0; the last row empty or short;
+- a weight that depends on tomorrow's return, today's, a crash, past volatility, past sums of 250 and 1000 days, a growing average; days counted among the returns that exist;
+- short, half or empty on other days; the sign turned; in and out exchanged; always in; a quarter of the weight; a weight of 0.999.
+
+These 11 failed no test of the coder and none of stage one:
+
+| Wrong version | Now caught by |
+| --- | --- |
+| the two conditions added up, so that a day that meets both gets 2 | `test_R2_R4_months_with_very_few_trading_days_row_by_row` |
+| "one or the other, but not both" | the same |
+| nothing held in months of fewer than 4, of fewer than 10 and of fewer than 15 rows (three versions) | the same |
+| Day -1 held only if it is at least the 15th trading day | the same |
+| nothing held over a closed stretch of more than 13 days | the same |
+| nothing held after 2013, in 1931-1949, in 1960-1995 (three versions) | `test_R3_R6_the_whole_period_has_one_rule_in_every_year_whatever_the_returns` |
+| weight 1 on the last row | nothing. The engine never uses that weight |
+
+**New tests.** The two named in the table, four cases in all, at the end of `test_breaker.py`, with their tables. No earlier test was changed. The first has a table worked out by hand with months of one, two, three, four and six trading days. The second runs a made-up calendar from July 1926 to December 2025 with Saturdays until May 1952 and the closed days of March 1933 (both from memory), under three kinds of returns. In my first draft of the short-month table I had numbered the first rows of April wrongly. The code was right, and I corrected the table before the commit.
+
+**The coder's own tests** test the rules, with dates worked out by hand, and would fail for the usual mistakes. Alone they let through a first row at 0, the month without the year, the last calendar day in place of the last trading day, and weights from long windows of past returns. The stage-one tests catch these.
+
+### The battery
+
+`python -m pot check-case cases/mcconnell2008` passes, with 61 case tests and none skipped. All five checks of the battery pass. None passes for a wrong reason, but for this case they prove little:
+
+- Cutting the data and turning it to garbage cannot change a weight, because the code reads no value. They show exactly that, and nothing about the right days.
+- The made-up markets with nothing to find pass for almost any calendar rule. The average position is taken off, so the run with a premium gives the same answer as the one without.
+- The battery's calendar has no Saturday session, no short month and no long closed stretch.
+
+Among the wrong versions that the whole battery passes are a day late, a day early, three days, five days, the helpers exchanged, the sign turned and a weight from today's return. All of these fail the case's tests. So the tests, and not the battery, show that the right days are held, and with the two new ones they cover every gap I found. `run-synth` on a market with the effect planted is no check either: a version a day late and one a day early still look strongly profitable there.
+
+### What I could not test
+
+- The dates of the real daily file (finding 4), and closings at short notice (finding 3 of stage one).
+- Whether the real run accepts a claim that cannot be compared, other than by reading the code (finding 1).
+
+**Verdict: accepted.** Finding 1 concerns the engine and must be settled before the check run, not before the code is accepted.
