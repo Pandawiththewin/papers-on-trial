@@ -14,8 +14,9 @@ claims:
     value: 0.0270
     unit: annual_return
     t_statistic: null
-    matches_spec: close
+    matches_spec: different
     note: >-
+      why_different: other_series. The index is the S&P 500 with dividends.
       The same rule as in the fields on another index, the paper's main one. Can be built from daily closes, but the project has no free series of it with
       dividends. The paper adds up log returns, and its sample is not whole years. No t-statistic is printed for it. Table 1 (p. 36) gives a mean of 0.338 percent, a standard deviation of 1.144 and 132 meetings, from which we work out a t of about 3.4
       per meeting. Printed Sharpe ratio 0.84 a year.
@@ -91,8 +92,9 @@ claims:
     value: 0.0016
     unit: annual_return
     t_statistic: null
-    matches_spec: close
+    matches_spec: different
     note: >-
+      why_different: other_series. The index is the S&P 500.
       Can be built from daily closes, but on another index than in the fields, and before their years and before decisions were announced. Log returns. Printed Sharpe ratio 0.04 a year.
   - id: T10
     text: Yearly excess return of the strategy on the S&P 500 from close to close on scheduled meeting days, 1980 to 1993.
@@ -101,8 +103,9 @@ claims:
     value: 0.0181
     unit: annual_return
     t_statistic: null
-    matches_spec: close
+    matches_spec: different
     note: >-
+      why_different: other_series. The index is the S&P 500.
       Can be built from daily closes, but on another index than in the fields, and before their years and before decisions were announced. Log returns. Printed Sharpe ratio 0.64 a year.
   - id: T11
     text: Yearly excess return of the strategy on the S&P 500 from 1980, with daily closes before 1994 and 2 pm prices from September 1994.
