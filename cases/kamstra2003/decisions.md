@@ -15,7 +15,7 @@
 5. **Hours of night are not used.** Equations 1 to 3 (pp. 333-334) feed the regression. The strategy uses only the dates, so the formulas are not rules.
 6. **Years.** Both indices exist from 1982-09-15 to 2001-12-18 (Table 2, p. 328). The whole years inside are 1983 to 2000 (A3).
 7. **First month held.** The rule needs no history. In the paper the first position could start at the equinox of September 1982. In the project it starts in the second month of the data; the first month of the sample, January 1983, is held in Sweden.
-8. **How it is judged.** The strategy is always invested, in one of two markets, and is set against a named mix, so the brief's rule gives `alpha` against 50/50 (A6). `timing` would give the paper's own measure, the plain difference from the neutral mix, because each market is held in six months of twelve.
+8. **How it is judged.** The strategy is always invested, in one of two markets, and is set against a named mix, so I first read the brief's rule as `alpha` against 50/50 (A6). The lead changed this to `timing`, which gives the paper's own measure, the plain difference from the neutral mix, because each market is held in six months of twelve.
 9. **Primary claim.** The return above the neutral portfolio, marked `different` with the word `other_series`.
 
 ## Series in the paper
@@ -39,20 +39,20 @@
 | Regressions for the other countries (Tables 3, 4B and 4C) | No: they need daily country returns |
 | Average return by calendar month (Figures 1 to 5) | Roughly, for countries with a monthly series. Not a strategy |
 
-**The rule "Which version is built".** Read strictly, the main strategy cannot be built, since it moves inside a month. The rule then points to the first version in the main table that can be built. Here that table (Table 3) holds no strategy, only parts of average returns computed from coefficients fitted on the whole sample, which the brief says are never built. A US strategy, such as holding the US market in fall and winter, or in winter only, appears nowhere in the article and would be my invention. So I kept the paper's own strategy at monthly steps. This choice was made without any result of the project.
+**The rule "Which version is built".** Read strictly, the main strategy cannot be built, since it moves inside a month. The rule then points to the first version in the main table that can be built. Here that table (Table 3) holds no strategy, only parts of average returns computed from coefficients fitted on the whole sample, which the brief says are never built. A US strategy, such as holding the US market in fall and winter, or in winter only, appears nowhere in the article and would be my invention. So I kept the paper's own strategy at monthly steps. This choice was made without any result of the project. The lead has confirmed it (see "Settled by the lead").
 
 ## Engine gaps
 
 - **Moves inside a month.** The paper moves at the equinoxes; the fields move at the next month end. From September 21 to 30 the case still holds Australia, and from March 21 to 31 still Sweden: about 21 days of a year in the wrong market. This is a limit of the data, not of the engine. I think it matters moderately: most of each half-year is right, but September is a month to which the paper gives a special role.
-- **Currency.** US dollar returns contain the moves of the krona and the Australian dollar. These add noise to the difference between the two markets. May matter a good deal.
-- **Dividends.** The paper leaves them out. If the project's country series include them, the seasonal timing of dividends in the two countries adds a little.
+- **Currency (open).** The paper does not state its currency; its local indices suggest local currency. The project's series are in US dollars. US dollar returns contain the moves of the krona and the Australian dollar. These add noise to the difference between the two markets. May matter a good deal.
+- **Dividends (open).** The paper leaves them out. Whether the project's country series include them is not known to me. If the project's country series include them, the seasonal timing of dividends in the two countries adds a little.
 - **Other indices.** The project's country portfolios are not the two named indices. Probably small.
-- **Measure.** `alpha` takes off the slope times the mix; the paper takes off the mix itself. Small if the slope is near one.
+- **Measure.** No gap any more: `timing` takes off half of each market's return, as the paper does.
 
 ## Data needed
 
-- `country_sweden`: monthly return of the Swedish stock market in US dollars, less the US bill rate.
-- `country_australia`: monthly return of the Australian stock market in US dollars, less the US bill rate.
+- `country_Sweden`: monthly return of the Swedish stock market in US dollars, less the US bill rate.
+- `country_Austrlia`: monthly return of the Australian stock market in US dollars, less the US bill rate.
 - The US bill rate, only to turn both into excess returns. The rule itself does not use it, so `rf` is not in `series`.
 
 ## Counts in the paper
@@ -71,7 +71,20 @@
 - Trading costs: ignored (footnote 15, p. 338).
 - Arithmetic: 21.1 - 13.2 = 7.9, 13.2 - 5.2 = 8.0 and 21.1 - 5.2 = 15.9 all hold. The neutral 13.2 is not quite the average of 17.1 and 8.8 from Table 3, which is 12.95. The paper does not explain the gap.
 
+## Settled by the lead (2027-01-02)
+
+Decided after my reading and before any run on real data.
+
+1. **Strategy: kept.** The case builds the pair Sweden and Australia at monthly steps, with the moves at the month end nearest to each equinox. Reason: it is the strategy the paper itself reports. The order of a main table decides only where a paper reports several, and a strategy the paper does not report is never built. Closes A1 and A2.
+2. **Measure: `timing`, no longer `alpha`.** Reason: what is judged follows the paper's own comparison, and the paper compares with constant weights in the same two markets. The benchmark stays one half in each country; the loader accepts it together with `timing`. With `timing` the engine takes off the average weights of the paper's own years, which are one half each, so the neutral mix has constant weights. Closes A5 and A6.
+3. **Names: `country_Sweden` and `country_Austrlia`.** Reason: these are the public file's own names. The second is shortened that way in the file and is not a slip here.
+4. **Years: 1983 to 2000.** Reason: a year is whole when the paper's data cover all its months, and December 2001 is not covered to its end. Closes A3.
+5. **Primary claim: T1, `different`, `other_series`.** Reason: the other series is the larger difference. The note also names the later moves. The word `finer_data` now covers daily data in a paper where the project has monthly data, but it is not the word used here.
+6. **Currency and dividends: still open.** A4 settles only which series is used, not what the paper did. The project's data notes will say which currency the country series are in and whether they hold dividends, and the site will state the difference from the paper.
+
 ## Where the instructions failed
+
+These points describe the brief as I first read it. The lead has since reworded the rules on the first four.
 
 - **"Which version is built"** assumes that the main table lists versions of a strategy. Here it lists regression results, and the strategy is an example in the text. See above for what I did.
 - **The four words for `why_different`** have none for data that are too coarse at the monthly level: `finer_data` is defined as finer than daily closes. I used `other_series`, which is also true, and named the dates in the note.

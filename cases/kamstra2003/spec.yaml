@@ -7,11 +7,11 @@ title: "Winter Blues: A SAD Stock Market Cycle"
 kind: market
 calendar: monthly
 series:
-  - {name: country_sweden, lag: 0}
-  - {name: country_australia, lag: 0}
-traded: [country_sweden, country_australia]
-benchmark: {country_sweden: 0.5, country_australia: 0.5}
-judged: alpha
+  - {name: country_Sweden, lag: 0}
+  - {name: country_Austrlia, lag: 0}
+traded: [country_Sweden, country_Austrlia]
+benchmark: {country_Sweden: 0.5, country_Austrlia: 0.5}
+judged: timing
 sample:
   start_year: 1983
   end_year: 2000
@@ -22,7 +22,7 @@ rules:
     text: >-
       Two assets are held, never both at once: the whole stock market of Sweden and the whole stock market of Australia.
       The paper uses the Veckans Affärer index (Stockholm) and the All Ordinaries index (Sydney), both value-weighted
-      and without dividends. Here they are the series country_sweden and country_australia.
+      and without dividends. Here they are the series country_Sweden and country_Austrlia.
     source: "p. 327, Table 1 and text; p. 338, Section IV.B"
     basis: translation
   - id: R2
@@ -45,8 +45,8 @@ rules:
       March. So Sweden earns the returns of October, November, December, January, February and March, and Australia those
       of April, May, June, July, August and September. In the rows of the weights, where the row of month t decides what
       is held in month t+1: in the rows of September, October, November, December, January and February the weights are
-      country_sweden 1 and country_australia 0; in the rows of March, April, May, June, July and August they are
-      country_sweden 0 and country_australia 1. Every row has both weights, the last one included, because a row's own
+      country_Sweden 1 and country_Austrlia 0; in the rows of March, April, May, June, July and August they are
+      country_Sweden 0 and country_Austrlia 1. Every row has both weights, the last one included, because a row's own
       calendar month is enough to set them.
     source: "p. 333, footnote 9; p. 338, Section IV.B"
     basis: translation
@@ -60,8 +60,8 @@ rules:
   - id: R6
     text: >-
       Measurement: the strategy is compared with a neutral portfolio of 50 percent Sweden and 50 percent Australia.
-      The paper subtracts the neutral portfolio's average annual return from the strategy's. The project judges the
-      return beyond the strategy's slope on the same mix. Trading costs are left out.
+      The paper subtracts the neutral portfolio's average annual return from the strategy's. The project does the same: it
+      takes off what the average weight in each market, one half, would have earned. Trading costs are left out.
     source: "p. 338, Section IV.B and footnote 15"
     basis: translation
 ambiguities:
@@ -122,8 +122,8 @@ ambiguities:
     options:
       - "The plain difference (judged: timing gives this, since each market is held half of the time)"
       - "The return beyond the slope on the mix (judged: alpha)"
-    choice: "The return beyond the slope on the mix (judged: alpha)"
+    choice: "The plain difference (judged: timing gives this, since each market is held half of the time)"
     reason: >-
-      The project's rule judges a strategy that is always invested in several assets and is set against a named mix by
-      alpha. The two are the same where the slope is one.
+      The paper sets the strategy against a neutral portfolio of constant weights in the same two markets, and subtracts
+      one average return from the other. Settled by the lead: what is judged follows the paper's own comparison.
     source: "p. 338, Section IV.B"

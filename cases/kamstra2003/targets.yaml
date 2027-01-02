@@ -14,10 +14,10 @@ claims:
     t_statistic: null
     matches_spec: different
     note: >-
-      why_different: other_series. The paper uses daily price indices without dividends, apparently in local currency, and
-      moves at the equinoxes; the project has monthly country returns in US dollars and moves at the month ends after them.
-      Printed as 7.9 percent more than the neutral strategy. A plain difference, while the spec judges the return beyond
-      the slope on the same mix; the two agree where the slope is one. The paper prints no t-statistic and no exact months;
+      why_different: other_series. The project's series are country returns in US dollars from a public file, while the
+      paper used local indices, without dividends. The project changes country at a month end, 10 to 11 days after the
+      equinox, while the paper changes at the equinox itself.
+      Printed as 7.9 percent more than the neutral strategy, a plain difference, which is what the spec judges. The paper prints no t-statistic and no exact months;
       the months given are those in which Table 2 (p. 328) has both indices. Before trading costs.
   - id: T2
     text: Average annual return of the pro-SAD allocation itself, nothing subtracted.
