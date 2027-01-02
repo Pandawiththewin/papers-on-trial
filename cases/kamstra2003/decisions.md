@@ -69,7 +69,7 @@
 - Other pairs (footnote 16, pp. 338-339), in words only: gains over the neutral mix for Australia with every northern index, and for New Zealand with every northern market except the United States; mixed results for South Africa.
 - Risk: the paper says volatility differs little between the two halves of the year (pp. 338-339).
 - Trading costs: ignored (footnote 15, p. 338).
-- Arithmetic: 21.1 - 13.2 = 7.9, 13.2 - 5.2 = 8.0 and 21.1 - 5.2 = 15.9 all hold. The neutral 13.2 is not quite the average of 17.1 and 8.8 from Table 3, which is 12.95. The paper does not explain the gap.
+- Arithmetic: 21.1 - 13.2 = 7.9, 13.2 - 5.2 = 8.0 and 21.1 - 5.2 = 15.9 all hold. The neutral 13.2 is not quite the average of 17.1 and 8.8 from Table 3, which is 12.95. The likely reason is the period: the three strategy numbers share one, while Table 3 takes each index over its own.
 
 ## Settled by the lead (2027-01-02)
 
@@ -81,6 +81,19 @@ Decided after my reading and before any run on real data.
 4. **Years: 1983 to 2000.** Reason: a year is whole when the paper's data cover all its months, and December 2001 is not covered to its end. Closes A3.
 5. **Primary claim: T1, `different`, `other_series`.** Reason: the other series is the larger difference. The note also names the later moves. The word `finer_data` now covers daily data in a paper where the project has monthly data, but it is not the word used here.
 6. **Currency and dividends: still open.** A4 settles only which series is used, not what the paper did. The project's data notes will say which currency the country series are in and whether they hold dividends, and the site will state the difference from the paper.
+
+## Settled after the breaker's first stage (2027-01-02)
+
+Decided by the lead on the findings in `review.md`. No rule and no field changed.
+
+1. **Months: kept.** Where the paper works by calendar month (pp. 327-332) it counts September in the north and March in the south as the first month of autumn, which would allow another reading. The strategy itself is stated with the equinoxes, so the dated reading and the project's rule of the nearest month end decide. The reason of A1 now says so. The breaker noted, from a rough reading by eye of the paper's monthly figures, that the case's months look better in the paper's own years than the other reading does. This played no part in the choice, which follows the project's general rule and was made before.
+2. **Currency: A4 reworded.** The paper names no currency. What it says about days when an exchange is closed (footnote 7, pp. 326-327), and the indices it names (Table 1, p. 327), support each index in its own currency, which is an inference. The project's series are in US dollars, and `other_series` stands. The public country file holds tables in local money as well; version 1 uses the dollar series the project's registry offers.
+3. **Dividends: A7 added, closed on the paper's side.** The paper says in three places that its indices leave out dividends: the text on p. 327, the note to Table 2 (p. 328) and the notes to Tables 4A to 4C (pp. 336-337). Whether the project's `country_` series include dividends is a matter for the project's data notes, and the site states the difference from the paper.
+4. **Period of the printed numbers.** T2, T3 and T4 share one period, since T3 is the mean of T2 and T4 within rounding. The note of T3 now says so, and the sentence under "Other numbers" that called the gap to Table 3 unexplained is corrected.
+5. **The word for why T1 is different: no change.**
+6. **Fields and rules against the paper: no change,** except that the source of R3 now also names footnotes 9 (p. 333) and 15 (p. 338).
+
+The breaker's three strict choices in its tests are accepted: weights are exactly 0 and 1; a row counts by its month whatever its day; both ends of the sample are fixed by tests.
 
 ## Where the instructions failed
 

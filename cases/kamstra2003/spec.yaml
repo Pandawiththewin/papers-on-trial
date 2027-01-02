@@ -37,7 +37,7 @@ rules:
       100 percent is in Sweden and 0 in Australia. During the southern fall and winter 100 percent is in Australia and
       0 in Sweden. There is no cash, no borrowing and no short position. The length of the night does not change the
       size of the position, and fall and winter are treated alike.
-    source: "p. 338, Section IV.B"
+    source: "p. 338, Section IV.B and footnote 15; p. 333, footnote 9"
     basis: translation
   - id: R4
     text: >-
@@ -75,6 +75,9 @@ ambiguities:
     reason: >-
       The end of September is 10 days after September 20 and the end of March 11 days after March 20, while the month ends
       before them are about 20 days away. Splitting a month would hold both markets at once, and the paper moves everything.
+      Where the paper works by calendar month (pp. 327-332) it counts September in the north and March in the south as
+      the first month of autumn, which would allow the second option; the strategy itself is stated with the equinoxes,
+      so the dated reading and the project's rule of the nearest month end decide.
     source: "p. 333, footnote 9; p. 338, Section IV.B"
   - id: A2
     text: Which pair of countries is the strategy? The paper gives one pair as an illustration and mentions others.
@@ -104,8 +107,9 @@ ambiguities:
       - Both in US dollars
     choice: Both in US dollars
     reason: >-
-      The paper does not say. Its named indices suggest local currency, but the project's country series exist only in
-      US dollars. This follows from the data and is not a reading of the paper.
+      The paper names no currency. What it says about days when an exchange is closed, and the indices it names, support
+      each index in its own currency; that is an inference. The project's series are in US dollars, so this choice
+      follows from the data and is not a reading of the paper.
     source: "p. 326, footnote 7; p. 327, Table 1"
   - id: A5
     text: Is the neutral portfolio brought back to 50 and 50 during the years, or left to drift?
@@ -127,3 +131,13 @@ ambiguities:
       The paper sets the strategy against a neutral portfolio of constant weights in the same two markets, and subtracts
       one average return from the other. Settled by the lead: what is judged follows the paper's own comparison.
     source: "p. 338, Section IV.B"
+  - id: A7
+    text: Do the returns of the paper's indices include dividends?
+    options:
+      - "No, they leave dividends out"
+      - "Yes, they include dividends"
+    choice: "No, they leave dividends out"
+    reason: >-
+      The paper says so in three places. This closes the point on the paper's side only. Whether the project's country_
+      series include dividends is a matter for the project's data notes, and the site states the difference from the paper.
+    source: "p. 327, text; p. 328, note to Table 2; pp. 336-337, notes to Tables 4A to 4C"

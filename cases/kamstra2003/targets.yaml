@@ -37,8 +37,8 @@ claims:
     t_statistic: null
     matches_spec: different
     note: >-
-      Printed as 13.2 percent, a raw return from annualized daily means of Table 2. Those means may cover each index's
-      own period, which for Australia begins in January 1980.
+      Printed as 13.2 percent, a raw return from annualized daily means of Table 2. T2, T3 and T4 share one period, since
+      T3 is the mean of T2 and T4 within rounding.
   - id: T4
     text: Average annual return of the allocation against the SAD effect (Sweden in the northern spring and summer, Australia in the southern spring and summer).
     source: "Section IV.B, p. 338"
