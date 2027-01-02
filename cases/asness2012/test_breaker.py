@@ -493,13 +493,8 @@ def test_stage_two_R4_to_R7_every_month_from_1926_to_2025():
     assert_weights(coder_weights(data), rules_on(data))
 
 
-# The code asks whether the volatility is above zero. A rolling deviation that has seen other returns before can come
-# out near 0.000000001 when all 36 returns are equal, and then the code puts almost everything into that asset.
-OPEN_FINDING = pytest.mark.xfail(strict=True, reason="stage two, finding 1: open until the rule is written and the guard is changed")
-
-
 @pytest.mark.parametrize(
-    ("name", "value"), [("mkt", 0.0), ("bond", 0.0), ("bond", 0.01), pytest.param("mkt", 0.01, marks=OPEN_FINDING)]
+    ("name", "value"), [("mkt", 0.0), ("bond", 0.0), ("bond", 0.01), ("mkt", 0.01)]
 )
 def test_stage_two_R5_R6_a_volatility_of_zero_gives_no_portfolio(name, value):
     # Not in the rules when this was written; review.md proposes it. One over zero is no weight, and R6 wants both
