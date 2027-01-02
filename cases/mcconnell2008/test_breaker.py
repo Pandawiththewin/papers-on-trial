@@ -532,3 +532,82 @@ def test_the_saturday_at_the_end_of_july_1926_is_held_and_the_first_of_july_is_n
     assert run.held.loc["1926-07-31", "mkt"] == 1.0
     assert run.periods.loc["1926-07-31", "strategy"] == pytest.approx(25 / 10_000)
     assert run.held.loc["1926-07-30", "mkt"] == 0.0
+
+
+# ---- stage two: tests added after the code was read ----
+#
+# Each of them was written for a wrong version of signal.py that every earlier test let through (review.md).
+
+# A month with one, two or three trading days. No month of the real series is so short; the rules still say
+# what to do. A day that is both one of the first three and the last of its month is held once, with weight 1.
+# The closings here are made up. The table is read like the two above.
+SHORT_MONTHS = """
+2001-04-23 1  Mon  first row of the data, counted as the 1st of April; the next row is the 2nd
+2001-04-24 1  Tue  2nd; the next row is the 3rd
+2001-04-25 0  Wed  3rd; the next row is the 4th
+2001-04-26 0  Thu  4th; the next row is the last but one
+2001-04-27 1  Fri  last but one; the next row is the last of April
+2001-04-30 1  Mon  last of April; the next row, 15 May, is the 1st of May and also its last
+2001-05-15 1  Tue  the only day of May; the next row is the 1st of June
+2001-06-04 1  Mon  1st of June; the next row is the 2nd and also the last
+2001-06-05 1  Tue  last of June; the next row is the 1st of July
+2001-07-02 1  Mon  1st of July; the next row is the 2nd
+2001-07-03 1  Tue  2nd; the next row is the 3rd and also the last
+2001-07-05 1  Thu  last of July; the next row is the 1st of August
+2001-08-01 1  Wed  1st of August; the next row is the 2nd
+2001-08-02 1  Thu  2nd; the next row is the 3rd
+2001-08-03 1  Fri  3rd; the next row, the 4th, is the last of August
+2001-08-06 1  Mon  last of August; the next row is the 1st of September
+2001-09-03 1  Mon  1st of September; the next row is the 2nd
+2001-09-04 1  Tue  2nd; the next row is the 3rd
+2001-09-05 0  Wed  3rd; the next row is the 4th
+2001-09-06 0  Thu  4th; the next row is the last but one
+2001-09-07 1  Fri  last but one; the next row is the last of September
+2001-09-10 -  Mon  last row of the data
+"""
+
+
+@needs_code
+def test_R2_R4_months_with_very_few_trading_days_row_by_row():
+    # Catches: the two conditions added up, which gives weight 2 on a day that meets both, or taken as "one but
+    # not both"; short months left out; a last day that counts only late in the month; nothing held over a
+    # closed stretch of two weeks or more.
+    days, by_hand = read_table(SHORT_MONTHS)
+    assert expected_weights(days) == by_hand
+    assert_rows(weights_of(market(days)).iloc[:-1], by_hand)
+
+
+# The shape of the whole real period, 1926 to 2025: it begins in July, has Saturday sessions until May 1952
+# (from memory) and a stretch without trading in March 1933.
+WHOLE_PERIOD = open_days("1926-07-01", "1952-05-31", saturdays=True, closed=pd.date_range("1933-03-04", "1933-03-14")).append(
+    open_days("1952-06-02", "2025-12-31")
+)
+LONG_RETURNS = {
+    "ramp": lambda n: np.arange(1, n + 1) / 10_000_000,
+    "losses on every day": lambda n: np.full(n, -0.0004),
+    "wild, and down by a quarter now and then": lambda n: np.where(
+        np.arange(n) % 97 == 0, -0.25, np.random.default_rng(11).normal(0.0, 0.04, n)
+    ),
+}
+
+
+@needs_code
+@pytest.mark.parametrize("returns", LONG_RETURNS)
+def test_R3_R6_the_whole_period_has_one_rule_in_every_year_whatever_the_returns(returns):
+    # Catches: a rule that stops or changes in years no other test covers (1931-1949, 1960-1995, after 2013);
+    # Saturdays dropped from the count in later years only; a weight from a long window of past returns, which
+    # the short tables cannot fill.
+    weights = weights_of(market(WHOLE_PERIOD, LONG_RETURNS[returns](len(WHOLE_PERIOD))))
+    assert_rows(weights.iloc[:-1], expected_weights(WHOLE_PERIOD))
+    assert_days(
+        weights,
+        {
+            "1933-03-02": 1.0,  # the 2nd of March; the next row, Friday 3, is the 3rd
+            "1933-03-03": 0.0,  # the 3rd; the next row, Wednesday 15, is the 4th
+            "1941-05-29": 0.0,  # Thursday; the next row, Friday 30, is the last but one in this calendar
+            "1941-05-30": 1.0,  # the next row, Saturday 31, is the last of May
+            "1941-05-31": 1.0,  # Saturday; the next row, Monday 2 June, is the 1st of June
+            "1975-06-27": 1.0,  # Friday; the next row, Monday 30, is the last of June
+            "2025-12-30": 1.0,  # Tuesday; the next row is the last of December and of the data
+        },
+    )
