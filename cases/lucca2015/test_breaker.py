@@ -624,3 +624,64 @@ def test_end_to_end_the_whole_case_gives_the_returns_of_my_weights_on_a_long_mad
     assert whole.periods.equals(mine.periods)
     assert whole.monthly.equals(mine.monthly)
     assert whole.w_bar == mine.w_bar
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Added in stage two, with the code at hand: each test catches a wrong version that every test above let through
+# ---------------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "first, last, statement, held",
+    [
+        ("1968-12-09", "1968-12-20", "1968-12-17", ["1968-12-16"]),  # a Tuesday and the Monday before
+        ("1979-09-10", "1979-09-21", "1979-09-18", ["1979-09-17"]),  # a Tuesday
+        ("1979-10-01", "1979-10-12", "1979-10-06", []),  # a Saturday: no position by R8, not because it is dropped
+        ("1990-12-10", "1990-12-21", "1990-12-18", ["1990-12-17"]),  # a Tuesday
+    ],
+)
+def test_R5_the_four_earlier_days_that_the_paper_leaves_out_are_not_dropped(weights, first, last, statement, held):
+    # The paper leaves out four meetings before 1994 as well (p. 5, footnote 5). R5 lets the code drop 26 March 1996
+    # and no other date by name, so these are treated like any other listed meeting.
+    # Caught: code that also drops the paper's four earlier dates.
+    assert held_days(weights(market(weekdays(first, last), meetings(statement)))) == held
+
+
+def test_R1_the_trading_day_before_may_lie_in_the_year_before(weights):
+    # Monday 1 January 1996 is closed here. Statement on Tuesday the 2nd, known since 1 December 1995: the trading
+    # day before is Friday 29 December 1995. Caught: code that looks for the day before within the same year.
+    days = weekdays("1995-12-18", "1996-01-12", closed=["1995-12-25", "1996-01-01"])
+    assert held_days(weights(market(days, meetings(("1996-01-02", "1995-12-01"))))) == ["1995-12-29"]
+
+
+def test_R1_the_trading_day_before_may_be_many_calendar_days_earlier(weights):
+    # The whole week of Monday 9 to Friday 13 June 1997 is closed (made up). Statement on Monday the 16th: the
+    # trading day before is Friday the 6th, ten calendar days earlier, and it is held.
+    # Caught: code that accepts a day before only if it lies within a few calendar days.
+    days = weekdays("1997-06-02", "1997-06-27", closed=pd.date_range("1997-06-09", "1997-06-13"))
+    assert held_days(weights(market(days, meetings("1997-06-16")))) == ["1997-06-06"]
+
+
+def test_R4_a_day_listed_twice_counts_from_the_first_time_it_was_known(weights):
+    # Wednesday 22 May 1996 stands in the list twice: made known on Monday the 20th, and again on the 22nd itself.
+    # R4 asks whether the date was already known at the close of Tuesday the 21st. It was, so the 21st is held.
+    # Friday the 24th stands there twice too, both times made known too late: Thursday the 23rd is not held.
+    # Caught: code that keeps the last of two rows with the same date.
+    days = weekdays("1996-05-13", "1996-05-31")
+    fomc = meetings(
+        ("1996-05-22", "1996-05-20"),
+        ("1996-05-22", "1996-05-22"),
+        ("1996-05-24", "1996-05-24"),
+        ("1996-05-24", "1996-05-27"),
+    )
+    assert held_days(weights(market(days, fomc))) == ["1996-05-21"]
+
+
+def test_R4_an_unscheduled_meeting_is_not_traded_even_if_it_was_known_ahead():
+    # As in the test of the unscheduled list above, but Thursday 15 October 1998 was known from Monday the 12th.
+    # So only the rule that unscheduled meetings are no events keeps Wednesday the 14th at 0, and not the day on
+    # which the meeting became known. The code is called on the whole data, which a run never does.
+    # Caught: code that adds the unscheduled list when it can see it and asks for known_from correctly.
+    days = weekdays("1998-10-05", "1998-10-30")
+    data = market(days, meetings("1998-10-28"), fomc_unscheduled=meetings(("1998-10-15", "1998-10-12")))
+    assert held_days(load_weights_function(CASE)(data).astype(float)) == ["1998-10-27"]

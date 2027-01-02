@@ -187,3 +187,92 @@ The code is called the way a run calls it (`case_view`, `case_weights`), so it s
 - **A statement day listed twice with two different days of becoming known.** The rules do not say which one counts.
 - **The caption of the main table (p. 37) in finding 4.** I did not go back to the page, by the rule that the paper is read once.
 - **The code itself.** That is stage two.
+
+## Stage two
+
+Done by another breaker than stage one, with the code at hand, on commit `01b6ab5530679b9c51ac533083323bdb24a613e1`. The tests of stage one were run unchanged before any was added.
+
+**What I read.** `docs/roles/breaker.md`, `docs/writing-a-case.md` (the parts on market cases), `spec.yaml`, `signal.py`, `test_signal.py`, `test_breaker.py`, this file, the code under `pot/market/`, `pot/synth/market.py`, and the code under `pot/public/` that builds the real list of meetings (the code, no data). The paper, whole, once. I did not read `targets.yaml` or `decisions.md`, because the role page forbids them: of the second I saw only the heading of the part that settles stage one. So I cannot say how the lead answered findings 1, 3, 4, 6 and 7. The rules themselves show that findings 2 and 5 are settled: R4 now has the sentence on day t, and R8 the warning about the helper. I also saw the names of other people's files in the shared scratch folder, opened none of them, and read `protocol/market_rules.yaml`.
+
+**In short.** I could not break the code. It does what R1 to R5 and R7 to R9 say, and nothing else. Six wrong versions got past all tests. They are caught now by five new tests, which the code passes.
+
+### The code against the rules, line by line
+
+| Rule | Where in `signal.py` | Result |
+|---|---|---|
+| R1, R7 | `row - 1` in the calendar of the data, and the weight is set on that date | The trading day before, across weekends, closed days, months and years. The engine shifts once (`run_weights`), and the code does not shift as well. |
+| R2, R3 | no series is read | The weights cannot depend on a return. |
+| R4 | `data.events("fomc")` and `known_from <= day_t` | Only the declared list. What became known on day t counts, as R4 now says. |
+| R5 | `DROPPED`, compared with the statement day | It drops the statement, not a weight by its date. No other date is named. |
+| R8 | the series starts as 0.0; `not in calendar`; `row == 0` | Closed days give nothing and are not moved. The first date of the data has no day before it, and without that line the code would hold the last date. The last date is 0. A day listed twice gives 1, because the weight is set and not added. |
+| R9 | no date is restricted | As the rule asks. |
+| R6, R10 | not in the code | R6 is not built. R10 is the engine's work. |
+
+Look-ahead: the code uses the next date of the calendar, which is known ahead, and the list, which it asks for what was known. I found no other use of the future.
+
+**The fields.** `traded`, `benchmark`, `judged`, `sample`, `sign` and `events` make the engine measure what A3 says is judged. In the paper's own years the average judged return of a day equals p(1 - p) times the difference between statement days and other days, where p is the share of days held. That difference is the slope of the paper's regression with a constant (pp. 8-9). I checked the identity through the engine on a made-up market, and it holds to rounding. After 2010 p stays fixed, so there it holds only nearly.
+
+### Findings, in order of weight
+
+**S1. On the real list the test for "already known" can never bite.**
+
+- What: the builder of the real list does not know when a schedule was published. It sets `known_from` to 1 January of the year of the meeting (`known_list` in `pot/public/events.py`). So the line `known_from <= day_t` is right, but on real data it tests an assumption and not a fact. Count (c) of finding 1 in stage one would come out clean whatever the truth is.
+- Two consequences. A statement on the first trading day of a year would silently get no position, since day t lies in the year before. None of the paper's dates is such a day (p. 56). And a meeting put on the calendar during the year would be traded as if it had been planned, unless the source marks it as unscheduled.
+- How serious: none of the four kinds. The rules and the code are right. A9 already makes this assumption, and the paper supports it (p. 4, footnote 4). How sure: sure, from the code of the builder.
+- I propose one sentence in `decisions.md`: that the days of becoming known are set by the project and not observed. And that count (a) of finding 1, the list against the paper's own table, is what protects the years that count.
+- Settled: open.
+
+**S2. The comparison of the real list with the paper's table is still the one check that matters.**
+
+- What: finding 1 of stage one. I compared `TABLE_B1` in `test_breaker.py` with the paper (p. 56) by eye, date by date: all 138 agree. The builder dates a meeting on its last day, as A4 asks. Whether the real list equals the table I cannot say, since I may not open the data.
+- The notes on the source also say that its pages before 1981 do not mark meetings called at short notice. For 1978 to 1980 the list may thus hold meetings that R4 excludes. No judged year is touched.
+- How sure: sure that no test on made-up data can replace it.
+- I propose that the lead makes count (a) before the check run, if it is not made yet. The code need not wait for it.
+- Settled: open, or settled in `decisions.md`, which I did not read.
+
+**S3. Six wrong versions passed every test.** A test is weak. How sure: sure, I ran them. Each is caught now:
+
+| Wrong version | New test in `test_breaker.py` |
+|---|---|
+| The four earlier dates that the paper leaves out (p. 5, footnote 5) dropped as well, against R5 | `test_R5_the_four_earlier_days_that_the_paper_leaves_out_are_not_dropped` |
+| The day before looked for only within the same year | `test_R1_the_trading_day_before_may_lie_in_the_year_before` |
+| The day before accepted only within 4, or within 5, calendar days (two versions) | `test_R1_the_trading_day_before_may_be_many_calendar_days_earlier` |
+| Of two rows with the same date, the one that became known later is used | `test_R4_a_day_listed_twice_counts_from_the_first_time_it_was_known` |
+| The unscheduled list traded when the code can see it, with `known_from` respected | `test_R4_an_unscheduled_meeting_is_not_traded_even_if_it_was_known_ahead` |
+
+- The fourth rests on my reading of R4: a date that was known once was known. Stage one left this open. The builder of the real list never lists a day twice, so the test can be struck if the lead reads R4 otherwise. The last one is a state that a run never reaches: the engine hides a list that the spec does not declare, and the public one is known on the day only.
+- Settled: by the five new tests (15 with their variants). No change to the code is needed.
+
+**S4. Three parts of the battery pass for this case without testing anything.** A test is weak, in the project and not in the case.
+
+- Truncation and poison: the code reads only dates, and every made-up meeting is known 365 days ahead. I counted over the 60 cuts of a made-up market: no meeting that a cut removes lies within ten days after it. So no cut could change a weight that is compared. The report counts hundreds of thousands of numbers compared, and none of them could have differed. The same holds for the real runs, by S1.
+- Frozen: of the case's own part it tests as little, for the same reason. It still tests that the engine takes the average weight from the paper's own years only.
+- The null market passes for a right reason, but a weak one: weights that ignore returns find nothing on average, whichever day they hold.
+- The lint is a real check here. So is the engine's refusal of empty weights in the middle, which two parts of the battery run into.
+- How sure: sure. Of my 55 wrong versions the battery let 51 through, among them one day early, one day late, no dropped date, the plain helper, `known_from` ignored, and the wrong sign.
+- The case's own tests cover all of this: each of the 55 now fails at least one. `test_R4_cutting_the_data_off_changes_no_earlier_weight` does what truncation should do, on a list with meetings made known late.
+- I propose what stage one proposed: a few made-up events that become known on the day, or the day before.
+- Settled: open, for the project.
+
+**S5. Finding 4 of stage one: the caption of the main table is as remembered.**
+
+- What: I read p. 37. The caption defines the variable by the return window in which the statement comes out. For a statement on a closed day that would be the next trading day's return, the option that A7 did not choose. Table B.1 (p. 56) has no such day, so the two readings give the same positions for every date the paper lists.
+- How serious: only the wording. How sure: sure for the paper's dates, provided that the market was open on all of them, which is count (b).
+- I propose no change.
+- Settled: open.
+
+**S6. The coder's tests are weaker than the breaker's.** They test the rules and not the code: each of the rules R1 to R9 has a test that fails when it is coded wrongly in the plain way. Alone, they would miss among others every 26 March dropped, the first date never held, a day before in another month, and any change of `judged` or `sample`. `test_breaker.py` catches all of these, so nothing need be done. How sure: sure, I ran them apart. Settled: nothing to settle.
+
+### What I tried
+
+- **The tests as I found them:** 71 pass, none skipped. With the new ones 86 pass. `check-case` passes before and after.
+- **55 wrong versions:** 48 of `signal.py` and 7 of the fields of `spec.yaml`, one mistake each, in a scratch folder. They cover the days held (early, late, two days, the calendar day before), the dropped date (not dropped, dropped in every year, dropped by naming the day before or the weight of the 26th, further dates dropped), closed days (the helper, moved forward), what was known (ignored, compared with the wrong day, strictly before, a week ahead), the unscheduled list, days listed twice, empty weights, the two ends of the data, the years traded, dependence on a return, and the size and sign of the weight. 49 failed at least one test at once. The other six are S3.
+- **3,000 random small tables** with random closed days and lists, half of them around March 1996, with days listed twice and days of becoming known before and after the statement: the code equals a computation of mine, written day by day without the engine's helpers, on every date. Cutting each table after each of its dates changed no earlier weight.
+
+### What I could not test, and why
+
+- The real list and the real series: I may not open them (S1, S2).
+- `targets.yaml`, and so the comparison with the paper's number.
+- A time of day in the list. The code would silently find no meeting. The builder of the real list gives plain dates, so it cannot happen there.
+
+**Verdict: accepted.**
