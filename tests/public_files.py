@@ -46,12 +46,15 @@ def _yearly(columns, start=START, end=END) -> str:
     return csv_table(" Annual Factors: January-December ", columns, years, draws(99, len(years), len(columns), 15.0))
 
 
-def factor_file(frequency: str, dates=None) -> bytes:
+def factor_file(frequency: str, dates=None, market=None) -> bytes:
+    """market: excess returns of the market in percent, in place of the random ones."""
     columns = ["Mkt-RF", "SMB", "HML", "RF"]
     daily = frequency == "daily"
     dates = (days() if daily else months()) if dates is None else dates
     values = draws(1 if daily else 2, len(dates), 4, 0.9 if daily else 4.2, 0.03 if daily else 0.6)
     values[:, 3] = 0.01 if daily else 0.3
+    if market is not None:
+        values[:, 0] = market
     text = "This file was created using made-up numbers.\nThe 1-month TBill rate data are made up.\n\n"
     text += csv_table("", columns, dates.strftime("%Y%m%d" if daily else "%Y%m"), values) + "\n"
     if not daily:

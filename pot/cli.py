@@ -11,6 +11,8 @@ from pot.costs.rules import load_cost_rules
 from pot.costs.table import SpreadInputs, build_spread_table
 from pot.costs.turnover import cost_summary
 from pot.market import commands as market_commands
+from pot.market.real_commands import add_market_run_commands
+from pot.market.together import is_market_path, market_problems
 from pot.protocol.commands import add_commands as add_protocol_commands
 from pot.public.commands import add_public_data_command
 from pot.stats.params import load_params
@@ -155,7 +157,9 @@ def _fetch(args) -> int:
 
 
 def _verify_released(args) -> int:
-    problems = released_problems(args.repository)
+    # The vault's own check knows stock reports only, so the market records are taken out of it and checked by their own rules.
+    problems = [problem for problem in released_problems(args.repository) if not is_market_path(problem[0])]
+    problems += market_problems(args.repository)
     for number, (path, problem) in enumerate(problems, start=1):
         print(describe_line(number, problem, 1, path, args.show_names))
     print(f"released results: {len(problems)} problems")
@@ -215,6 +219,7 @@ def main(argv=None) -> int:
     compare.set_defaults(handler=lambda args: run_compare_readings(args.case_dir))
     add_protocol_commands(commands)
     add_public_data_command(commands)
+    add_market_run_commands(commands, _battery_report)
 
     get = commands.add_parser("fetch", help="check signed reports in the outbox and copy them to results/released")
     get.add_argument("outbox")
