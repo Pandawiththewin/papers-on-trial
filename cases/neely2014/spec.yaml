@@ -58,8 +58,9 @@ rules:
     text: >-
       At the end of each month t, regress by ordinary least squares r(s) on a constant and S(s-1), over the months s from
       January 1951 through t. The first pair is therefore S of December 1950 with r of January 1951, and the last is
-      S(t-1) with r(t). The window only grows; no month is ever dropped. If the series begin too late for S of December
-      1950, start with the first month s that has both r(s) and S(s-1).
+      S(t-1) with r(t). The window only grows; no month is ever dropped. If the series begin too late for S and r of
+      December 1950, month 1 is the first month that has both r and S. The average begins with month 1, and the
+      regression's first pair is S of month 1 with r of the month after.
     source: "p. 19, equation (24); p. 18, section 3 and footnote 23"
     basis: stated
   - id: R8
@@ -86,7 +87,8 @@ rules:
     text: >-
       The control investor's forecast h(t) for month t+1 is the historical average: the plain mean of r(s) over all months s
       from December 1950 through t. Its window begins one month before the first r of R7 (A6), and it only grows. If the
-      series begin too late for S of December 1950, start with the first month that has both r and S.
+      series begin too late for S and r of December 1950, month 1 is the first month that has both r and S. The average
+      begins with month 1, and the regression's first pair is S of month 1 with r of the month after.
     source: "p. 19, equation (26); p. 18, section 3"
     basis: translation
   - id: R12
@@ -100,6 +102,10 @@ rules:
       Limit each of the two weights, on its own, to the range from 0 to 1.5: below 0 it becomes 0, above 1.5 it becomes 1.5.
       Only then take the difference: the limited weight of R10 less the limited weight of R12. This difference is the weight
       the code returns for the date t. It can be negative. The engine applies it to mkt of month t+1, so do not shift it.
+      Two rules of the project's own, not the paper's: If S(t), v(t) or h(t) is empty, the weight for the date t is empty,
+      also at the end of the data, when the index ends before the returns. If the 60 premiums of R9 are all equal, the
+      variance is zero and the weight is empty; decide this by comparing the 60 premiums themselves, not by testing the
+      computed variance, which rounding can leave a hair above zero.
     source: "p. 24, section 4 and footnotes 31 and 32"
     basis: translation
   - id: R14
