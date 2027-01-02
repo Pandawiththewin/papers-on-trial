@@ -65,7 +65,7 @@ claims:
     unit: annual_return
     t_statistic: 4.44
     matches_spec: different
-    note: "why_different: other_series. The paper's benchmark is the value-weighted portfolio of stocks and bonds; the project's is 60% stocks and 40% bonds. The bond series differs as well: a long-term bond in place of the average of all Treasury bonds. Alpha: the t-statistic is that of a regression intercept."
+    note: "why_different: other_series. The paper's benchmark is the value-weighted portfolio of stocks and bonds; the project's is 60% stocks and 40% bonds. The bond series differs as well: a long-term bond in place of the average of all Treasury bonds. The months differ too: August 1929 to December 2009 here, early 1929 to June 2010 in the paper. Alpha: the t-statistic is that of a regression intercept."
   - id: T25
     text: "Global levered risk parity portfolio of 11 countries minus the global 60/40 portfolio, average return per year."
     source: "Table 3, panel B, p. 54"

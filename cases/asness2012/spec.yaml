@@ -8,7 +8,6 @@ calendar: monthly
 series:
   - {name: mkt, lag: 0}
   - {name: bond, lag: 0}
-  - {name: rf, lag: 0}
 traded: [mkt, bond]
 benchmark: {mkt: 0.6, bond: 0.4}
 judged: alpha
@@ -37,9 +36,9 @@ rules:
     text: >-
       Every return used below is an excess return: the month's return of the asset in US dollars minus the
       one-month Treasury bill rate (rf) of the same month. This holds for the volatilities and for the portfolio's
-      returns. The series mkt already holds excess returns, as decimals. If the series bond holds full returns, the code
-      must subtract rf from it, month by month, before R5; if it already holds excess returns, nothing is taken off.
-    source: "p. 57, Appendix A, second paragraph and the last formula of the section on constructing RP portfolios"
+      returns. The series mkt and bond both hold returns over the bill rate, as decimals. The code uses them as they
+      are: it takes nothing off and adds nothing back, and no weight depends on rf.
+    source: "p. 57, Appendix A, third paragraph, last sentence, and the last formula of the section on constructing RP portfolios"
     basis: translation
   - id: R4
     text: >-
@@ -53,7 +52,8 @@ rules:
       At the end of every month t, for each asset separately, estimate its volatility as the sample standard
       deviation (divisor n-1) of its 36 monthly excess returns of months t-36 to t-1. The return of month t itself
       is not used. If any of the 36 returns is missing, there is no volatility and no portfolio for month t, so the
-      first portfolio is formed once 36 returns and one further month exist.
+      first portfolio is formed once 36 returns and one further month exist. The rule for a missing return is the
+      project's own; the paper does not give one.
     source: "p. 57, Appendix A, section on constructing RP portfolios; p. 51, left column"
     basis: translation
   - id: R6
@@ -71,9 +71,9 @@ rules:
   - id: R8
     text: >-
       The portfolio is formed anew at the end of every calendar month and held for one month. No cost of trading is
-      taken off.
-    source: "p. 57, Appendix A, section on constructing RP portfolios; p. 51, right column, last paragraph"
-    basis: stated
+      taken off. This is what the paper does, not what it says: it says nothing about the cost of trading.
+    source: "p. 57, Appendix A, section on constructing RP portfolios; p. 51, right column, last paragraph, is about the cost of borrowing only"
+    basis: translation
   - id: R9
     text: >-
       The comparison portfolio holds 60 percent stocks and 40 percent bonds and is brought back to these weights every
