@@ -232,7 +232,7 @@ def main(argv=None) -> int:
     verify.add_argument("--show-names", action="store_true", help=show_names)
     verify.set_defaults(handler=_verify_released)
 
-    site = commands.add_parser("site-data", help="write the files the site reads, from results/released, cases and the paper lists")
+    site = commands.add_parser("site-data", help="write the files the site reads, from results/released, cases and the list in protocol/scope.yaml")
     site.add_argument("--repository", default=".")
     site.add_argument("--as-of", help="the date the site shows, yyyy-mm-dd; left out: that of the latest release")
     site.set_defaults(handler=site_data.command)

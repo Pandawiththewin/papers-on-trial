@@ -3,18 +3,20 @@
 The site reads only JSON files in one folder:
 
 - `scoreboard.json`: totals, and one entry per paper.
-- `papers/<id>.json`: one file for each of the 100 papers. A paper with an outcome has a card. Any other paper has a short file that says how far it has come and holds no result. The file name is the paper's id.
+- `papers/<id>.json`: one file for each of the 15 papers of version 1. A paper with an outcome has a card. Any other paper has a short file that says how far it has come and holds no result. The file name is the paper's id.
 
 There are two such folders, and they never mix:
 
 | Folder | Written by | Holds |
 |---|---|---|
-| `site/data/` | `python -m pot site-data`, from the main folder of the repository | what the project publishes: the sealed releases and the records of the whole-market papers in `results/released/`, the files in `cases/` and the two lists in `protocol/lists/`, and nothing else |
+| `site/data/` | `python -m pot site-data`, from the main folder of the repository | what the project publishes: the sealed releases and the records of the whole-market papers in `results/released/`, the files in `cases/` and the list of papers that `protocol/scope.yaml` names, and nothing else |
 | `site/demo-data/` | `npm run demo-data`, in `site/` | made-up papers for building the site. Every file says `"fake": true` |
 
 The build takes `site/data/`, or `site/demo-data/` when `SITE_DATA=demo` is set. It stops if the first holds made-up data or the second holds any other.
 
 `lib/contract.ts` holds the same contract as TypeScript types and a parser. The build runs the parser on every file and stops at the first problem, naming the file and the field, for example `data/papers/demo_004.json: field windows.own.net.mean: does not match the mean of the series`. `pot/site_contract.py` holds the names of the fields for the command, which refuses to write any other. A change of a field is made in all three places.
+
+Version 1 holds whole-market papers only. The contract also describes the card of a stock paper, whose code stays in the repository. Its fields, and the words `stock_level`, `their_signal`, `evaluated_only`, `fallback`, `no_profit_after_costs` and `needs_outside_series`, do not occur in the files of version 1.
 
 ## Conventions
 
@@ -31,7 +33,7 @@ The build takes `site/data/`, or `site/demo-data/` when `SITE_DATA=demo` is set.
 |---|---|---|
 | `schema` | `"pot.site/1"` | |
 | `fake` | true or false | Made-up data. One `true` in any file puts the demo notice on every page. |
-| `provisional` | true or false | Labels may still change, because some of the 100 papers have neither an outcome nor the state `not_tested`, or because the whole-market papers were not yet judged together. The same in every file. |
+| `provisional` | true or false | Labels may still change, because some of the 15 papers have neither an outcome nor the state `not_tested`, or because the whole-market papers were not yet judged together. The same in every file. |
 | `uses_wrds` | true or false | The file holds results computed from WRDS data. One `true` in any file puts the WRDS credit line in every footer. |
 | `protocol_version` | text | Version of the frozen rules, for example `1.1`. |
 | `data_through` | yyyymm | Last month of data. |
@@ -78,7 +80,7 @@ The reason on a card is one of these sentences, kept in `pot/site_data.py` (`REA
 
 ## `papers/<id>.json` of a paper without an outcome
 
-The header, and `id`, `title`, `authors`, `year`, `journal`, `kind`, `state`, `links` and `not_tested_reason`, with the meanings below. `not_tested_reason` is a sentence that says why the paper is not tested, and null in every other state. `state` is not `finished`. `title` is null until the rules are written down, because the lists do not hold titles. There is no other field, so such a file cannot carry a result.
+The header, and `id`, `title`, `authors`, `year`, `journal`, `kind`, `state`, `links` and `not_tested_reason`, with the meanings below. `not_tested_reason` is a sentence that says why the paper is not tested, and null in every other state. `state` is not `finished`. `title` is null until the rules are written down, because the list does not hold titles. There is no other field, so such a file cannot carry a result.
 
 ## `papers/<id>.json` of a paper with an outcome
 
@@ -162,7 +164,7 @@ For a market paper: `{"kind": "market", "position_changes": 120, "break_even_one
 The header, and:
 
 - `as_of`: the day the results stand at, `yyyy-mm-dd`: the one given with `--as-of`, otherwise that of the latest sealed release or final record of a whole-market paper. Null when there is neither.
-- `totals.planned`: how many papers the project set out to test. `totals.finished`: how many have a card.
+- `totals.planned`: how many papers the scope covers. `totals.finished`: how many have a card.
 - `totals.outcomes`: the number of papers for each of the five outcomes, zeros included.
 - `totals.pooled`: `{level, papers, gross, net}`, or null while no paper with a series after costs has a card. `level` is the level of the intervals, for example 0.9. `papers` is `{own, gap, post}`: how many papers have a month in each window. `gross` and `net` are `{own, gap, post}` with `{mean, low, high}` for each window, or null for a window without papers. Both are averages over the same papers, those with a card and a series after costs.
 - `totals.pooled_market`: the same for the whole-market papers, as `{level, papers, gross}`, before costs only. Null until all of them were judged together.
@@ -178,9 +180,9 @@ The two lists together must hold as many papers as `totals.planned`. The build r
 It writes nothing, says why and ends with exit code 1 when:
 
 - a file under `results/released/` fails `python -m pot verify-released`;
-- a sealed release belongs to a paper that is not on the lists, or whose case is not frozen, or whose files changed since the freeze;
+- a sealed release belongs to a paper that is not on the list, or whose case is not frozen, or whose files changed since the freeze;
 - a record of a whole-market paper contradicts its case, the other records or the joint judging;
 - a sealed release does not run to the last month of the data, or contradicts its own months on whether it reproduces the paper;
-- a case does not load, stands on the other list, or carries another paper's id; or a frozen case without a release has changed;
-- the two lists do not hold 100 different papers;
+- a case does not load, is of another kind than its list, or carries another paper's id; or a frozen case without a release has changed;
+- `protocol/scope.yaml` does not name a known list, or the list does not hold as many different papers as it says;
 - the output would hold a field that is not in this contract, or lack one.

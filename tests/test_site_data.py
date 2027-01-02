@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from site_world import PARAMS, REPO, STOCKS, WITH_OUTCOME, listed, make_site_world, write_lists
+from site_world import PARAMS, REPO, STOCKS, WITH_OUTCOME, listed, make_site_world, write_list
 from vault_keys import protect_copied_key
 
 from pot import site_contract, site_data
@@ -18,7 +18,7 @@ from pot.cli import main
 from pot.site_market import MARKET_REASONS, SERIES_NOTE
 from pot.site_data import REASONS, SiteDataError, build_site_data, listed_papers, to_bytes
 from pot.stats.se import series_stats
-from pot.stats.verdict import judge
+from pot.stats.verdict import NO_PROFIT_AFTER_COSTS, judge
 from pot.trial.check_case import FROZEN, freeze_case
 from pot.trial.judge import strategy_stats
 from pot.trial.spec import load_spec
@@ -81,10 +81,10 @@ def verdict_by_hand(world, papers, scale=1.0):
 
 def test_every_listed_paper_has_a_file_and_a_line(files):
     board = files["scoreboard.json"]
-    assert len(files) == 101
+    assert len(files) == 86
     assert [row["id"] for row in board["papers"]] == WITH_OUTCOME
-    assert len(board["unfinished"]) == 96
-    assert board["totals"]["planned"] == 100 and board["totals"]["finished"] == 4
+    assert len(board["unfinished"]) == 81
+    assert board["totals"]["planned"] == 85 and board["totals"]["finished"] == 4
     assert sum(board["totals"]["outcomes"].values()) == 4
 
 
@@ -254,7 +254,6 @@ def test_the_states_follow_from_the_files(world):
     world.add_case("filler_000")
     world.add_case("filler_001", freeze=False)
     world.add_case("filler_002", freeze=False)
-    world.add_case("filler_090", like="toy_trend")
     (world.case("filler_002") / "signal.py").unlink()
     world.case("filler_003").mkdir()
     (world.case("filler_003") / "paper.yaml").write_text("paper_id: filler_003\n", encoding="utf-8")
@@ -263,7 +262,7 @@ def test_the_states_follow_from_the_files(world):
     world.sign(world.result("made_lasting").parent / "checks" / "r-20270201-002.json", refusal("made_lasting", "r-20270201-002"))
     found = {row["id"]: row["state"] for row in build(world)["scoreboard.json"]["unfinished"]}
     states = {"filler_000": "waiting_for_data", "filler_001": "coded", "filler_002": "rules_written", "filler_003": "listed",
-              "filler_004": "listed", "filler_090": "waiting_for_data", "made_lasting": "frozen",
+              "filler_004": "listed", "made_lasting": "frozen",
               "made_failed": "needs_outside_series", "made_thin": "needs_outside_series"}  # fmt: skip
     assert {name: found[name] for name in states} == states
 
@@ -288,13 +287,12 @@ def test_papers_the_rules_judge_by_an_outside_series_get_no_outcome(made, files)
         assert card(files, paper)["state"] == "needs_outside_series"
 
 
-def test_labels_are_provisional_until_all_papers_have_an_outcome(world, monkeypatch):
+def test_labels_are_provisional_until_all_papers_have_an_outcome(world):
     """A paper that has a release but no outcome yet still counts as missing."""
     shutil.rmtree(world.result("made_thin").parent)
     finished = [listed(0, id=paper) for paper in WITH_OUTCOME]
     for waiting, provisional in (([listed(0, id="made_failed")], True), ([], False)):
-        write_lists(world.repository, finished + waiting, [])
-        monkeypatch.setattr(site_data, "PLANNED", len(finished + waiting))
+        write_list(world.repository, finished + waiting)
         files = build(world)
         assert {content["provisional"] for content in files.values()} == {provisional}
         shutil.rmtree(world.result("made_failed").parent, ignore_errors=True)
@@ -390,7 +388,7 @@ def test_a_release_of_a_paper_that_is_not_listed(world):
     for file in ("spec.yaml", "targets.yaml"):
         world.change(world.case("filler_900") / file, "paper_id: made_lasting", "paper_id: filler_900")
     world.release("filler_900", 1, **STOCKS["made_lasting"])
-    refused(world, "not on the lists: filler_900")
+    refused(world, "not on the list: filler_900")
 
 
 def test_a_release_on_older_data(world):
@@ -410,16 +408,23 @@ def test_a_case_that_belongs_elsewhere(world):
     refused(world, "filler_000/spec.yaml does not load")
 
 
-def test_lists_that_are_not_the_hundred(world):
-    stock, market = [listed(n) for n in range(85)], [listed(n, family="trend") for n in range(85, 100)]
-    for papers, match in (
-        (stock[:-1], "99 papers, not 100"),
-        ([*stock[:-1], market[0]], "more than once: filler_085"),
-        ([*stock[:-1], listed(0, id="../x")], "not allowed: ../x"),
-        ([{"id": "filler_000"}], "cannot be read"),
+def test_a_list_that_does_not_fit_the_scope(world):
+    papers = [listed(n) for n in range(85)]
+    for wrong, match in (
+        (papers[:-1], "holds 84 papers, and protocol/scope.yaml says 85"),
+        ([*papers[:-1], papers[0]], "more than once: filler_000"),
+        ([*papers[:-1], listed(0, id="../x")], "not allowed: ../x"),
+        ([{"id": "filler_000"}], "stock_papers.yaml cannot be read"),
     ):
-        write_lists(world.repository, papers, market)
+        write_list(world.repository, wrong, planned=85)
         refused(world, match)
+
+
+@pytest.mark.parametrize("text", ["papers: 85\n", "list: protocol/lists/other.yaml\npapers: 85\n", "list: [\n", "", None])
+def test_a_scope_that_does_not_name_a_known_list(world, text):
+    path = world.repository / "protocol" / "scope.yaml"
+    path.unlink() if text is None else path.write_text(text, encoding="utf-8")
+    refused(world, "protocol/scope.yaml cannot be read")
 
 
 @pytest.mark.parametrize("day", ["yesterday", "20270301", "2027-02-30"])
@@ -460,9 +465,9 @@ def test_fields_are_checked_at_every_depth():
 
 def test_the_command_writes_the_same_bytes_every_time(world, quick, capsys):
     assert main(["site-data", "--repository", str(world.repository)]) == 0
-    assert "wrote 101 files, 4 of 100 papers have an outcome" in capsys.readouterr().out
+    assert "wrote 86 files, 4 of 85 papers have an outcome" in capsys.readouterr().out
     first = {path.name: path.read_bytes() for path in world.data.rglob("*.json")}
-    (world.data / "papers" / "filler_999.json").write_text("{}", encoding="utf-8")  # a paper that left the lists
+    (world.data / "papers" / "filler_999.json").write_text("{}", encoding="utf-8")  # a paper that left the list
     assert main(["site-data", "--repository", str(world.repository)]) == 0
     assert {path.name: path.read_bytes() for path in world.data.rglob("*.json")} == first
     content = json.loads(first["scoreboard.json"])
@@ -500,13 +505,15 @@ def test_the_sites_own_parser_accepts_the_files(world, quick):
     loader = (REPO / "site" / "lib" / "load.ts").as_uri()
     command = [NODE, "--input-type=module", "-e", script, loader, str(world.repository / "site")]
     done = subprocess.run(command, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
-    assert (done.returncode, done.stdout.split()) == (0, ["4", "96"]), done.stderr
+    assert (done.returncode, done.stdout.split()) == (0, ["4", "81"]), done.stderr
 
 
 def test_the_demonstration_is_marked_and_uses_the_fixed_phrases():
+    """It holds whole-market papers, so it has the phrases such a paper can get and no other."""
     papers = [json.loads(path.read_text(encoding="utf-8")) for path in (REPO / "site" / "demo-data").rglob("*.json")]
-    assert len(papers) == 101 and all(paper["fake"] is True for paper in papers)
-    assert {paper["reason"] for paper in papers if "reason" in paper} == {*REASONS.values(), *MARKET_REASONS.values()}
+    assert len(papers) == 16 and all(paper["fake"] is True for paper in papers)
+    phrases = {key: text for key, text in (REASONS | MARKET_REASONS).items() if key[0] != NO_PROFIT_AFTER_COSTS}
+    assert {paper["reason"] for paper in papers if "reason" in paper} == set(phrases.values())
     notes = {paper["series_note"] for paper in papers if paper.get("kind") == "market" and "reason" in paper}
     assert notes == {SERIES_NOTE}
 
@@ -523,10 +530,17 @@ def test_every_field_is_described_in_the_document():
     assert {phrase for phrase in [*REASONS.values(), *MARKET_REASONS.values()] if phrase not in text} == set()
 
 
-def test_the_real_lists_are_read():
+def test_the_site_covers_the_fifteen_market_papers_and_no_other():
     papers = {paper.id: paper for paper in listed_papers(REPO)}
-    assert len(papers) == 100
-    assert sum(paper.kind == "market" for paper in papers.values()) == 15
-    assert papers["jegadeesh1993"].authors == ("Jegadeesh", "Titman")
-    assert all(paper.authors and isinstance(paper.year, int) for paper in papers.values())
-    assert yaml.safe_load((REPO / "protocol/lists/stock_papers.yaml").read_text(encoding="utf-8"))["papers"][0]["id"] in papers
+    lists = {name: yaml.safe_load((REPO / f"protocol/lists/{name}_papers.yaml").read_text(encoding="utf-8")) for name in ("market", "stock")}
+    assert len(papers) == 15 and {paper.kind for paper in papers.values()} == {"market"}
+    assert set(papers) == {row["id"] for row in lists["market"]["papers"]}
+    assert not set(papers) & {row["id"] for row in [*lists["market"]["reserves"], *lists["stock"]["papers"]]}
+    assert all(paper.authors and paper.category and isinstance(paper.year, int) for paper in papers.values())
+
+
+def test_the_committed_files_cover_the_same_papers():
+    board = json.loads((REPO / "site/data/scoreboard.json").read_text(encoding="utf-8"))
+    names = {row["id"] for row in [*board["papers"], *board["unfinished"]]}
+    assert names == {paper.id for paper in listed_papers(REPO)} == {path.stem for path in (REPO / "site/data/papers").glob("*.json")}
+    assert board["totals"]["planned"] == 15

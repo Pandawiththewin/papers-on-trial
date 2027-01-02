@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { PageLink } from "@/components/PageLink";
 import { parseMarkdown, type Inline } from "@/lib/markdown";
 
-export const metadata: Metadata = { title: "Guide" };
+export const metadata: Metadata = {
+  title: "Guide",
+  description: "How the project works, in plain words, for a reader with no finance background.",
+};
+
+/** The same text as in the repository, so that there is only one guide to keep true. */
+const GUIDE = "../docs/how-it-works.md";
 
 const Words = ({ content }: { content: Inline[] }) =>
   content.map((part, i) => {
@@ -16,7 +22,7 @@ const Words = ({ content }: { content: Inline[] }) =>
   });
 
 export default function Guide() {
-  const blocks = parseMarkdown(readFileSync(join(process.cwd(), "content", "guide.md"), "utf8"));
+  const blocks = parseMarkdown(readFileSync(join(process.cwd(), GUIDE), "utf8"));
   return (
     <div className="wrap prose">
       {blocks.map((block, i) => {

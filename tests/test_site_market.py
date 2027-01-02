@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 
 from market_world import CASES, CLOSED, OUTCOMES, REPO, MarketWorld, copy_of
-from pot import site_data
 from pot.cli import main
 from pot.market.record import MIN_BLOCK_YEARS, from_bytes, to_bytes
 from pot.site_data import REASONS, SiteDataError, build_site_data
@@ -108,9 +107,9 @@ def test_the_sharpe_ratio_is_that_of_the_months(judged, files):
 def test_a_paper_that_was_not_tested_stays_in_the_count(files):
     board, closed = files["scoreboard.json"], card(files, CLOSED)
     assert (closed["state"], closed["not_tested_reason"]) == ("not_tested", "A series the paper needs is not free.")
-    assert board["totals"]["planned"] == 100 and board["totals"]["finished"] == 4
+    assert board["totals"]["planned"] == 5 and board["totals"]["finished"] == 4
     assert CLOSED in {row["id"] for row in board["unfinished"]}
-    assert {content["not_tested_reason"] for content in files.values() if content.get("state") == "listed"} == {None}
+    assert len(files) == 6  # the scoreboard and the five papers of the list; the reserve has no file
 
 
 def test_the_scoreboard(judged, files):
@@ -124,20 +123,16 @@ def test_the_scoreboard(judged, files):
     assert board["as_of"] == joint["ran"]
 
 
-def test_before_the_papers_are_judged_together(whole, monkeypatch):
+def test_before_the_papers_are_judged_together(whole):
     whole.joint.unlink()
     files = build_site_data(whole.root)
     assert files["scoreboard.json"]["totals"]["pooled_market"] is None
     assert card(files, "fading1976")["tags"] == ["before_costs"]  # the stricter check has not been made
-    monkeypatch.setattr(site_data, "PLANNED", 5)
-    (whole.root / "protocol/lists/stock_papers.yaml").write_text("papers: []\n")
-    assert build_site_data(whole.root)["scoreboard.json"]["provisional"] is True
+    assert files["scoreboard.json"]["provisional"] is True
 
 
-def test_outcomes_are_final_once_all_are_finished_and_judged(whole, monkeypatch):
-    monkeypatch.setattr(site_data, "PLANNED", 5)
-    (whole.root / "protocol/lists/stock_papers.yaml").write_text("papers: []\n")
-    assert build_site_data(whole.root)["scoreboard.json"]["provisional"] is False
+def test_outcomes_are_final_once_all_are_finished_and_judged(files):
+    assert files["scoreboard.json"]["provisional"] is False
 
 
 def test_a_check_run_alone_shows_no_result(built, tmp_path):
@@ -164,4 +159,4 @@ def test_the_sites_own_parser_accepts_the_files(whole):
     script = "const { loadSite } = await import(process.argv[1]); const d = loadSite(process.argv[2]); console.log(d.cards.size, d.unfinished.size);"
     command = [NODE, "--input-type=module", "-e", script, (REPO / "site" / "lib" / "load.ts").as_uri(), str(whole.root / "site")]
     done = subprocess.run(command, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
-    assert (done.returncode, done.stdout.split()) == (0, ["4", "96"]), done.stderr
+    assert (done.returncode, done.stdout.split()) == (0, ["4", "1"]), done.stderr

@@ -1,134 +1,155 @@
 # How Papers on Trial works
 
-This guide explains in plain words how the project is meant to work. Nothing has yet run on real data.
+This guide explains the whole project in plain words. You need no finance background. Every term is explained where it first appears.
 
 ## What does the project ask?
 
-Researchers publish papers that say: follow this rule for buying and selling shares (stocks), and you would have made money. Think of each paper as a recipe, and of this project as a tester of recipes. It turns the rules of 100 papers into computer code and asks two questions of each. Did the recipe work in the years the authors studied, and did it keep working after publication, when everyone could read it? Where it can, it also takes off estimated trading costs.
+Researchers publish papers that say: follow this rule for buying and selling, and you would have made money. Think of each paper as a recipe, and of this project as a tester of recipes. It turns the rules of 15 papers into computer code and asks two questions of each. Did the recipe work in the years the authors studied? And did it keep working after the paper came out, when everyone could read it?
 
-## What is a trading strategy from a paper?
+"After the paper came out" has an exact meaning here: the months from the January after the year of publication up to December 2025. All of that is recorded history. Nothing is traded, and nothing is tested on the future.
 
-A fixed rule that a computer could follow. Here is a made-up one.
+## What is a strategy for a whole market?
 
-> Each month, rank all companies by the street number of their head office. Buy shares in the 10% with the lowest numbers and bet against the 10% with the highest (by selling borrowed shares, which pays off if prices fall). From 1950 to 1980 the low numbers beat the high by half a percent a month. (All invented.)
+A strategy is a fixed rule that a computer could follow. The 15 strategies here never pick single companies. Their rules say how much of a whole market to hold, and when. A whole market means, for example, all shares on the US stock exchanges together, each counted by its size. A few of the strategies switch between countries, between shares and bonds (loans to a government), or between ready-made groups of shares.
 
-The ranking number is called the signal; what a group of shares earns is its return. The claim is the gap between the two groups' returns.
+Here is a made-up one. All of it is invented.
 
-Real papers rank by last year's price change, company size or figures from companies' published accounts. Fifteen of the 100 pick no shares: their rule says how much of a whole market to own, and when.
+- **The rule:** hold the whole stock market in every month whose name contains the letter r. In the other months, keep the money in Treasury bills, which are short, safe loans to the US government.
+- **The claim:** from 1950 to 1980 this beat simply holding the market by half a percent a month.
+
+What a holding gains or loses in a month, as a share of its value, is its return. The claim is always about a return compared with something else.
+
+Real papers look at the calendar, at announcements such as the meetings of the US central bank, at the trend of past prices, at how much prices have been swinging, or at numbers said to predict the market.
 
 ## Why can a strategy look good and fail later?
 
-- **Luck among many attempts.** Researchers try many rules on the same past data, and those that happen to look good get written up.
-- **Trading costs.** Many papers report returns before trading costs. A rule that trades often, in small companies' shares that are costly to trade, can lose its whole profit.
-- **A published edge can get traded away.** Once a rule is public, anyone can follow it, and their trading can move prices until little of the advantage (the edge) is left.
+- **Luck among many attempts.** Researchers try many rules on the same past data, and the ones that happen to look good get written up.
+- **A published rule can get traded away.** Once a rule is public, anyone can follow it. Their trading can move prices until little of the advantage is left.
+- **Trading costs.** Buying and selling is not free. Many papers report returns before these costs, and a rule that trades often can lose its whole profit to them.
 
-The project measures whether returns fell after publication, not why.
+The project measures whether returns fell after publication. It cannot say why.
 
 ## How is one paper tried?
 
-In six steps. AI agents of four kinds do the first four, each with one job and rules on what it may read. Reader, coder and breaker never see a result from real data.
+AI agents do the reading, the coding and the attacking. Each has one job and strict limits on what it may read. An AI called the lead runs the project and settles every open point in writing.
 
-1. **The librarian** looks for a free, legal copy of the paper; failing that, the project's owner saves one by hand. The readers of step 2 never use the web, where later work about a paper could bend their reading.
-2. **The readers**, two per paper in the ten-paper pilot, each read the paper alone and write down its rules, with page numbers, and what it leaves open. The AI that coordinates the project decides between differing readings in writing: the one closest to the paper's words, never the one expected to earn more. This finds unclear passages; agreement does not prove a reading right.
-3. **The coder** turns the rules into code without ever seeing the paper or what it found: its copy of the project does not even hold the paper's numbers. Rules too vague to code come to light.
-4. **The breaker** tries to prove the code wrong. Before seeing the code, it checks the rules against the paper and writes tests with answers worked out by hand. It hands back tests that the code fails, not opinions.
-5. **The check on the paper's own years.** The code runs on real data cut off where the authors' data stopped. The result is compared with the paper's numbers and with returns that Open Source Asset Pricing, a public academic project, published for the same strategy. Where it exists, the second comparison decides whether the code is accepted; a gap to the paper is reported. This should catch code that trades some other strategy before the later years are seen; a paper that cannot be mended drops to a lower evidence level (see below).
-6. **The test on the later years** is allowed once per paper, after a fingerprint of the rules and code is recorded so neither can change unnoticed. So no version can be chosen for its later results.
+1. **The librarian** finds a free and legal copy of the paper. Where no tool can fetch one, the project's owner saves a copy by hand.
+2. **The reader** writes down the paper's rules, with page numbers, and lists what the paper leaves unclear. There is one reader per paper. It never uses the web, where later work about the paper could bend its reading.
+3. **The breaker, first stage.** Before any code exists, a second agent holds the rules against the paper, rule by rule. This is the second reading. It also writes tests with answers worked out by hand. The lead settles what it finds: the reading closest to the paper's words wins, never the one expected to earn more.
+4. **The coder** turns the rules into code without ever seeing the paper or what it found. If a rule is too vague to code, this is where it shows.
+5. **The breaker, second stage.** Now it attacks the code, and hands back tests that fail, not opinions.
+6. **The freeze.** A fingerprint of the rules and the code is recorded. It is a long number that changes if a single letter of a file changes, so nothing can be altered unnoticed. Nothing runs on real data before this step.
+7. **The check on the paper's own years.** The code runs on real data that is cut off where the authors' years end. The result is compared with the number the paper prints.
+8. **The sealed run.** The code runs on all years. This is allowed once per paper, so nobody can try several versions and keep the one with the best later years.
+
+When every paper has a result or is recorded as not tested, all of them are judged together.
+
+## What does the check on the paper's own years show?
+
+If our version of a recipe is right, it should give about the number the authors got for the same years. If it does not, something is wrong with it, and the cause may be looked for in those years only. A paper gets at most three such runs. If the third fails too, the paper is listed as not tested.
+
+Some papers cannot be checked this way. The number they print rests on data that cannot be had for free, such as prices from the middle of a trading day, and free data cannot rebuild it. Such a strategy is still tested, and its page says that it was not checked against the paper's number, and why.
 
 ## How does the code avoid seeing the future?
 
-A test on past data is fair only if, at each date, the code uses only what was known then. Otherwise it is like predicting Saturday's match with Sunday's newspaper in hand. This mistake is called look-ahead.
+A test on past data is fair only if, at each date, the code uses only what was known then. Otherwise it is like predicting Saturday's match with Sunday's newspaper in hand. This mistake is called look-ahead. Several things guard against it.
 
-- **Written once.** The steps where look-ahead usually hides (when a figure counts as known, when shares are bought) live in shared code called the engine, which no paper's code can change.
-- **Cut.** Cut the data off at a month and run again, on made-up data and later on real data: nothing decided up to that month may change.
-- **Poison.** Replace all later data with nonsense: earlier decisions must not move.
-- **Availability.** A figure from a company's accounts is used only once it could have been known: accounts for 1990 came out some months into 1991.
-- **Nothing to find.** On made-up markets with no pattern, the strategy must not look profitable on average.
-- **Bad patterns.** A program searches the code for known ways of reaching forward in time.
-- **Planted bugs.** Ten known look-ahead mistakes are put in one at a time, and the checks must catch each. This tests the checks themselves.
+- **Written once.** Dates are handled by shared code called the engine, which no paper's code can change. What a rule decides today earns only what comes after today.
+- **Late numbers stay late.** Inflation, for example, is published weeks after the month it describes. The rules give each such number a delay, and the engine holds it back that long.
+- **Cut.** Cut the data off at a date and run again. Nothing decided up to that date may change.
+- **Poison.** Replace all later data with nonsense. Earlier decisions must not move.
+- **Nothing to find.** On made-up markets without any pattern, the strategy must not look profitable on average.
+- **Planted mistakes.** Known look-ahead mistakes are put into toy strategies on purpose, and the checks must catch them. This tests the checks themselves.
 
-## What does trading cost?
+## What is a strategy compared with?
 
-At any moment a share has two prices, a higher one to buy at and a lower one to sell at; the gap is the bid-ask spread. Whenever a strategy changes its holdings, each share bought or sold is charged half that month's spread, and the total comes off the return.
+Over the long run stock markets have mostly risen. A rule that holds the market most of the time would look good for that reason alone. So each strategy is judged by the comparison its own paper makes: against simply holding the same market, against a fixed mix (such as 60% shares and 40% bonds), or against the paper's own control, which is the plain version the authors set beside their rule.
 
-What is rough: before May 2001 the spread itself is an estimate, and some costs are left out, such as a large order pushing up the price it pays, and the fee for borrowing shares. So each result is also shown at half and double cost. Whole-market strategies have no cost estimate; they are judged and labelled "before costs".
+## What about trading costs?
+
+Results are shown before trading costs. No researched figure exists for the cost of trading a whole market many decades ago, so any number would be a guess.
+
+Instead, each result comes with its break-even cost: the cost of one purchase or one sale that would have used up the whole return after publication. If it is tiny, the strategy probably earned nothing in practice. Its label can still say "still works", so read the two together.
 
 ## What outcomes can a paper get?
 
-The rules are checked in order, and the first that fits decides. "Clear" means an average monthly return at least about twice its own uncertainty (a t-statistic of 1.96 or more). "Beyond luck" is defined in the next section.
+There are four. The rules below are checked in this order, and the first that fits decides. An average return is "clear" when it is about twice as large as its own uncertainty, or more. That ratio is called the t-statistic, and the line is drawn at 1.96. "Beyond luck" is explained in the next section.
 
-| Outcome | Plain meaning |
-|---|---|
-| Never worked | Even in the paper's own years, before costs, neither our version nor a second, independent one shows a clear profit |
-| Too early to tell | Fewer than ten years of data after publication |
-| Still works | It made money after publication and after costs, beyond luck ("weaker" if it also fell beyond luck) |
-| No profit after costs | In the paper's own years, no clear profit once costs are taken off |
-| Faded | It earned less after publication than in its own years, beyond luck |
-| Too early to tell | Anything else; the result shows how much of the original return is left |
+1. **Never worked:** even in the paper's own years, our version shows no clear return.
+2. **Too early to tell:** there are fewer than ten years of data after publication.
+3. **Still works:** the return after publication is above zero, beyond luck. It is marked "weaker" if it also fell beyond luck.
+4. **Faded:** the return after publication is lower than in the paper's own years, beyond luck.
+5. **Too early to tell:** anything else. The page then shows how much of the original return is left, and which way it leans.
 
-These rules were written before the project had any result, and are to be published and frozen before the first run on real data (today they are drafts). That order matters: rules chosen after seeing results can be bent until they tell a pleasing story.
+**Not tested** is not an outcome. It means that no fair test was possible, and the page gives the reason. Data may be missing, the check on the paper's own years may have failed three times, or the rule may have changed its position fewer than 20 times after publication, which is too few to judge. Such a paper stays in the count of 15, so that failures do not quietly disappear.
 
-## Why is testing 100 strategies at once a problem?
+The rules are fixed and published before the first real run. That order matters: rules chosen after seeing results can be bent until they tell a pleasing story.
 
-If a hundred people each flip a coin ten times, about five will get eight or more heads. Test 100 strategies and a few will look like winners the same way. So the project:
+## Why does testing 15 at once need a correction?
 
-- **Raises the bar.** The more strategies are tested together, the stronger a result must be to count as "beyond luck". Of those labelled "still works", on average no more than about one in twenty is there by luck (the Benjamini-Hochberg method).
-- **Checks again, more strictly.** Reshuffling the months ten thousand times shows how good the luckiest strategy looks by chance. A strategy that beats that gets a "robust" badge (a Romano-Wolf bootstrap).
-- **Plans a placebo.** The outcome rules will be applied to random numbers, to count the labels luck hands out.
-- **Stands behind the average.** Its main claim is the average return over all strategies, before and after publication, not any single label.
+If 15 people each flip a coin ten times, it is more likely than not that at least one of them gets eight or more heads. That person has no special skill. Test 15 strategies and one may look like a winner in the same way. So the project does three things.
 
-## Why can the AI never see the stock data?
+- **It raises the bar.** The more strategies are tested together, the stronger a result must be to count as "beyond luck". Of the strategies labelled "still works", on average no more than about one in twenty should be there by luck. This is called the Benjamini-Hochberg method.
+- **It checks again, more strictly.** Reshuffling the months ten thousand times shows how good the luckiest strategy looks by chance. A label that passes this too is marked "robust".
+- **It leans on the average.** The firmest statement is the average return over all tested papers, before and after publication, not any single label.
 
-The monthly records of US shares, and company accounts, come under a university subscription that forbids loading them into AI tools. This project is built with an AI tool, so the AI never sees them: it works on made-up data, and on public data about whole markets and groups of shares.
+Because the bar depends on all the papers, every label is provisional until each of the 15 has a result or is recorded as not tested.
 
-Real runs happen on a password-locked drive, called the vault, on the owner's computer. The owner quits the AI and starts one program, which refuses to work while the AI is running and locks the drive afterwards. Only a small report of summary numbers gets out: this is the wall.
+## What do the evidence labels mean?
 
-Even a summary can leak: an average over one share is that share's own return, and two reports that differ by one share can be subtracted to reveal it. So the release rules demand at least 20 shares in each group every month, none too large a part, and let returns out only as the rounded gap between the groups. Each new report is checked against all earlier ones.
+Each result says how much of it the project built itself. For all 15 papers the answer has the same shape: **the rule is rebuilt by this project, and the returns are not.** The code decides when to hold what. What the holdings earned comes from public sources that someone else computed. The label names them.
 
-This guards against accidents and careless code, not against code written to leak on purpose. So the owner reads each paper's code before it runs.
+The main source is the data library of the economist Ken French. His market factor is the return of the whole US stock market above that of Treasury bills. His ten momentum portfolios are groups of shares sorted by how they did in the past year.
+
+So no strategy here is rebuilt from scratch, and a mistake in a source would be a mistake here too. Ken French does not allow his data to be passed on. That is why the site shows averages and sums over several years, and never the return of a single month.
+
+## How do I read a paper's page?
+
+1. Look at the outcome, and at the sentence under it that gives the reason.
+2. Look at the bars. Each is the average month of a block of years, and the red line marks the end of the publication year.
+3. See whether our version was checked against the paper's number.
+4. Look at the break-even cost.
+5. Look at the evidence label, and at what the paper left unclear and how we chose.
 
 ## What is honest to claim?
 
-Every result carries an evidence level, saying how much of it the project built itself:
+If all goes well, the project can say how 15 published rules did on recorded history after they were published, by rules set in advance. It cannot say more than that.
 
-- **Rebuilt from stock-level data:** our code did everything, starting from single shares.
-- **Rebuilt from public series:** our code, on free public data.
-- **Their signal, our portfolios:** Open Source Asset Pricing's signal; our groups of shares (portfolios) and costs.
-- **Evaluated only:** their published returns, before costs; we only judge them.
-
-The limits, besides the rough costs above:
-
-- **Data.** Today's data, in a newer format than the authors had. Company accounts as corrected later, not as investors saw them. Shares matched to their companies' accounts with hindsight.
-- **Statistics.** The years after publication are often too few to tell a small real effect from none. Fixing the rules in advance is not a blind test: how these strategies did later is already published, and some of it was seen during the design.
-- **AI.** Built with AI assistance (Claude). The agents are closely related AI models, can share blind spots, and have probably seen these papers before.
+- **It is not a forecast.** A label describes the past and says nothing certain about next year.
+- **It is not blind.** How some of these strategies did later is already published, and some of it was seen during the design. The file `protocol/disclosure.md` lists what was seen.
+- **Few years.** The time after publication is often too short to tell a small real effect from none.
+- **Close, not identical.** Free data sometimes differs from what the authors used, and then the rule had to be adapted. The paper's page says where.
+- **AI.** The project is built with AI assistance (Claude). The agents are closely related models, can share blind spots, and have probably met these papers before. One reader and a breaker are also weaker than two separate readers, because the breaker sees the first reading before it forms its own.
 
 This is research, not investment advice. The project places no trades.
 
+## What is not part of version 1?
+
+The project was first planned for 100 papers, 85 of them about picking single stocks. On 1 January 2027, before any result on real data existed, the owner cut it to the 15 papers on whole markets. The stock papers need licensed data that could not be used in time.
+
+Their code stays in the repository, tested on made-up data only. It includes a model of trading costs, the handling of company accounts, and a locked drive for the licensed data. The licence forbids loading that data into AI tools, so the drive was designed to open only while no AI is running, and to let out only a small report of summary numbers.
+
 ## Where do things stand today?
 
-As of 2027-01-01:
+As of 1 January 2027:
 
-- **Built and tested, on made-up data only:** the engine, the look-ahead checks, the cost and outcome rules, the statistics and the wall.
-- **Run on real data:** nothing. **Papers with a result:** none.
-- **In progress:** the ten-paper pilot. One paper is coded and with the breaker; others are being read or wait for a copy.
-- **Website:** a skeleton with made-up numbers, labelled as such, not published.
-- **Not yet built:** the comparison with Open Source Asset Pricing and the fall-back to its figures; company accounts inside the vault; the placebo.
-- **Not yet done:** freezing the draft rules and paper lists; the real vault; licensed data; any real run; 90 more papers; the findings report.
+- **Built, and tested on made-up data only:** the engine, the checks against look-ahead, the outcome rules, the statistics and the commands for the real runs.
+- **Still drafts:** the rules of the project. They are frozen and published before the first real run.
+- **Run on real data:** no strategy. **Papers with a result:** none.
+- **In progress:** the first papers have their rules written down. None of the 15 has code yet.
+
+The front page of the website counts how many papers have an outcome.
 
 ## Questions people ask
 
-**Is this a backtest?** Yes: it runs rules on past data to see what they would have earned. The years that matter most are those after publication, which the authors could not see.
+**Is this a backtest?** Yes. A backtest runs a rule on past data to see what it would have earned. The years that matter most here are those after publication, which the authors could not see.
 
-**Can I use this to pick stocks?** No. A label describes the past, under rough cost estimates, and says nothing about next year.
+**Can I use this to invest?** No. It describes the past, before trading costs.
 
 **Does a paper prove that a strategy makes money?** No. It reports that a rule would have earned money in certain past years, often before costs.
 
-**How are the 100 papers chosen?** By written rules from recorded inputs: the most cited papers that the available data can rebuild. The lists are still drafts.
+**How were the 15 papers chosen?** By written rules from recorded inputs: the most cited papers on whole-market strategies that free public data can rebuild, with at most four of one kind. No result was used to choose them. `docs/paper-lists.md` has the details.
 
-**What if the AI just remembers the answer?** It may. So no AI opinion decides outcomes: fixed code computes each one from the data. Memory could still bend a reading; page numbers, the breaker and, in the pilot, a second reader and the owner are there to catch that.
+**What if the AI just remembers the answer?** It may. So no AI opinion decides an outcome: fixed code computes each one from the data. Memory could still bend a reading. The page numbers, the breaker and the written reasons are there to catch that.
 
-**May the AI see the results?** The project's reading is yes: summary results are research output, not licensed data. The owner must confirm that judgement against the licence terms before any real run.
-
-**Will many papers end as "too early to tell"?** The design expects so. In its simulations on made-up data, 15% to 55% of strategies ended there.
-
-**Why not use free data for everything?** The whole-market strategies do. Picking stocks needs the return of every US share, including companies that later went bust, and no free source of those was found. A test on survivors alone flatters most strategies.
+**Can I repeat it?** Yes. The code is public and the data is free to download. The sources revise their files from time to time, so small differences are possible. Each result records which files it used.

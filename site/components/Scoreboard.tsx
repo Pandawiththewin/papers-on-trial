@@ -53,6 +53,9 @@ function Choice<T extends string>(props: {
 export function Scoreboard({ papers, provisional }: { papers: ScoreboardRow[]; provisional: boolean }) {
   const [sort, setSort] = useState<Sort | null>(null);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // A choice or a column in which all papers are alike says nothing.
+  const varied = (key: "kind" | "evidence") => new Set(papers.map((p) => p[key])).size > 1;
+  const columns = COLUMNS.filter(({ key }) => key !== "kind" || varied("kind"));
   const rows = sortRows(filterRows(papers, filters), sort);
   const press = ({ key, numeric = false }: Column) =>
     key && setSort({ key, descending: sort?.key === key ? !sort.descending : numeric });
@@ -60,9 +63,9 @@ export function Scoreboard({ papers, provisional }: { papers: ScoreboardRow[]; p
   return (
     <>
       <div className="filters needs-js" role="group" aria-label="Filter the scoreboard">
-        <Choice label="Outcome" value={filters.outcome} options={OUTCOMES} words={OUTCOME_LABEL} onChange={(outcome) => setFilters({ ...filters, outcome })} />
-        <Choice label="Kind" value={filters.kind} options={KINDS} words={KIND_LABEL} onChange={(kind) => setFilters({ ...filters, kind })} />
-        <Choice label="Evidence level" value={filters.evidence} options={EVIDENCE} words={EVIDENCE_LABEL} onChange={(evidence) => setFilters({ ...filters, evidence })} />
+        <Choice label="Outcome" value={filters.outcome} options={OUTCOMES.filter((o) => papers.some((p) => p.outcome === o))} words={OUTCOME_LABEL} onChange={(outcome) => setFilters({ ...filters, outcome })} />
+        {varied("kind") && <Choice label="Kind" value={filters.kind} options={KINDS} words={KIND_LABEL} onChange={(kind) => setFilters({ ...filters, kind })} />}
+        {varied("evidence") && <Choice label="Evidence level" value={filters.evidence} options={EVIDENCE} words={EVIDENCE_LABEL} onChange={(evidence) => setFilters({ ...filters, evidence })} />}
         <button type="button" onClick={() => { setFilters(NO_FILTERS); setSort(null); }}>
           Reset table
         </button>
@@ -75,7 +78,7 @@ export function Scoreboard({ papers, provisional }: { papers: ScoreboardRow[]; p
           <caption className="hidden">One row per paper, with its outcome and its average monthly return before and after publication</caption>
           <thead>
             <tr>
-              {COLUMNS.map((column) => {
+              {columns.map((column) => {
                 const active = column.key !== null && sort?.key === column.key;
                 return (
                   <th
@@ -123,13 +126,13 @@ export function Scoreboard({ papers, provisional }: { papers: ScoreboardRow[]; p
                 <td className="num">{percent(p.retained, 0)}</td>
                 <td className="num">{fixed(p.sharpe_post)}</td>
                 <td className="num">{p.year}</td>
-                <td>{KIND_LABEL[p.kind]}</td>
+                {varied("kind") && <td>{KIND_LABEL[p.kind]}</td>}
                 <td>{EVIDENCE_LABEL[p.evidence]}</td>
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={COLUMNS.length}>No paper fits all three filters. Set one of them back to All.</td>
+                <td colSpan={columns.length}>No paper fits the filters. Set one of them back to All.</td>
               </tr>
             )}
           </tbody>

@@ -86,14 +86,11 @@ class MarketWorld:
     def build(self, freeze_rules: bool = True) -> "MarketWorld":
         self.write(".gitignore", "/data/\n__pycache__/\n")
         self.write(RULE_FILE, "version: '1.0'\nlimit: 1.96\n")
-        self.write("protocol/scope.yaml", f"version: '1.0'\npapers: {len(CASES) + 1}\n")
+        self.write("protocol/scope.yaml", f"version: '1.0'\nlist: {LIST}\npapers: {len(CASES) + 1}\n")
         self.write("pot/code.py", "A = 1\n")
         self.write("protocol/disclosure.md", "# Disclosure\n\nStatus: final.\n\n## Seen early\n\nTwo tables.\n")
         papers = {"status": "final", "papers": [listed(paper) for paper in (*CASES, CLOSED)], "reserves": [listed("spare1999")]}
         self.write(LIST, yaml.safe_dump(papers))
-        # Not part of the freeze. The site counts both lists.
-        stock = {"status": "final", "papers": [listed(f"filler_{number:03d}") for number in range(95)], "reserves": [listed("spare2000")]}
-        self.write("protocol/lists/stock_papers.yaml", yaml.safe_dump(stock))
         shutil.copy(REPO / "DEVIATIONS.md", self.root)
         parts = {name: {"why": "Because.", "files": [RULE_FILE]} for name in PARTS}
         parts["scope"]["files"] = ["protocol/scope.yaml"]

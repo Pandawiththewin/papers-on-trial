@@ -16,7 +16,7 @@ const name = notice ? "Papers on Trial (demo data)" : "Papers on Trial";
 export const metadata: Metadata = {
   title: { default: name, template: `%s | ${name}` },
   description:
-    "Published trading strategies, rebuilt in code and tested on the paper's own years and on the years after publication, with trading costs.",
+    `${board.totals.planned} published strategies that trade whole markets, turned into code and tested on the paper's own years and on the years after publication, before trading costs.`,
   robots: notice ? { index: false } : undefined,
 };
 
@@ -54,7 +54,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <div>
             <ul>
               <li>Built with AI assistance (Claude)</li>
-              <li>Research, not investment advice</li>
+              <li>Research, not investment advice. The project places no trades</li>
               <li>Code GPL-2.0, text CC BY 4.0</li>
               <li><a href={REPOSITORY}>Repository on GitHub</a></li>
             </ul>

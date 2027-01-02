@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  DataError, EVIDENCE, OUTCOMES, REPLICATION, TAGS, addMonths, checkAgreement, netReturns, parseCard, parsePaper, parseScoreboard, rowOf,
+  DataError, MARKET_OUTCOMES, TAGS, addMonths, checkAgreement, netReturns, parseCard, parsePaper, parseScoreboard, rowOf,
 } from "../lib/contract.ts";
 import { DEMO_FOLDER, REAL_FOLDER, loadFrom, loadSite } from "../lib/load.ts";
 import { goodBoard, goodCard, goodMarketCard, unfinishedPaper } from "./fixtures.ts";
@@ -238,8 +238,10 @@ describe("loading a folder", () => {
     expect(() => loadFrom(folder)).toThrow(`data/papers/${id}.json: field sharpe_post: must be a number`);
   });
 
-  it("accepts the real data, and none of it is made up", () => {
+  it("accepts the real data, which is the 15 papers of version 1, none of it made up", () => {
     const { board, cards, unfinished } = loadSite(".", undefined);
+    expect(board.totals.planned).toBe(15);
+    expect([...cards.values(), ...unfinished.values()].every((paper) => paper.kind === "market")).toBe(true);
     expect(cards.size + unfinished.size).toBe(board.totals.planned);
     expect([board, ...cards.values(), ...unfinished.values()].some((file) => file.fake)).toBe(false);
   });
@@ -254,14 +256,16 @@ describe("loading a folder", () => {
     expect(() => loadSite(root, "Demo")).toThrow("SITE_DATA");
   });
 
-  it("accepts the demo data, which covers every category", () => {
+  it("accepts the demo data: 15 whole-market papers, with every outcome and tag such a paper can have", () => {
     const { board, cards, unfinished } = loadSite(".", "demo");
     expect(board.fake).toBe(true);
     expect([cards.size, unfinished.size]).toEqual([board.papers.length, board.unfinished.length]);
+    expect([board.totals.planned, cards.size + unfinished.size]).toEqual([15, 15]);
+    expect(new Set([...board.papers, ...board.unfinished].map((p) => p.kind))).toEqual(new Set(["market"]));
     const used = (key: "outcome" | "evidence" | "replication") => new Set(board.papers.map((p) => p[key]));
-    expect(used("outcome")).toEqual(new Set(OUTCOMES));
-    expect(used("evidence")).toEqual(new Set(EVIDENCE));
-    expect(used("replication")).toEqual(new Set(REPLICATION));
+    expect(used("outcome")).toEqual(new Set(MARKET_OUTCOMES));
+    expect(used("evidence")).toEqual(new Set(["public_series"]));
+    expect(used("replication")).toEqual(new Set(["matched", "approximately_matched", "not_comparable"]));
     expect(new Set(board.papers.flatMap((p) => p.tags))).toEqual(new Set(TAGS));
   });
 });

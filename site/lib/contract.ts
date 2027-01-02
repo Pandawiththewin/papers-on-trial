@@ -12,6 +12,8 @@
 export const SCHEMA = "pot.site/1";
 
 export const OUTCOMES = ["still_works", "faded", "never_worked", "no_profit_after_costs", "too_early"] as const;
+/** The outcomes of version 1: a whole-market strategy has no cost model, so it is never judged after costs. */
+export const MARKET_OUTCOMES = OUTCOMES.filter((outcome) => outcome !== "no_profit_after_costs");
 export const TAGS = ["weaker", "robust", "before_costs", "leaning_still_works", "leaning_faded"] as const;
 export const EVIDENCE = ["stock_level", "public_series", "their_signal", "evaluated_only"] as const;
 export const REPLICATION = ["matched", "approximately_matched", "not_matched", "not_comparable", "fallback"] as const;

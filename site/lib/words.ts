@@ -11,9 +11,9 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
   too_early: "Too early to tell",
 };
 export const OUTCOME_MEANING: Record<Outcome, string> = {
-  still_works: "Still positive after publication, net of costs, by more than luck explains.",
-  faded: "Earned less after publication, by more than luck explains.",
-  never_worked: "Our rebuild does not find the effect even in the paper's own years.",
+  still_works: "The average return after publication is above zero by more than luck explains.",
+  faded: "It earned less after publication than in the paper's own years, by more than luck explains.",
+  never_worked: "Even in the paper's own years, our version of the rule shows no return that luck could not explain.",
   no_profit_after_costs: "Found in the paper's own years, but not once trading costs are taken off.",
   too_early: "The record after publication is too short or too noisy to say.",
 };
@@ -27,7 +27,7 @@ export const TAG_LABEL: Record<Tag, string> = {
 export const TAG_MEANING: Record<Tag, string> = {
   weaker: "It still works, but it also fell by more than luck explains.",
   robust: "The outcome also passes a second, stricter luck check.",
-  before_costs: "There is no return series after costs, so it was judged before costs.",
+  before_costs: "It was judged before trading costs, because no researched cost exists for it.",
   leaning_still_works: "Undecided, but at least half of the original return is left.",
   leaning_faded: "Undecided, but less than half of the original return is left.",
 };
@@ -49,7 +49,7 @@ export const STATE_LABEL: Record<State, string> = {
   listed: "Listed",
   rules_written: "Rules written",
   coded: "Coded",
-  waiting_for_data: "Waiting for data",
+  waiting_for_data: "Waiting for its first real run",
   frozen: "Frozen",
   needs_outside_series: "Waiting for an outside comparison",
   not_tested: "Not tested",
@@ -62,20 +62,20 @@ export const STATE_MEANING: Record<State, string> = {
   frozen: "The rules and the code are frozen and have been tried on real data. The one final run is not released yet.",
   needs_outside_series:
     "The final run is done, but our rebuild alone may not decide this paper: it missed the bar in the paper's own years, or too many early months had to be left out. The rules then ask for a public return series of the same signal, and that comparison has not been made.",
-  not_tested: "This paper was not tested and gets no outcome. It stays in the count.",
+  not_tested: "No fair test was possible, so this paper gets no outcome. It stays in the count.",
 };
 export const REPLICATION_LABEL: Record<Replication, string> = {
   matched: "Matched",
   approximately_matched: "Approximately matched",
   not_matched: "Not matched",
-  not_comparable: "Cannot be compared",
+  not_comparable: "Not checked",
   fallback: "Judged on the fallback",
 };
 export const REPLICATION_MEANING: Record<Replication, string> = {
   matched: "Our rebuild passed the comparison with the number in the paper, for the paper's own years.",
   approximately_matched: "Our rebuild came close to the number in the paper, for the paper's own years, inside the wider of two bands.",
   not_matched: "Our rebuild differs from the number in the paper, for the paper's own years.",
-  not_comparable: "The paper gives no number that our rebuild can be divided by.",
+  not_comparable: "This strategy was not checked against the number in the paper. It is still tested, and the reason for the missing check follows here.",
   fallback: "Our own rebuild was not used. The paper is judged on returns or signals published by others.",
 };
 export const KIND_LABEL: Record<Kind, string> = { stock: "Stock picking", market: "Whole market" };
@@ -95,5 +95,10 @@ export const CHECK_LABEL: Record<CheckName, string> = {
   real_data_poison: "The corruption test repeated on the real data",
   real_data_later_years: "The results in the paper's own years stay the same when all later real data is removed",
 };
+/** Why a whole-market strategy has no costs, in one place. */
+export const WHY_BEFORE_COSTS =
+  "Returns are shown before trading costs, because no researched cost exists for trading a whole market decades ago.";
+export const BREAK_EVEN =
+  "The break-even cost is shown instead: the cost of one purchase or one sale that would have used up the whole return after publication.";
 export const COSTS_EXCLUDED =
   "Not included: price impact, short-selling fees, commissions, taxes and financing.";
