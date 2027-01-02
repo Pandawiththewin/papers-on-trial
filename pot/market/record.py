@@ -14,6 +14,8 @@ import math
 import re
 from pathlib import Path
 
+import yaml
+
 from pot.stats.verdict import LABELS, NO_PROFIT_AFTER_COSTS
 
 FOLDER = Path("results") / "released" / "market"
@@ -21,7 +23,7 @@ SCHEMA = "pot.market/1"
 PRACTICE_SCHEMA = "pot.market-practice/1"  # nothing that reads public records accepts it
 CHECK, SEALED, NOT_TESTED, JOINT = "check", "sealed", "not_tested", "joint"
 SEALED_FILE, NOT_TESTED_FILE, JOINT_FILE = "sealed.json", "not_tested.json", "all.json"
-MAX_CHECKS = 3
+FALLBACK_RULE = Path(__file__).resolve().parents[2] / "protocol" / "fallback_rule.yaml"
 WINDOWS = ("own", "gap", "post")
 MIN_BLOCK_YEARS = 5
 OUTCOMES = tuple(outcome for outcome in LABELS if outcome != NO_PROFIT_AFTER_COSTS)
@@ -38,6 +40,17 @@ SHA256 = r"[0-9a-f]{64}"
 
 class RecordError(ValueError):
     """A record does not fit the format. The message names the field, never its content."""
+
+
+def max_check_runs(path=FALLBACK_RULE) -> int:
+    """How many check runs a paper may have, as protocol/fallback_rule.yaml says."""
+    number = yaml.safe_load(Path(path).read_text(encoding="utf-8"))["max_check_runs"]
+    if type(number) is not int or number < 1:
+        raise ValueError("max_check_runs in protocol/fallback_rule.yaml must be a whole number, one or more")
+    return number
+
+
+MAX_CHECKS = max_check_runs()
 
 
 def _need(ok: bool, where: str) -> None:

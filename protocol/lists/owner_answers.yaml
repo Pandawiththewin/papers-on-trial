@@ -1,0 +1,25 @@
+# The answers to the open points of the paper lists. tools/paper_lists/make_lists.py build reads them and
+# takes an answered point off the list's open points. An answer that fits no open point stops the script.
+# paper: the id in the list, or "market list" for a point about the whole list.
+# point: the exact words of the flag, rule or note.   decided_by: who decided.   words: the owner's own words, if any.
+# The status is also the status of market_papers.yaml: set it to final for the freeze and run build again.
+# stock_papers.yaml stays a draft, because it is not part of version 1.
+status: draft
+answers:
+- paper: market list
+  point: the family cap rises from 3 to 4
+  answer: Accepted. The cap is four papers per family.
+  reason: The list was drawn before any result, and redrawing it now would be one more choice made with knowledge of the literature.
+  decided_by: decided by the lead for the owner, 2027-01-01
+  date: 2027-01-01
+  words: null          # the owner handed the open points to the lead and reads the answers afterwards
+- paper: campbell2008
+  point: one predictor must be named in advance
+  answer: >-
+    The predictor is chosen by a rule, not by a result. It is the first predictor of the paper's main out-of-sample table
+    that can be built from the free files on the list. The reader records which one that is and on which page the table stands.
+    The paper's own restrictions on the forecast apply as the paper states them for its main result.
+  reason: A rule written down before the paper's table is opened leaves no room to pick the predictor that did best.
+  decided_by: decided by the lead for the owner, 2027-01-01
+  date: 2027-01-01
+  words: null

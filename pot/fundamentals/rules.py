@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """The settings for accounting data, read from protocol/fundamentals_rules.yaml."""
 
 from dataclasses import dataclass, fields

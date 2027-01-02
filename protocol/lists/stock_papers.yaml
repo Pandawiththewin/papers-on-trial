@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 # The stock-picking papers.
 # Written by tools/paper_lists/make_lists.py from written rules (design, section 4). Do not edit by hand: change an input and run it again.
 # Status: draft, for review. Nothing here is frozen.

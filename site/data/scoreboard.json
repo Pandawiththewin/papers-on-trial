@@ -124,8 +124,8 @@
    "id": "asness2012",
    "journal": "FAJ",
    "kind": "market",
-   "state": "listed",
-   "title": null,
+   "state": "rules_written",
+   "title": "Leverage Aversion and Risk Parity",
    "year": 2012
   },
   {
@@ -906,8 +906,8 @@
    "id": "lucca2015",
    "journal": "JF",
    "kind": "market",
-   "state": "listed",
-   "title": null,
+   "state": "rules_written",
+   "title": "The Pre-FOMC Announcement Drift",
    "year": 2015
   },
   {

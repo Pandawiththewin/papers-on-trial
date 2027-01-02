@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """Spread estimates for months before usable closing quotes.
 
 Two members: hl, the public high-low estimate, which the caller supplies,

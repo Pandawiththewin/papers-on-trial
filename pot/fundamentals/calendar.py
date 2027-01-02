@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """Month arithmetic on whole columns. A month number counts months since year 0, as in pot.data.months."""
 
 import numpy as np

@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """Would a paper's label be another one at half or at double trading cost?"""
 
 from collections.abc import Callable

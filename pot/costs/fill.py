@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """Spreads for stocks without a direct estimate: a similar stock's, or a table's.
 
 All spreads here are FULL spreads as decimals.

@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """When an accounting value becomes usable. Paper code never works out such a date itself.
 
 A value dated month t is known at the end of month t. In every rule the

@@ -20,6 +20,8 @@ def _freeze_protocol(args) -> int:
         return 1
     for change in frozen.get("changed", []):
         print(f"{change['file']}: {change['key']} was {change['old']}, is now {change['new']}")
+    for change in frozen.get("covered", []):
+        print(f"{change['file']}: changed, covered by entry {change['entry']} of DEVIATIONS.md")
     print(f"freeze-protocol: wrote {frozen_path(args.version)}, {len(frozen['files'])} files")
     return 0
 
@@ -43,7 +45,7 @@ def add_commands(commands) -> None:
     freezing = commands.add_parser("freeze-protocol", help="list what blocks the freeze of the rules, or write the frozen file")
     what = freezing.add_mutually_exclusive_group(required=True)
     what.add_argument("--check", action="store_true", help="only print what still blocks a freeze")
-    what.add_argument("--version", help="v1.0, or v1.1 after the calibration")
+    what.add_argument("--version", help='v1.0, or v1.1 after the calibration; the rule files themselves say version: "1.0" at both')
     freezing.add_argument("--date", help="the day of the freeze, year-month-day, written into the file")
     freezing.add_argument("--repository", default=".")
     freezing.set_defaults(handler=_freeze_protocol)

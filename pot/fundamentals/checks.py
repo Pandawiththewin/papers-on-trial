@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """Look-ahead checks for accounting values.
 
 The dates here are worked out again from the raw rows, on purpose without

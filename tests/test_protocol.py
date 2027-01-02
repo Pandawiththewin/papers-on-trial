@@ -8,36 +8,43 @@ import pytest
 import yaml
 
 from pot.cli import main
+from pot.market.rules import load_market_rules
 from pot.protocol import ProtocolError, frozen_version, protocol_problems
 from pot.protocol.blockers import freeze_blockers
 from pot.protocol.freeze_set import PARTS, SET_FILE, calibrated_numbers, files_of, load_freeze_set
+from pot.stats.params import load_params
+from pot.trial.anchor import load_bands
+from pot.trial.check_case import file_hash
+from pot.vault.rules import load_rules
 from pot.vault.scan import scan_tree
 
 V10, V11, RECORD = "protocol/FROZEN-v1.0.yaml", "protocol/FROZEN-v1.1.yaml", "protocol/deviations_record.yaml"
-RULES, BANDS, CODE = "protocol/rules.yaml", "protocol/bands.yaml", "pot/stats/se.py"
-STOCK, MARKET, DISCLOSURE = "protocol/lists/stock_papers.yaml", "protocol/lists/market_papers.yaml", "protocol/disclosure.md"
-LISTED = "status: final\npapers:\n- id: a2000\n  main_signal: A\n  flags: []\n- id: b2001\n  main_signal: B\n  flags: []\nreserves:\n- id: c2002\n  main_signal: C\n"
+RULES, BANDS, CODE, SCOPE = "protocol/rules.yaml", "protocol/bands.yaml", "pot/stats/se.py", "protocol/scope.yaml"
+MARKET, DISCLOSURE = "protocol/lists/market_papers.yaml", "protocol/disclosure.md"
+LISTED = "status: final\npapers:\n- id: a2000\n  rule: null\n  flags: []\n- id: b2001\n  rule: Hold.\n  flags: []\nreserves:\n- id: c2002\n  rule: C\n"
 FILES = {
-    RULES: "# Rules.\nversion: 1.0\nlimit: 1.96   # the gate\n",
-    BANDS: "version: 1.0\npaper:\n  ratio: [0.67, 1.50]   # lowest and highest\n  least_t: 1.96\nfloor: 0.90\n",
+    RULES: "# Rules.\nversion: '1.0'\nlimit: 1.96   # the gate\n",
+    BANDS: "version: '1.0'\npaper:\n  ratio: [0.67, 1.50]   # lowest and highest\n  least_t: 1.96\nfloor: 0.90\n",
     CODE: "LAGS = 6\n",
     "pot/stats/windows.py": "GAP = 1\n",
-    STOCK: LISTED,
+    SCOPE: "version: '1.0'\npapers: 2\n",
     MARKET: LISTED,
     DISCLOSURE: "# Disclosure\n\nStatus: final.\n\n## Seen early (2026)\n\nTwo tables.\n",
 }
 SET = {
-    "version": 1.0,
+    "version": "1.0",
     "parts": {
         **{name: {"why": "Because.", "files": [RULES]} for name in PARTS},
         "verdict_rules_and_statistics": {"why": "Because.", "files": [RULES, "pot/stats/"]},
-        "paper_lists": {"why": "Because.", "files": ["protocol/lists/"]},
+        "scope": {"why": "Because.", "files": [SCOPE]},
+        "market_list": {"why": "Because.", "files": [MARKET]},
         "gates": {"why": "Because.", "files": [BANDS]},
         "disclosure": {"why": "Because.", "files": [DISCLOSURE]},
     },
     "disclosure_must_have": ["Seen early"],
     "calibration": {"why": "Because.", "keys": [{"file": BANDS, "keys": ["paper.ratio", "floor"]}]},
 }
+NO_ENTRIES = Path("DEVIATIONS.md").read_text(encoding="utf-8").split("\n## ")[0]  # the project's own entries stay out of the tests
 ENTRY = """
 ## {number}. A change
 - Date: 2027-05-01
@@ -57,7 +64,7 @@ class Copy:
         for file, text in FILES.items():
             self.write(file, text)
         self.write_set(SET)
-        shutil.copy("DEVIATIONS.md", root)
+        self.write("DEVIATIONS.md", NO_ENTRIES)
 
     def write(self, file, text):
         (self.root / file).parent.mkdir(parents=True, exist_ok=True)
@@ -131,6 +138,11 @@ def refused(copy, capsys, version="v1.1"):
 
 # ---------- the real freeze set
 
+RULE_FILES = {
+    load_params: "protocol/verdict_rules.yaml", load_market_rules: "protocol/market_rules.yaml",
+    load_bands: "protocol/replication_bands.yaml", load_rules: "protocol/release_rules.yaml",
+}  # fmt: skip
+
 
 def test_the_real_set_names_files_that_exist_and_numbers_that_can_be_read():
     held = load_freeze_set(".")
@@ -143,10 +155,9 @@ def test_the_real_set_names_files_that_exist_and_numbers_that_can_be_read():
 def test_the_real_calibration_clause_names_these_numbers_only():
     assert load_freeze_set(".").calibration == {
         "protocol/replication_bands.yaml": (
-            "paper_number.pass_ratio", "paper_number.marginal_ratio", "public_series.pass_correlation",
-            "public_series.pass_mean_ratio", "public_series.marginal_correlation", "public_series.marginal_mean_ratio",
+            "paper_number.pass_ratio", "paper_number.marginal_ratio",
         ),
-        "protocol/fundamentals_rules.yaml": ("validation_min_coverage", "validation_min_agreement"),
+        "protocol/release_rules.yaml": ("max_thin_share",),
     }  # fmt: skip
 
 
@@ -166,20 +177,21 @@ def test_the_real_rules_could_be_frozen_once_nothing_is_open(tmp_path):
     for path in (tmp_path / "protocol").rglob("*.*"):
         text = path.read_text(encoding="utf-8")
         for pattern, new in (
-            (r"(?i)((?:status|version): )draft", r"\g<1>1.0"), ("needs a human look|still has to be confirmed|awaiting", "settled"),
-            ("Still to be filled in", "Filled"),
+            (r"(?im)^(version: )draft", r'\g<1>"1.0"'), (r"(?i)(status: )draft", r"\g<1>final"), ("must be read", "is read"),
         ):  # fmt: skip
             text = re.sub(pattern, new, text)
         path.write_text(text, encoding="utf-8", newline="\n")
     raw = yaml.safe_load(copy.read(SET_FILE))
     for part in (*raw["parts"].values(), raw["calibration"]):
         part.pop("open", None)
-    raw["parts"]["fallback_rule"]["files"] = ["protocol/verdict_rules.yaml"]
     copy.write_set(raw)
     assert freeze_blockers(tmp_path) == []
     assert copy.freeze() == 0 and copy.verify() == 0
     frozen = yaml.safe_load(copy.read(V10))
-    assert frozen["papers"]["stock"]["papers"] == 85 and frozen["papers"]["market"]["papers"] == 15
+    assert frozen["papers"] == {"market": {"papers": 15, "reserves": 3}}
+    assert not any(word in file for file in frozen["files"] for word in ("stock", "cost", "fundamentals", "signals"))
+    for load in (load_params, load_market_rules, load_bands, load_rules):  # the version written at the freeze must load
+        load(tmp_path / RULE_FILES[load])
     assert scan_tree(tmp_path) == []
 
 
@@ -194,11 +206,18 @@ def test_a_ready_copy_has_nothing_that_blocks(copy, capsys):
 
 @pytest.mark.parametrize("file, old, new, line", [
     (RULES, "# Rules.", "# Status: draft. Rules.", f"{RULES}: still marked draft (line 1)"),
-    (RULES, "version: 1.0", "version: 'Draft'", f"{RULES}: still marked draft (line 2)"),
-    (STOCK, "status: final", "status: draft", f"{STOCK}: still marked draft (line 1)"),
+    (RULES, "version: '1.0'", "version: 'Draft'", f"{RULES}: still marked draft (line 2)"),
+    (MARKET, "status: final", "status: draft", f"{MARKET}: still marked draft (line 1)"),
+    *((RULES, "version: '1.0'", f"version: {said}",
+       f'{RULES}: the version must be "1.0", in quotes, at the first freeze and still at v1.1 (it says {shown})')
+      for said, shown in (("1.0", "1.0"), ("'1.1'", "1.1"))),
+    (SCOPE, "papers: 2", "papers: 3", f"{SCOPE}: papers is 3, but {MARKET} holds 2"),
+    *((MARKET, "rule: Hold.", f"{key}: {text}", f"{MARKET}: papers b2001, {key}: {text}") for key, text in (
+        ("rule", "one predictor must be named in advance"), ("note", "the forecast rule must be read in the paper"),
+        ("rule", "the index must still be confirmed"))),
     (DISCLOSURE, "Status: final", "**Status:** draft", f"{DISCLOSURE}: still marked draft (line 3)"),
-    (STOCK, "flags: []\n-", "flags: [main signal needs a human look]\n-", f"{STOCK}: papers a2000, flags: main signal needs a human look"),
-    (STOCK, "main_signal: C", "main_signal: pending", f"{STOCK}: reserves c2002, main_signal: pending"),
+    (MARKET, "flags: []\n-", "flags: [the rule needs a human look]\n-", f"{MARKET}: papers a2000, flags: the rule needs a human look"),
+    (MARKET, "rule: C", "rule: pending", f"{MARKET}: reserves c2002, rule: pending"),
     (MARKET, "papers:", "amendment: {status: awaiting the owner's confirmation}\npapers:",
      f"{MARKET}: amendment status: awaiting the owner's confirmation"),
     (MARKET, "reserves:", "spare:", f"{MARKET}: no papers or no reserves"),
@@ -221,7 +240,7 @@ def test_each_thing_that_blocks_has_its_line(copy, capsys, file, old, new, line)
     assert line in refused(copy, capsys, "v1.0")
 
 
-@pytest.mark.parametrize("file", [RULES, DISCLOSURE, STOCK, "DEVIATIONS.md", SET_FILE])
+@pytest.mark.parametrize("file", [RULES, DISCLOSURE, MARKET, SCOPE, "DEVIATIONS.md", SET_FILE])
 def test_a_missing_file_blocks(copy, file):
     (copy.root / file).unlink()
     assert any(file in line for line in freeze_blockers(copy.root))
@@ -233,12 +252,13 @@ def test_an_empty_folder_blocks(copy):
 
 
 @pytest.mark.parametrize("change, words", [
-    (lambda raw: raw["parts"].pop("cost_model"), "the parts must be exactly"),
-    (lambda raw: raw["parts"]["cost_model"].update(files=[]), "cost_model names no file"),
-    (lambda raw: raw["parts"]["cost_model"].pop("why"), "does not say why"),
-    (lambda raw: raw["parts"]["cost_model"].update(open=["no file yet"]), "open in the freeze set: cost_model: no file yet"),
-    (lambda raw: raw["parts"]["paper_lists"].update(files=[STOCK]), f"{MARKET}: not in the freeze set"),
-    *((lambda raw, path=path: raw["parts"]["cost_model"].update(files=[path]), "not a plain path")
+    (lambda raw: raw["parts"].pop("market_rules"), "the parts must be exactly"),
+    (lambda raw: raw["parts"]["market_rules"].update(files=[]), "market_rules names no file"),
+    (lambda raw: raw["parts"]["market_rules"].pop("why"), "does not say why"),
+    (lambda raw: raw["parts"]["market_rules"].update(open=["no file yet"]), "open in the freeze set: market_rules: no file yet"),
+    (lambda raw: raw["parts"]["market_list"].update(files=[RULES]), f"{MARKET}: not in the freeze set"),
+    (lambda raw: raw["parts"]["scope"].update(files=[RULES]), f"{SCOPE}: not in the freeze set"),
+    *((lambda raw, path=path: raw["parts"]["market_rules"].update(files=[path]), "not a plain path")
       for path in ("../rules.yaml", "protocol\\rules.yaml", "C:/rules.yaml", "/rules.yaml", "./protocol/rules.yaml", "protocol//rules.yaml")),
     (lambda raw: raw["parts"]["gates"].update(files=[RULES]), "not among the files of the freeze set"),
     (lambda raw: raw["calibration"].update(open=["no keys yet"]), "open in the freeze set: calibration: no keys yet"),
@@ -250,6 +270,18 @@ def test_a_set_with_a_hole_blocks(copy, change, words):
     assert words in line
 
 
+def test_what_concerns_a_stock_paper_does_not_block(copy):
+    copy.write("protocol/lists/stock_papers.yaml", "status: draft\npapers:\n- id: s2000\n  flags: [main signal needs a human look]\n")
+    copy.write("protocol/cost_rules.yaml", "version: draft\n")
+    assert freeze_blockers(copy.root) == []
+
+
+@pytest.mark.parametrize("text", ["earnings must be lagged, because they are published late", "the rule is read in the paper"])
+def test_a_rule_that_is_settled_does_not_block(copy, text):
+    copy.replace(MARKET, "rule: Hold.", f"rule: {text}")
+    assert freeze_blockers(copy.root) == []
+
+
 # ---------- version 1.0
 
 
@@ -257,7 +289,7 @@ def test_the_frozen_file_holds_hashes_counts_and_the_clause(frozen):
     record = yaml.safe_load(frozen.read(V10))
     assert (record["version"], record["date"]) == ("v1.0", None)
     assert list(record["files"]) == sorted([*FILES, SET_FILE])
-    assert record["papers"] == {name: {"papers": 2, "reserves": 1} for name in ("stock", "market")}
+    assert record["papers"] == {"market": {"papers": 2, "reserves": 1}}
     assert record["calibration"][BANDS]["numbers"] == {"paper.ratio": [0.67, 1.50], "floor": 0.90}
     assert frozen_version(frozen.root) == "v1.0"
 
@@ -323,6 +355,66 @@ def test_a_file_added_or_removed_refuses_version_1_1(frozen, capsys):
     assert f"{CODE}: removed since v1.0" in refused(frozen, capsys)
 
 
+@pytest.mark.parametrize("file, old, new, numbers", [
+    (RULES, "1.96", "2.00", []),
+    (CODE, "6", "7", []),
+    (BANDS, "least_t: 1.96", "least_t: 1.64", []),
+    (BANDS, "least_t: 1.96\nfloor: 0.90", "least_t: 1.64\nfloor: 0.85", ["floor"]),
+])  # fmt: skip
+def test_a_recorded_entry_lets_another_change_into_version_1_1(frozen, capsys, file, old, new, numbers):
+    frozen.replace(file, old, new)
+    frozen.deviate(file)
+    assert frozen.verify("--record") == 0
+    capsys.readouterr()
+    assert frozen.freeze("v1.1") == 0
+    assert f"{file}: changed, covered by entry 1 of DEVIATIONS.md" in capsys.readouterr().out
+    record = yaml.safe_load(frozen.read(V11))
+    assert record["covered"] == [{"file": file, "entry": 1}] and [row["key"] for row in record["changed"]] == numbers
+    assert frozen_version(frozen.root) == "v1.1"
+
+
+def test_an_entry_lets_added_and_removed_files_into_version_1_1(frozen):
+    (frozen.root / CODE).unlink()
+    frozen.write("pot/stats/new.py", "")
+    frozen.deviate(CODE, "pot/stats/new.py")
+    assert frozen.verify("--record") == 0
+    assert frozen.freeze("v1.1") == 0 and frozen.verify() == 0
+
+
+def test_an_entry_covers_version_1_1_only_if_it_is_recorded_names_the_file_and_is_up_to_date(frozen, capsys):
+    frozen.replace(RULES, "1.96", "2.00")
+    frozen.deviate(RULES)
+    assert "entry 1 is not recorded yet" in refused(frozen, capsys)
+    assert frozen.verify("--record") == 0
+    frozen.replace(CODE, "6", "7")
+    (line,) = refused(frozen, capsys).splitlines()
+    assert line.startswith(f"{CODE}: changed since v1.0") and line.endswith("no recorded entry in DEVIATIONS.md covers it")
+    frozen.replace(CODE, "7", "6")
+    frozen.replace(RULES, "2.00", "1.50")
+    assert refused(frozen, capsys).startswith(f"{RULES}: changed since v1.0")
+
+
+def test_version_1_1_must_keep_naming_what_an_entry_covers(frozen):
+    frozen.replace(RULES, "1.96", "2.00")
+    frozen.deviate(RULES)
+    assert frozen.verify("--record") == 0 and frozen.freeze("v1.1") == 0
+    good = frozen.read(V11)
+    frozen.write(V11, good.replace("  entry: 1\n", "  entry: 2\n"))
+    assert "does not name the changes" in problem(frozen)
+    frozen.write(V11, good)
+    (frozen.root / RECORD).unlink()
+    assert any(f"{RULES}: changed since v1.0" in line for line in protocol_problems(frozen.root))
+
+
+def test_an_entry_from_before_version_1_0_covers_nothing_in_version_1_1(copy, capsys):
+    copy.deviate(RULES)
+    assert copy.freeze() == 0
+    copy.replace(RULES, "1.96", "2.00")
+    entry = yaml.safe_load(copy.read(V10))["deviations"]["entries"][1]
+    copy.write(RECORD, yaml.safe_dump({1: {"sha256": entry, "files": {RULES: file_hash(copy.root / RULES)}}}))  # by hand
+    assert f"{RULES}: changed since v1.0" in refused(copy, capsys)
+
+
 def test_an_altered_entry_refuses_version_1_1(frozen, capsys):
     frozen.deviate("README.md")
     frozen.write("README.md", "")
@@ -343,8 +435,6 @@ def test_a_frozen_file_edited_by_hand_fails(calibrated, file, old, new, words):
 
 def test_a_hand_written_version_1_1_cannot_cover_another_rule(calibrated):
     """Changed rule, and its new hash put into the newest frozen file."""
-    from pot.trial.check_case import file_hash
-
     old = file_hash(calibrated.root / RULES)
     calibrated.replace(RULES, "1.96", "2.00")
     calibrated.replace(V11, old, file_hash(calibrated.root / RULES))
@@ -438,7 +528,7 @@ def test_an_entry_from_before_version_1_1_is_kept_without_the_record(frozen):
     assert frozen.freeze("v1.1") == 0
     (frozen.root / RECORD).unlink()
     assert frozen.verify() == 0
-    frozen.write("DEVIATIONS.md", Path("DEVIATIONS.md").read_text(encoding="utf-8"))
+    frozen.write("DEVIATIONS.md", NO_ENTRIES)
     assert problem(frozen) == "DEVIATIONS.md: entry 1 was removed"
 
 

@@ -8,6 +8,7 @@ paper_number:                         # against the number the paper reports (po
   pass_ratio: [0.67, 1.50]            # the mean and the t-statistic must both be inside
   marginal_ratio: [0.50, 2.00]        # the same, for an approximate match
   other_evidence_min_t: 1.96          # a regression or an event study: the same sign, and at least this t-statistic
+# Not part of version 1, which has no stock papers.
 # Against the public return series of Open Source Asset Pricing, with our signal and their portfolio settings.
 # No code reads this part yet.
 public_series:

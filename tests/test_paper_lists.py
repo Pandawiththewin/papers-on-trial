@@ -214,7 +214,81 @@ def inputs(tmp_path):
     write(lists / "abstract_readings.csv", ["paper", "source", "read_on", "order", "clear", "evidence"], ["Able and Baker 2000", "openalex", "2000-01-01", "SigB = SigA", "yes", "few words"])
     columns = ["authors", "year", "journal", "title", "family", "gives_rule", "rule_note", "data_ok", "series", "data_note", "full_text", "full_text_note", "changes", "changes_note", "notes"]
     write(lists / "market_candidates.csv", columns, *[[a, 1999, "JF", "T", "trend", "yes", "", "yes", "S", "", "read", "", "check", "", ""] for a in ("Frey", "Hale")])
+    write_answers(tmp_path)
     return tmp_path
+
+
+def write_answers(folder, *answers, status="draft"):
+    text = yaml.safe_dump({"status": status, "answers": list(answers)}, sort_keys=False)
+    (folder / "lists" / "owner_answers.yaml").write_text(text, encoding="utf-8")
+
+
+def answer(paper, point, **changes):
+    row = {"paper": paper, "point": point, "answer": "Yes.", "reason": "It fits.", "decided_by": "the owner", "date": "2000-01-02", "words": "fine"}
+    return {**row, **changes}
+
+
+def build(inputs):
+    return make_lists.build(inputs / "doc.csv", inputs / "needs.csv", inputs / "lists")
+
+
+@pytest.fixture
+def unclear(inputs):
+    """The same, with a main signal that needs a look and a market rule with an open point."""
+    lists = inputs / "lists"
+    write(lists / "abstract_readings.csv", ["paper", "source", "read_on", "order", "clear", "evidence"], ["Able and Baker 2000", "openalex", "2000-01-01", "SigB = SigA", "no", "few words"])
+    text = (lists / "market_candidates.csv").read_text(encoding="utf-8")
+    assert "Hale,1999,JF,T,trend,yes,," in text
+    (lists / "market_candidates.csv").write_text(text.replace("Hale,1999,JF,T,trend,yes,,", "Hale,1999,JF,T,trend,yes,one rule must be named,"), encoding="utf-8")
+    return inputs
+
+
+def test_an_open_point_stays_open_without_an_answer(unclear):
+    stock, market = build(unclear)
+    assert stock["papers"][1]["flags"] == ["main signal needs a human look"] and "answered" not in stock["papers"][1]
+    assert market["papers"][0]["rule"] == "one rule must be named" and "answered" not in market["papers"][0]
+
+
+def test_an_answered_point_is_no_longer_flagged(unclear):
+    write_answers(unclear, answer("able2000", "main signal needs a human look"), answer("hale1999", "one rule must be named", answer="The first."))
+    stock, market = build(unclear)
+    assert stock["papers"][1]["flags"] == [] and stock["counts"]["flags_in_list"] == {"main signal pending: no abstract": 1}
+    shown = {"point": "one rule must be named", "answer": "The first.", "decided_by": "the owner", "date": "2000-01-02"}
+    assert market["papers"][0]["rule"] is None and market["papers"][0]["answered"] == [shown]
+
+
+@pytest.mark.parametrize("row, words", [
+    (answer("hale1999", "one rule must be named!"), "fits no open point"), (answer("hale1998", "one rule must be named"), "fits no open point"),
+    (answer("hale1999", "one rule must be named", answer=" "), "empty line"), (answer("hale1999", "one rule must be named", date="May"), "May"),
+    ({"paper": "hale1999", "point": "one rule must be named"}, "must have exactly")])
+def test_an_answer_with_a_slip_is_refused_and_nothing_is_written(unclear, row, words):
+    write_answers(unclear, row)
+    with pytest.raises(ValueError, match=words):
+        build(unclear)
+    assert not (unclear / "lists" / "market_papers.yaml").exists()
+
+
+def test_only_the_market_list_can_become_final(inputs):
+    write_answers(inputs, status="final")
+    stock, market = build(inputs)
+    assert (stock["status"], market["status"]) == ("draft", "final")
+    assert "draft" not in (inputs / "lists" / "market_papers.yaml").read_text(encoding="utf-8")
+    assert (inputs / "lists" / "stock_papers.yaml").read_text(encoding="utf-8").startswith("# Built and tested on made-up data. Not part of version 1.\n")
+
+
+def test_the_answer_on_the_family_cap_names_the_cap_it_accepts():
+    def amendment(cap, *answers, places=4):
+        rows = [market_row(authors=f"T{n}", paper=f"T{n}", year=2000, journal="JF", family="trend", series="S", notes="") for n in range(6)]
+        pull = {row["paper"]: {"openalex_id": row["paper"], "openalex_year": 2000, "citations": 9 - n, "count_source": "openalex", "match": "automatic", "doi": ""} for n, row in enumerate(rows)}
+        made = make_lists.build_market(rows, pull, {}, {row["paper"]: row["paper"] for row in rows}, places, make_lists.Answers(answers))
+        assert made["amendment"]["cap_used"] == cap
+        return made["amendment"]["status"]
+
+    yes = answer("market list", "the family cap rises from 3 to 4")
+    assert amendment(4) == "awaiting the owner's confirmation"
+    assert amendment(4, yes) == "accepted, the owner"
+    assert amendment(5, yes, places=5) == "awaiting the owner's confirmation"
+    assert amendment(3, places=3) == "not needed"
 
 
 def test_build_writes_both_lists(inputs):

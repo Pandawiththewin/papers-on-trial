@@ -1,0 +1,15 @@
+# What happens when the rebuild of a market paper fails its check on the paper's own years
+# (design spec, section 7, "When a check fails", and the rows of 2027-01-01 in section 23).
+# Status: draft. This file is frozen at the protocol freeze (design spec, section 13),
+# before any real-data return is computed. After that, a change here is a
+# recorded deviation, never a silent edit.
+# In words: docs/writing-a-case.md, "When the check on the paper's own years fails".
+version: draft
+max_check_runs: 3                     # runs on the paper's own years, per paper; the first one counts
+failed_means: fail                    # the verdict of pot/trial/anchor.py, with the bands of replication_bands.yaml
+look_only_at: totals and averages of the paper's own years   # to find the cause; never at a later year
+code_changes_only_with: a new test on made-up data that failed before the change
+rules_change_only_with: a correction that names the page of the paper
+after_the_last_failed_run: not_tested # no other series stands in: Open Source Asset Pricing covers stock papers only
+not_tested_needs: a reason            # written down and shown with the paper
+not_tested_stays_in_the_count: true   # it is still one of the 15, and gets no outcome

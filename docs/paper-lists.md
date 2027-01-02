@@ -1,6 +1,6 @@
 # How the lists of papers were made
 
-Status: draft, for review. Nothing here is frozen yet. The rules are in section 4 of the design; this page says how they were carried out and where a person still has to decide.
+Status: draft, for review. Nothing here is frozen yet. Version 1 of the project covers the market list only (`protocol/scope.yaml`). The stock list, and the files `main_signals.csv`, `abstract_readings.csv`, `signal_notes.csv` and `unusable_data.csv` behind it, are not part of version 1 and not part of the freeze. The rules are in section 4 of the design; this page says how they were carried out and where a person still has to decide.
 
 The lists come from written rules applied to inputs. No return or t-statistic was used to choose a paper or a signal: the script refuses to read those columns, and it also refuses the citation counts in the public signal table of Open Source Asset Pricing (OSAP), because that column contains errors.
 
@@ -18,6 +18,8 @@ The lists come from written rules applied to inputs. No return or t-statistic wa
 | `market_candidates.csv` | Facts about the market candidates, from the project's survey and its check | by hand |
 | `signal_notes.csv` | Warnings and notes about the data of single signals | by hand |
 | `unusable_data.csv` | Signals that need data the project may not use, with the reason | by hand |
+
+| `owner_answers.yaml` | The answers to open points of the lists, each with its reason, who decided and when | by hand |
 
 "By hand" here means read and written down by an AI agent during the draft, not yet checked by the owner.
 
@@ -45,7 +47,9 @@ Candidates are the papers in the project's survey of whole-market strategies. A 
 
 The rest are ranked by OpenAlex citations, with at most three papers per family. A paper that is also in the stock list or its reserves counts there.
 
-### Amendment, awaiting the owner's confirmation
+### Amendment: a cap of four
+
+Decided by the lead for the owner, 2027-01-01: accepted. The list was drawn before any result, and redrawing it now would be one more choice made with knowledge of the literature.
 
 The design's cap of three per family leaves only 13 papers, and the owner decided on 15. The added rule: when the cap leaves fewer than 15, it rises by one for all families and the ranking is applied again, until 15 are listed or the candidates run out. Here one step, to four, is enough.
 
@@ -61,6 +65,21 @@ The design's cap of three per family leaves only 13 papers, and the owner decide
 | Reserves, in order | Driesprong et al. 2008; Kelly and Pruitt 2013; Yuan et al. 2006; McConnell and Xu 2008; Cooper et al. 2006 | Kelly and Pruitt 2013; McConnell and Xu 2008; Cooper et al. 2006 |
 
 `market_papers.yaml` also holds both versions.
+
+## Answering an open point
+
+The script marks what a person must settle: a main signal that needs a human look, a rule that must still be named, the cap of four. An answer goes into `owner_answers.yaml` with the paper's id, the exact words of the point, the answer, its reason, who decided and the date. After the next `build` the point is no longer flagged, and the list shows the answer under `answered`. An answer that fits no open point stops the script, so a slip in the wording cannot pass unnoticed. An answer confirms or settles a point; to choose another main signal, change the reading in `abstract_readings.csv`.
+
+`owner_answers.yaml` also holds the status of the market list. For the freeze it is set to `final`, and `build` is run once more.
+
+## Replacing a paper
+
+The rule is `protocol/no_replacement_rule.yaml`.
+
+- **Before the freeze** a reserve may take the place of a listed market paper, only because the listed one proves ineligible before any of its data is run. Examples: a series it needs cannot be had as free public data, or no full text can be obtained. The reason goes into `market_candidates.csv` (`data_ok` or `full_text`, with its note), and `build` draws the list again by the same rules. The paper then stands under `left_out` with its reason. If the cap has to rise again to fill 15 places, the answer on the cap no longer fits and the script stops: that is a new decision.
+- **After the freeze** nothing is replaced, whatever the reason.
+- **A paper whose rebuild fails** is not replaced. It stays in the count of 15 as "not tested", with its reason.
+- **How a strategy did** is never a reason, before or after the freeze.
 
 ## Running it again
 

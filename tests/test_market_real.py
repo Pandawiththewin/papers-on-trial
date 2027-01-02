@@ -90,7 +90,7 @@ def refuses(world, words, run=check_run, paper="lasting1976"):
 
 
 def test_a_changed_rule_stops_every_run(world):
-    world.write("protocol/rules.yaml", "version: 1.0\nlimit: 1.50\n")
+    world.write("protocol/rules.yaml", "version: '1.0'\nlimit: 1.50\n")
     refuses(world, "without an entry in DEVIATIONS")
 
 

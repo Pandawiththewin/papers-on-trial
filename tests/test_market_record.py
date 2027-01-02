@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from pot.market.record import PRACTICE_SCHEMA, RecordError, from_bytes, to_bytes
+from pot.market.record import FALLBACK_RULE, PRACTICE_SCHEMA, RecordError, from_bytes, max_check_runs, to_bytes
 
 HASH = "a" * 64
 WINDOW = {"first_month": 197701, "last_month": 202512, "months": 588, "mean": 0.004, "se_robust": 0.001, "t_plain": 4.1, "t_robust": 4.0}
@@ -108,3 +108,14 @@ def test_only_the_standard_form_is_read():
         from_bytes(data.replace(b' "number": 1,', b' "number": 2,\n "number": 1,'))
     with pytest.raises(RecordError, match="not a record"):
         from_bytes(b"{")
+
+
+def test_the_number_of_check_runs_comes_from_the_fallback_rule(tmp_path):
+    rule = tmp_path / "rule.yaml"
+    text = FALLBACK_RULE.read_text(encoding="utf-8")
+    rule.write_text(text.replace("max_check_runs: 3", "max_check_runs: 2"), encoding="utf-8")
+    assert (max_check_runs(), max_check_runs(rule)) == (3, 2)
+    for wrong in ("0", "'3'", "true"):
+        rule.write_text(f"max_check_runs: {wrong}\n", encoding="utf-8")
+        with pytest.raises(ValueError, match="whole number"):
+            max_check_runs(rule)

@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """The half-spread of every stock-month that may trade, built once for a data file.
 
 It depends on the data and the cost rules only, never on a paper, so every

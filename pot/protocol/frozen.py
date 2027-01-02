@@ -37,7 +37,8 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 FIRST, CALIBRATED = "v1.0", "v1.1"
 VERSIONS = (FIRST, CALIBRATED)
 NOTE = "# Written by python -m pot freeze-protocol. verify-protocol compares the files with it. Do not edit.\n"
-KEYS = ("version", "date", "papers", "calibration", "deviations", "files")  # v1.1 also holds previous and changed
+KEYS = ("version", "date", "papers", "calibration", "deviations", "files")
+CALIBRATED_KEYS = (*KEYS, "previous", "changed", "covered")
 
 
 def frozen_path(version: str) -> str:
@@ -58,7 +59,7 @@ def _versions(root: Path) -> list[str]:
 def _load_frozen(root: Path, version: str) -> dict:
     file = frozen_path(version)
     raw = read_yaml(root, file)
-    keys = KEYS if version == FIRST else (*KEYS, "previous", "changed")
+    keys = KEYS if version == FIRST else CALIBRATED_KEYS
     good = isinstance(raw, dict) and set(raw) == set(keys) and raw["version"] == version
     good = good and all(isinstance(raw[key], dict) for key in ("papers", "calibration", "deviations", "files")) and raw["files"]
     good = good and set(raw["deviations"]) == {"rules_sha256", "entries"} and isinstance(raw["deviations"]["entries"], dict)
@@ -68,27 +69,54 @@ def _load_frozen(root: Path, version: str) -> dict:
     return raw
 
 
-def _differences(old: dict, new: dict) -> tuple[list[dict], list[str]]:
-    """The calibrated numbers that changed from one frozen version to the next, and every change that is not allowed."""
-    changed, refused = [], []
+def _covering_entries(old: dict, new: dict, record: dict[int, dict]) -> dict[str, int]:
+    """By file: the entry made between two frozen versions that explains the file as the newer one holds it.
+
+    The last entry that names a file counts, and only if the file did not change again after it.
+    """
+    last = {}
+    for number, row in record.items():
+        if number in new["deviations"]["entries"] and number not in old["deviations"]["entries"]:
+            last.update({file: (number, sha256) for file, sha256 in row["files"].items()})
+    return {file: number for file, (number, sha256) in last.items() if sha256 == new["files"].get(file, MISSING)}
+
+
+def _differences(old: dict, new: dict, record: dict[int, dict]) -> tuple[list[dict], list[dict], list[str]]:
+    """What changed from one frozen version to the next: the calibrated numbers, the other changes
+    that a recorded entry covers, and every change that is not allowed."""
+    changed, covered, refused = [], [], []
+    entries = _covering_entries(old, new, record)
     for file in sorted({*old["files"], *new["files"]}):
         before, after = old["files"].get(file), new["files"].get(file)
         if before == after:
             continue
         was, now = old["calibration"].get(file), new["calibration"].get(file)
+        problems = []
         if before is None or after is None:
-            refused.append(f"{file}: {'added' if before is None else 'removed'} since {old['version']}")
+            problems.append(f"{'added' if before is None else 'removed'} since {old['version']}")
         elif was is None or now is None:
-            refused.append(f"{file}: changed since {old['version']}, and the calibration clause does not name it")
-        elif was["rest_sha256"] != now["rest_sha256"] or set(was["numbers"]) != set(now["numbers"]):
-            refused.append(f"{file}: something besides the numbers in the calibration clause changed since {old['version']}")
+            problems.append(f"changed since {old['version']}, the calibration clause does not name it")
         else:
-            for key, number in was["numbers"].items():
-                if not same_shape(number, now["numbers"][key]):
-                    refused.append(f"{file}: {key} must stay a number, or a list of as many numbers")
-                elif number != now["numbers"][key]:
-                    changed.append({"file": file, "key": key, "old": number, "new": now["numbers"][key]})
-    return changed, refused
+            if was["rest_sha256"] != now["rest_sha256"] or set(was["numbers"]) != set(now["numbers"]):
+                problems.append(f"something besides the numbers in the calibration clause changed since {old['version']}")
+            for key in (key for key in was["numbers"] if key in now["numbers"]):
+                number, number_now = was["numbers"][key], now["numbers"][key]
+                if not same_shape(number, number_now):
+                    problems.append(f"{key} must stay a number, or a list of as many numbers")
+                elif number != number_now:
+                    changed.append({"file": file, "key": key, "old": number, "new": number_now})
+        if problems and file in entries:
+            covered.append({"file": file, "entry": entries[file]})
+        else:
+            refused += [f"{file}: {text}, and no recorded entry in {DEVIATIONS} covers it" for text in problems]
+    return changed, covered, refused
+
+
+def _unrecorded(now: Deviations, record: dict[int, dict], frozen: dict) -> list[str]:
+    return [
+        f"{DEVIATIONS}: entry {number} is not recorded yet: run {RECORD_COMMAND}"
+        for number in now.entries if number not in record and number not in frozen["deviations"]["entries"]
+    ]  # fmt: skip
 
 
 def _deviation_problems(root: Path, frozen: dict, now: Deviations, record: dict[int, dict]) -> list[str]:
@@ -131,11 +159,13 @@ def freeze(root, version: str, day: str | None = None) -> dict:
     new = _snapshot(root, version, day)
     if version == CALIBRATED:
         old = _load_frozen(root, FIRST)
-        changed, problems = _differences(old, new)
-        problems += _deviation_problems(root, old, read_deviations(root), read_record(root))
+        now, record = read_deviations(root), read_record(root)
+        changed, covered, problems = _differences(old, new, record)
+        problems += _deviation_problems(root, old, now, record) + _unrecorded(now, record, old)
         if problems:
             raise ProtocolError("\n".join(problems))
-        new = {**new, "previous": {"version": FIRST, "sha256": file_hash(root / frozen_path(FIRST))}, "changed": changed}
+        previous = {"version": FIRST, "sha256": file_hash(root / frozen_path(FIRST))}
+        new = {**new, "previous": previous, "changed": changed, "covered": covered}
     with (root / frozen_path(version)).open("x", encoding="utf-8", newline="\n") as file:
         file.write(NOTE + yaml.dump(new, Dumper=_PlainDumper, sort_keys=False))
     return new
@@ -148,16 +178,18 @@ class _PlainDumper(yaml.SafeDumper):
         return True
 
 
-def _version_problems(root: Path, newest: dict) -> list[str]:
-    """Whether v1.1 follows from v1.0 as the calibration clause allows."""
+def _version_problems(root: Path, newest: dict, record: dict[int, dict]) -> list[str]:
+    """Whether v1.1 follows from v1.0 as the calibration clause and the recorded entries allow."""
     if newest["version"] == FIRST:
         return []
     old = _load_frozen(root, FIRST)
-    changed, problems = _differences(old, newest)
+    changed, covered, problems = _differences(old, newest, record)
     if newest["previous"] != {"version": FIRST, "sha256": file_hash(root / frozen_path(FIRST))}:
         problems.append(f"{frozen_path(FIRST)} is not the file that {newest['version']} was made from")
     if newest["changed"] != changed:
         problems.append(f"{frozen_path(newest['version'])} does not name the numbers that changed")
+    if newest["covered"] != covered:
+        problems.append(f"{frozen_path(newest['version'])} does not name the changes that an entry in {DEVIATIONS} covers")
     return problems
 
 
@@ -201,10 +233,8 @@ def _check(root: Path) -> tuple[str | None, list[str]]:
         return None, []
     frozen = _load_frozen(root, versions[-1])
     now, record = read_deviations(root), read_record(root)
-    problems = _version_problems(root, frozen) + _deviation_problems(root, frozen, now, record)
-    for number in now.entries:
-        if number not in record and number not in frozen["deviations"]["entries"]:
-            problems.append(f"{DEVIATIONS}: entry {number} is not recorded yet: run {RECORD_COMMAND}")
+    problems = _version_problems(root, frozen, record) + _deviation_problems(root, frozen, now, record)
+    problems += _unrecorded(now, record, frozen)
     return versions[-1], problems + _uncovered(root, frozen, record)
 
 

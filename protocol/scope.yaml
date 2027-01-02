@@ -1,0 +1,43 @@
+# What version 1 of the project covers (design spec, section 23, rows of 2027-01-01).
+# Status: draft. This file is frozen at the protocol freeze (design spec, section 13),
+# before any real-data return is computed. After that, a change here is a
+# recorded deviation, never a silent edit.
+version: draft
+decided_on: 2027-01-01                # before any result on real data existed
+list: protocol/lists/market_papers.yaml   # the only list version 1 covers
+papers: 15                            # whole-market strategies. freeze-protocol refuses if the list holds another number
+data: public                          # free public data only; no licensed file is used
+why:
+  - The stock papers need licensed data that the owner's university licence does not let the owner use before the end of January 2027.
+  - The owner set a deadline of two weeks on 2027-01-01.
+not_in_version_1:                     # these stay in the repository, built and tested on made-up data
+  - the list of 85 stock papers
+  - the trading-cost model
+  - the rules for company accounts
+  - the locked drive for licensed data
+
+# How the 15 papers are judged together.
+luck_adjustment_family: 15            # the false-discovery step and the joint bootstrap are run over the papers of this list and no others.
+                                      # Inside it, as design section 12 and pot/stats/verdict.py have it, a paper counts as a test
+                                      # only if it passes the check on its own years and its record is long enough
+not_tested_stays_in_the_count: true   # a paper recorded as not tested is one of the 15 and gets no outcome
+labels_final_when: every one of the 15 papers has a result or is recorded as not tested   # until then every label is provisional
+possible_outcomes:                    # names as in pot/stats/verdict.py
+  - still_works
+  - faded
+  - never_worked
+  - too_early                         # "too early to tell"
+outcomes_that_cannot_occur:
+  - no_profit_after_costs             # market strategies have no cost model: they are shown before costs, with the break-even cost
+
+# What every result must say about its evidence.
+evidence_label_names_the_return_series: true   # whose returns the strategy is built on, such as Ken French's market factor or his ten momentum portfolios
+rebuilt_by_this_project: the timing rule       # when to hold what, and how much
+not_rebuilt_by_this_project: the returns of the series it trades
+never_called: rebuilt from scratch             # no page may say this of a strategy of version 1
+
+# The order of work.
+pilot_papers: 3                       # these go through every step first, and the lead reports on them before the other twelve are run
+pilot_chosen_by: the lead             # the choice is recorded before the runs of these three
+real_data_runs_started_by: the lead   # the data is public. The owner still decides on putting the site online
+run_needs: frozen rules and a frozen case   # a run refuses without both

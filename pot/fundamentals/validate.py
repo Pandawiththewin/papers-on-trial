@@ -1,3 +1,4 @@
+# Built and tested on made-up data. Not part of version 1.
 """The comparison that decides whether accounting papers are trusted (design spec, section 9).
 
 Our own asset-growth signal, built with the identifier link, against the

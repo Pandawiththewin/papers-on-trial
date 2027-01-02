@@ -12,14 +12,14 @@
  "links": {
   "code": null,
   "review": null,
-  "spec": null
+  "spec": "cases/asness2012/spec.yaml"
  },
  "not_tested_reason": null,
  "protocol_version": "draft",
  "provisional": true,
  "schema": "pot.site/1",
- "state": "listed",
- "title": null,
+ "state": "rules_written",
+ "title": "Leverage Aversion and Risk Parity",
  "uses_wrds": false,
  "year": 2012
 }
