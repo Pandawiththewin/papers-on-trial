@@ -18,7 +18,7 @@ from pot.cli import main
 from pot.site_market import MARKET_REASONS, SERIES_NOTE
 from pot.site_data import REASONS, SiteDataError, build_site_data, listed_papers, to_bytes
 from pot.stats.se import series_stats
-from pot.stats.verdict import judge
+from pot.stats.verdict import NO_PROFIT_AFTER_COSTS, judge
 from pot.trial.check_case import FROZEN, freeze_case
 from pot.trial.judge import strategy_stats
 from pot.trial.spec import load_spec
@@ -509,9 +509,11 @@ def test_the_sites_own_parser_accepts_the_files(world, quick):
 
 
 def test_the_demonstration_is_marked_and_uses_the_fixed_phrases():
+    """It holds whole-market papers, so it has the phrases such a paper can get and no other."""
     papers = [json.loads(path.read_text(encoding="utf-8")) for path in (REPO / "site" / "demo-data").rglob("*.json")]
-    assert len(papers) == 101 and all(paper["fake"] is True for paper in papers)
-    assert {paper["reason"] for paper in papers if "reason" in paper} == {*REASONS.values(), *MARKET_REASONS.values()}
+    assert len(papers) == 16 and all(paper["fake"] is True for paper in papers)
+    phrases = {key: text for key, text in (REASONS | MARKET_REASONS).items() if key[0] != NO_PROFIT_AFTER_COSTS}
+    assert {paper["reason"] for paper in papers if "reason" in paper} == set(phrases.values())
     notes = {paper["series_note"] for paper in papers if paper.get("kind") == "market" and "reason" in paper}
     assert notes == {SERIES_NOTE}
 

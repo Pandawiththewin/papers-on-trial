@@ -7,20 +7,20 @@
  "data_through": 202512,
  "state": "finished",
  "id": "demo_003",
- "title": "Demo strategy 3: a made-up risk-managed rule",
+ "title": "Demo strategy 3: a made-up portfolio momentum rule",
  "authors": [
   "A. Example",
   "B. Sample"
  ],
- "year": 1973,
+ "year": 2005,
  "journal": "Journal of Invented Examples",
  "kind": "market",
- "category": "risk-managed",
- "signal": "made-up risk-managed sign",
+ "category": "portfolio momentum",
+ "signal": "made-up portfolio momentum sign",
  "rules": [
   {
    "id": "R1",
-   "text": "At the end of each month, read a made-up risk-managed sign: up or down.",
+   "text": "At the end of each month, read a made-up portfolio momentum sign: up or down.",
    "source": "invented for this demo, no page",
    "basis": "stated"
   },
@@ -39,8 +39,8 @@
  ],
  "ambiguities": [
   {
-   "question": "The made-up paper does not say what to do when two scores are equal.",
-   "choice": "Equal scores go to the same group."
+   "question": "The made-up paper does not say what to do when the sign is missing.",
+   "choice": "Keep the position of the month before."
   }
  ],
  "links": {
@@ -48,188 +48,155 @@
   "code": "cases/demo_003/signal.py",
   "review": "cases/demo_003/review.md"
  },
- "outcome": "still_works",
+ "outcome": "too_early",
  "tags": [
-  "weaker",
+  "leaning_still_works",
   "before_costs"
  ],
- "reason": "The average return after publication is above zero by more than luck explains, but it is also lower than in the paper's own years by more than luck explains.",
+ "reason": "The return after publication is too uncertain: it is neither clearly above zero nor clearly lower than in the paper's own years.",
  "negative_since_publication": false,
  "evidence": "public_series",
  "evidence_note": "Built on: a made-up market factor. This project did not compute those returns.",
- "replication": "matched",
- "replication_note": null,
- "paper_ratio": {
-  "mean": 1.07,
-  "t_stat": 0.94
- },
+ "replication": "not_comparable",
+ "replication_note": "Demo reason: the made-up paper's number rests on data that cannot be had for free.",
+ "paper_ratio": null,
  "windows": {
   "own": {
-   "first_year": 1947,
-   "last_year": 1969,
-   "months": 276,
+   "first_year": 1964,
+   "last_year": 1990,
+   "months": 324,
    "gross": {
-    "mean": 0.0212,
-    "t_stat": 11.19
+    "mean": 0.0051,
+    "t_stat": 2.63
    },
    "net": null
   },
   "gap": {
-   "first_year": 1970,
-   "last_year": 1973,
-   "months": 48,
+   "first_year": 1991,
+   "last_year": 2005,
+   "months": 180,
    "gross": {
-    "mean": 0.0427,
-    "t_stat": 9.4
+    "mean": 0.0098,
+    "t_stat": 3.49
    },
    "net": null
   },
   "post": {
-   "first_year": 1974,
+   "first_year": 2006,
    "last_year": 2025,
-   "months": 624,
+   "months": 240,
    "gross": {
-    "mean": 0.0074,
-    "t_stat": 5.89
+    "mean": 0.0033,
+    "t_stat": 1.47
    },
    "net": null
   }
  },
  "retained": {
-  "share": 0.35,
-  "low": 0.25,
-  "high": 0.47,
+  "share": 0.65,
+  "low": -0.08,
+  "high": 2.21,
   "level": 0.9
  },
- "sharpe_post": 0.82,
+ "sharpe_post": 0.33,
  "series": null,
  "series_note": "The monthly returns are not shown. In the months in which the strategy holds the market, its return is the source's own figure, and the project has no permission to pass that on. The sums over several years are shown instead.",
  "blocks": [
   {
-   "first_year": 1947,
-   "last_year": 1951,
+   "first_year": 1964,
+   "last_year": 1968,
    "months": 60,
-   "sum": 1.1904
+   "sum": 0.0893
   },
   {
-   "first_year": 1952,
-   "last_year": 1956,
+   "first_year": 1969,
+   "last_year": 1973,
    "months": 60,
-   "sum": 1.4005
+   "sum": 0.4141
   },
   {
-   "first_year": 1957,
-   "last_year": 1961,
+   "first_year": 1974,
+   "last_year": 1978,
    "months": 60,
-   "sum": 1.0859
+   "sum": 0.6519
   },
   {
-   "first_year": 1962,
-   "last_year": 1966,
+   "first_year": 1979,
+   "last_year": 1983,
    "months": 60,
-   "sum": 1.2735
+   "sum": -0.052
   },
   {
-   "first_year": 1967,
-   "last_year": 1971,
+   "first_year": 1984,
+   "last_year": 1988,
    "months": 60,
-   "sum": 1.9801
+   "sum": 0.47
   },
   {
-   "first_year": 1972,
-   "last_year": 1976,
+   "first_year": 1989,
+   "last_year": 1993,
    "months": 60,
-   "sum": 0.9894
+   "sum": 0.4334
   },
   {
-   "first_year": 1977,
-   "last_year": 1981,
+   "first_year": 1994,
+   "last_year": 1998,
    "months": 60,
-   "sum": 0.3308
+   "sum": 0.5901
   },
   {
-   "first_year": 1982,
-   "last_year": 1986,
+   "first_year": 1999,
+   "last_year": 2003,
    "months": 60,
-   "sum": 0.6457
+   "sum": 0.3172
   },
   {
-   "first_year": 1987,
-   "last_year": 1991,
+   "first_year": 2004,
+   "last_year": 2008,
    "months": 60,
-   "sum": 0.5986
+   "sum": 0.6591
   },
   {
-   "first_year": 1992,
-   "last_year": 1996,
+   "first_year": 2009,
+   "last_year": 2013,
    "months": 60,
-   "sum": 0.3378
+   "sum": 0.2771
   },
   {
-   "first_year": 1997,
-   "last_year": 2001,
+   "first_year": 2014,
+   "last_year": 2018,
    "months": 60,
-   "sum": 0.508
+   "sum": -0.0549
   },
   {
-   "first_year": 2002,
-   "last_year": 2006,
-   "months": 60,
-   "sum": 0.1618
-  },
-  {
-   "first_year": 2007,
-   "last_year": 2011,
-   "months": 60,
-   "sum": 0.5951
-  },
-  {
-   "first_year": 2012,
-   "last_year": 2016,
-   "months": 60,
-   "sum": 0.4929
-  },
-  {
-   "first_year": 2017,
+   "first_year": 2019,
    "last_year": 2025,
-   "months": 108,
-   "sum": 0.9389
+   "months": 84,
+   "sum": 0.4257
   }
  ],
  "costs": {
   "kind": "market",
-  "position_changes": 60,
-  "break_even_one_way": 0.0406
+  "position_changes": 224,
+  "break_even_one_way": 0.0137
  },
  "checks": {
   "lookahead": [
-   {
-    "name": "truncation",
-    "result": "pass"
-   },
-   {
-    "name": "poison",
-    "result": "pass"
-   },
-   {
-    "name": "availability",
-    "result": "not_applicable"
-   },
-   {
-    "name": "null_world",
-    "result": "pass"
-   },
    {
     "name": "lint",
     "result": "pass"
    },
    {
-    "name": "planted_bugs",
+    "name": "real_data_truncation",
     "result": "pass"
    },
    {
-    "name": "real_data_truncation",
-    "result": "not_applicable"
+    "name": "real_data_poison",
+    "result": "pass"
+   },
+   {
+    "name": "real_data_later_years",
+    "result": "pass"
    }
   ],
   "thin_months": null,
