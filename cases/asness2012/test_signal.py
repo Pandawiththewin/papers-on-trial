@@ -78,6 +78,16 @@ def test_R5_a_volatility_of_zero_gives_no_weight():
     assert held.iloc[36:].isna().all().all()
 
 
+def test_R5_36_equal_returns_after_varied_ones_give_no_portfolio():
+    # Stocks vary in rows 0 to 39 and then return 1% in every month. Rows 76 to 79 have only such months among
+    # their 36, so both weights are empty there. Row 75 still sees row 39, so it has a portfolio. With these seeded
+    # varied returns the rolling deviation of rows 76 to 79 comes out a hair above zero, not zero.
+    mkt = [*np.random.default_rng(33).normal(0.0, 0.05, 40), *[0.01] * 40]
+    held = weights(data_of(mkt, swings(0.01, 80)))
+    assert held.iloc[76:].isna().all().all()
+    assert held.iloc[36:76].notna().all().all()
+
+
 def test_R6_R7_one_over_the_volatility_scaled_to_add_up_to_one():
     # Volatilities 4 to 1, so raw weights 1 to 4: 1/5 in stocks and 4/5 in bonds.
     held = weights(data_of(swings(0.04, 40), swings(0.01, 40))).iloc[36:]
