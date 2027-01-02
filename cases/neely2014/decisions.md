@@ -14,11 +14,24 @@ Decided before any run on real data. Where a line further down tells of the firs
 2. **Index for the signal: the S&P 500 without dividends**, series `gw_index`, monthly, known at the month end. The public predictor file holds the level itself, so no substitute is needed. **Closes A1.** `rf` is no longer used and has left `series`.
 3. **Judged: `excess`, on the difference of two investors.** The weights are those of the investor with the regression forecast less those of the investor with the historical average. Both use the same variance, and each is limited to 0 to 1.5 before the difference is taken. Reason: this is the paper's own comparison, and `timing` would also have counted gains from reacting to past variance, which is another published effect. The control's rules are R11 to R13.
    `benchmark` is `mkt`. The loader needs a series there, and `mkt` is what it takes if nothing is said. With `excess` it does not enter the judged return.
-4. **The premium: `mkt`**, all US stocks over the bill rate, in place of the S&P 500 premium, in the regression, in the historical average, in the variance and in the portfolio. Reason: it is the project's return series. It is a difference from the paper (see "Engine gaps").
+4. **The premium: `mkt`**, all US stocks over the bill rate, in place of the S&P 500 premium, in the regression, in the historical average, in the variance and in the portfolio. Reason: the project trades one US market return, `mkt`, in every US case. The predictor file's S&P 500 return is registered as a predictor and not as a return that can be held. The paper's own investor held the S&P 500; the difference is declared in the claims and on the site (see also "Engine gaps").
 5. **Primary claim: T1 stays**, `different`, `other_statistic`. The project's number is the return part of the paper's gain, and the series differs too.
 6. **Years 1966 to 2011 and 2014 stand. A2, A3, A4 and A5 are closed as chosen.** R7 keeps its instruction for short made-up data, and R11 has the same.
 
 Still the reader's own choice: **A6**, the first month of the historical average. The paper gives no date next to the formula. Equation (26) starts at the paper's month 1 and the regression of equation (24) takes premiums from month 2 (p. 19); the first estimation period begins in December 1950 (p. 18). So the average begins in December 1950 and the regression's premiums in January 1951.
+
+## Settled after the breaker's first stage (2027-01-02)
+
+The lead's decisions on the findings in `review.md`, made before any run on real data.
+
+1. **What to expect, written before any run.** What is judged is only part of the paper's gain: that gain is the difference in average return plus a part for lower variance, and the project judges the average return alone. No rule changes. By the breaker's own arithmetic from the paper's printed table (Table 5, p. 38), under an assumed average bill rate of 0.40 to 0.50 percent a month, the return part of the paper's gain of 1.69 percent a year is roughly 0.6 to 1.3 percent a year, about 1 percent in the middle; the rest is lower variance. With a guessed spread of the monthly difference, the t-statistic of the project's measure in the paper's own years may be near 1. This is the breaker's arithmetic and partly a guess, not a claim of the paper, and no check uses it. The project's number for the paper's own years should be read against about 1 percent a year and not against 1.69.
+2. **The market return stays `mkt` throughout** (the breaker's option a): in the regression, the historical average, the variance and the portfolio. The reason given in the lead's fourth decision above was incomplete and has been replaced there by the true one.
+3. **A missing rule, now in R13.** If S(t), v(t) or h(t) is empty, the weight is empty. This holds at the end of the data too, when the index ends before the returns. If the 60 premiums of the variance are all equal, the variance is zero and the weight is empty; this is decided from the premiums themselves, because rounding can leave a computed variance a hair above zero. Both are the project's own rules, not the paper's.
+4. **Data that begin late (R7 and R11).** Both rules now carry the breaker's rewording. It changes no test.
+5. **Trading costs.** The engine's turnover and break-even cost are not the paper's own numbers. The sentence is under "Engine gaps".
+6. **Checks on dates and counts before the first run (no returns; the lead makes them).** In December 1965 there are 180 pairs in the regression and 181 months in the average. There are 552 held months from 1966 to 2011, without a hole. The last month of the index is compared with the last month of the market return, and the run ends with the shorter one. After the rules are frozen, the share of buy months of the signal from December 1950 is compared loosely with the range the paper prints for all its indicators together (see "Counts in the paper").
+
+A6 stays as it is: the control's average begins in December 1950. All of the breaker's tests stand as written.
 
 ## Choices, in order
 
@@ -68,6 +81,7 @@ Table 5 (p. 38) is the table with the portfolios. Besides the investor with the 
 
 1. **The market.** All US stocks (`mkt`) in place of the S&P 500, in the regression, the historical average, the variance and the portfolio. The signal still comes from the S&P 500. I expect little effect.
 2. **Risk.** The paper's gain takes off 2.5 times the variance of each portfolio; the engine judges the average return of the difference alone. If the rule mainly lowers risk, the paper's measure rewards it and the project's does not.
+3. **Trading costs.** The engine's turnover and break-even cost are those of the difference of the two investors, a lower bound, not the paper's own numbers, which charge each investor for its own trading.
 
 Closed by the lead's decisions: the dividends in the index of the signal, and the comparison with a constant average weight.
 
