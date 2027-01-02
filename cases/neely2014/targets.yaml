@@ -1,0 +1,45 @@
+paper_id: neely2014
+version_read: working paper, August 2013
+evidence: portfolio
+primary: T1
+claims:
+  - id: T1
+    text: >-
+      MA(1,9): the yearly gain in certainty equivalent return of an investor with risk aversion 5 who sets the weight in
+      stocks with the forecast of the moving-average rule, over the same investor who forecasts with the historical average.
+    source: "Table 5, Panel A, p. 38 (the page carries no number; page 41 of the file)"
+    sample: {start: 196601, end: 201112}
+    value: 0.0169
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: >-
+      why_different: other_statistic. Printed as 1.69%. The paper prints no average return for the strategy. This number is
+      a difference between two investors, each measured as mean return less 2.5 times the variance; the monthly difference
+      is multiplied by 12. The project's number is the average return of the difference between the same two portfolios,
+      which is only the return part of this gain. The series differs too: the paper's premium is that of the S&P 500, the
+      project's is that of all US stocks (mkt). No t-statistic is printed.
+  - id: T2
+    text: "MA(1,9): the monthly Sharpe ratio of the portfolio of the investor who uses the rule, without subtracting the control: mean return over the bill rate divided by its standard deviation."
+    source: "Table 5, Panel A, p. 38 (the page carries no number; page 41 of the file)"
+    sample: {start: 196601, end: 201112}
+    value: 0.08
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: >-
+      Secondary. Kind: a Sharpe ratio per month, not a return and not a slope; the format has no unit for a ratio. Printed
+      as 0.08. The control investor, with the historical average, has 0.05 in the same table.
+  - id: T3
+    text: >-
+      MA(1,9): the slope of next month's log equity risk premium on the signal (1 for buy, 0 for sell), that is, the average
+      premium after a buy signal less the average after a sell signal.
+    source: "Table 2, Panel A, p. 34 (the page carries no number; page 37 of the file)"
+    sample: {start: 195101, end: 201112}
+    value: 0.0067
+    unit: slope
+    t_statistic: 1.78
+    matches_spec: different
+    note: >-
+      Secondary. Kind: a regression slope. Printed as 0.67, in percent per month. Log returns, over the whole sample from
+      1951. The t-statistic is robust to unequal variances; the paper judges it by a bootstrap, one-sided, as significant at 5%.

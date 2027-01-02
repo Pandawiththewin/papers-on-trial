@@ -1,0 +1,178 @@
+# The case builds the paper's moving-average rule MA(1,9), the first technical indicator in its Table 5. The paper's
+# combined strategies (PC-TECH and PC-ALL) need trading volume, which the project does not have. See decisions.md.
+# The weights are a difference: the investor who uses the rule less the paper's own control investor, who does not (R13).
+paper_id: neely2014
+title: "Forecasting the Equity Risk Premium: The Role of Technical Indicators"
+kind: market
+calendar: monthly
+series:
+  - {name: mkt, lag: 0}
+  - {name: gw_index, lag: 0}
+traded: mkt
+benchmark: mkt
+judged: excess
+sample:
+  start_year: 1966
+  end_year: 2011
+publication_year: 2014
+sign: 1
+rules:
+  - id: R1
+    text: >-
+      There are two investors: one uses the signal, and the control does not. Each splits the portfolio at the end of month
+      t between the US stock market (weight w) and the riskless Treasury bill (1 - w), and holds it during month t+1. In
+      the project's series, stocks earn mkt, the simple monthly return with dividends less the bill rate.
+    source: "pp. 23-24, section 4, equations (29) and (30)"
+    basis: stated
+  - id: R2
+    text: >-
+      Months: t is the month that has just ended when the decision is made. The paper counts in the same way, so its
+      forecast for month t+1 is made with data through month t.
+    source: "p. 18, section 3, equation (23)"
+    basis: stated
+  - id: R3
+    text: >-
+      P(t) is the level of the S&P 500 index at the end of month t, without dividends: the series gw_index. Use the level as
+      it is. Nothing is added for dividends (A1).
+    source: "p. 7, equation (5); p. 8, section 2.1"
+    basis: stated
+  - id: R4
+    text: >-
+      The long average at the end of month t is the plain mean of the nine month-end levels P(t), P(t-1), ..., P(t-8).
+      The short average has a length of one month, so it is P(t) itself.
+    source: "p. 7, equation (5)"
+    basis: stated
+  - id: R5
+    text: >-
+      The signal S(t) is 1 (buy) if P(t) is greater than or equal to the nine-month average of R4, and 0 (sell) if it is
+      smaller. S(t) is empty if any of the nine levels is missing.
+    source: "p. 7, equation (4)"
+    basis: stated
+  - id: R6
+    text: >-
+      The equity risk premium r(s) of month s that is forecast is the simple return of stocks with dividends less the bill
+      rate, as a decimal: mkt(s) (A2).
+    source: "p. 23, section 4, the text under equation (29)"
+    basis: stated
+  - id: R7
+    text: >-
+      At the end of each month t, regress by ordinary least squares r(s) on a constant and S(s-1), over the months s from
+      January 1951 through t. The first pair is therefore S of December 1950 with r of January 1951, and the last is
+      S(t-1) with r(t). The window only grows; no month is ever dropped. If the series begin too late for S of December
+      1950, start with the first month s that has both r(s) and S(s-1).
+    source: "p. 19, equation (24); p. 18, section 3 and footnote 23"
+    basis: stated
+  - id: R8
+    text: >-
+      The forecast for month t+1 is f(t) = a(t) + b(t) x S(t), with the constant a(t) and the slope b(t) of R7. As S is only
+      0 or 1, f(t) equals the plain mean of r(s) over those months s of R7 in which S(s-1) had the same value as S(t) has
+      now. If S(s-1) had one and the same value in all months of R7, the slope does not exist and f(t) is the plain mean of
+      r(s) over all of them (A5).
+    source: "p. 19, equation (24)"
+    basis: translation
+  - id: R9
+    text: >-
+      The variance v(t) expected for month t+1 is the sample variance of r over the 60 months t-59 through t, with the
+      divisor 59 (A3). It is empty if any of the 60 months is missing.
+    source: "p. 24, section 4"
+    basis: translation
+  - id: R10
+    text: >-
+      The weight of the investor who uses the signal, before limits, is f(t) / (5 x v(t)). The number 5 is the investor's
+      relative risk aversion. f(t) and v(t) are monthly and in decimals.
+    source: "p. 23, equation (29); p. 24, section 4"
+    basis: stated
+  - id: R11
+    text: >-
+      The control investor's forecast h(t) for month t+1 is the historical average: the plain mean of r(s) over all months s
+      from December 1950 through t. Its window begins one month before the first r of R7 (A6), and it only grows. If the
+      series begin too late for S of December 1950, start with the first month that has both r and S.
+    source: "p. 19, equation (26); p. 18, section 3"
+    basis: translation
+  - id: R12
+    text: >-
+      The control investor's weight, before limits, is h(t) / (5 x v(t)), with the same v(t) of R9 and the same risk aversion.
+      The two weights differ only through the forecast.
+    source: "p. 24, section 4 and footnote 32"
+    basis: stated
+  - id: R13
+    text: >-
+      Limit each of the two weights, on its own, to the range from 0 to 1.5: below 0 it becomes 0, above 1.5 it becomes 1.5.
+      Only then take the difference: the limited weight of R10 less the limited weight of R12. This difference is the weight
+      the code returns for the date t. It can be negative. The engine applies it to mkt of month t+1, so do not shift it.
+    source: "p. 24, section 4 and footnotes 31 and 32"
+    basis: translation
+  - id: R14
+    text: >-
+      The first month in which a position is held is January 1966, with the weight dated December 1965. Weights dated before
+      December 1965 are empty. The paper's period for the strategy ends in December 2011; afterwards the same rules go on,
+      with the windows of R7 and R11 still growing (A4).
+    source: "p. 18, section 3; p. 25, section 4"
+    basis: translation
+  - id: R15
+    text: >-
+      Measurement: the paper takes the mean return of each investor's portfolio less 2.5 times its variance (half the risk
+      aversion of 5), and subtracts the control's figure from the other's. The project judges the average return of the
+      difference between the two portfolios, without the part for the variance.
+    source: "p. 24, equation (31)"
+    basis: translation
+ambiguities:
+  - id: A1
+    text: The paper's index for the signal leaves out dividends. Which index does the case use?
+    options:
+      - The market with dividends, built from mkt and rf
+      - The S&P 500 without dividends, as an index level from the public predictor file
+      - The market less its bill rate, built from mkt alone
+    choice: The S&P 500 without dividends, as an index level from the public predictor file
+    reason: >-
+      Settled by the lead on 2027-01-02, before any run on real data. The public predictor file holds the index level itself,
+      and the paper speaks of a price index.
+    source: "p. 8, section 2.1; pp. 5-6, the list of predictors"
+  - id: A2
+    text: Is the forecast that sets the weight a forecast of the simple or of the log equity risk premium?
+    options:
+      - The simple one, from a regression with simple returns
+      - The log one, as in the paper's tests of its forecasts
+    choice: The simple one, from a regression with simple returns
+    reason: >-
+      The section on the portfolio says that the forecast in the weight is of the simple premium, and a portfolio return is
+      made of simple returns. The log premium is defined for the regressions of the earlier sections. The section that
+      defines the weight outweighs the back reference on p. 24 to the forecasts of section 3.
+    source: "p. 23, the text under equation (29); p. 5; p. 24"
+  - id: A3
+    text: The paper does not write out the variance over five years. Which months, which divisor, and around which mean?
+    options:
+      - The 60 months through t, around their own mean, divided by 59
+      - The 60 months through t, around their own mean, divided by 60
+      - The 60 months through t, around zero
+    choice: The 60 months through t, around their own mean, divided by 59
+    reason: The words do not decide. This is the ordinary sample variance, the simplest reading. The second option differs by less than two percent.
+    source: "p. 24, section 4"
+  - id: A4
+    text: How does the strategy go on after the paper's last month?
+    options:
+      - The regression window keeps growing from its fixed start
+      - The constant, the slope and the historical average stay as they were in December 2011
+    choice: The regression window keeps growing from its fixed start
+    reason: The paper re-estimates every month with all data so far, and an investor who follows it would go on doing so.
+    source: "p. 18, section 3 and footnote 23"
+  - id: A5
+    text: What is the forecast if all past signals were the same, so that the regression has no slope?
+    options:
+      - The plain mean of all past premiums in the window
+      - No weight for that month
+    choice: The plain mean of all past premiums in the window
+    reason: >-
+      The paper does not speak of it, and with fifteen years before the first weight it should not happen in real data. It
+      can happen in short made-up data. Without a slope the regression is a constant, which is the plain mean.
+    source: "p. 19, equations (24) and (26)"
+  - id: A6
+    text: With which month does the control investor's historical average begin?
+    options:
+      - December 1950, one month before the first premium in the regression
+      - January 1951, the first premium in the regression
+    choice: December 1950, one month before the first premium in the regression
+    reason: >-
+      The average runs from the paper's month 1, while the regression uses premiums from month 2 and signals from month 1.
+      The first estimation period begins in December 1950, so that is month 1. One month among 181 or more changes little.
+    source: "p. 19, equations (24) and (26); p. 18, section 3"
