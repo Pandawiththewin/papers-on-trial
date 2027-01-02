@@ -10,7 +10,7 @@
  "kind": "market",
  "links": {
   "code": null,
-  "review": null,
+  "review": "cases/lucca2015/review.md",
   "spec": "cases/lucca2015/spec.yaml"
  },
  "not_tested_reason": null,
