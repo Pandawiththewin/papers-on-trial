@@ -6,7 +6,7 @@
 
 ## Choices, in order
 
-1. **The strategy (R4, R5, A3).** The paper compares average daily returns and never forms a portfolio. The strategy written here is the plain use of its result: in the market on the four days, in Treasury bills on all others. The paper describes that very rule as an earlier study's (Hensel and Ziemba, with the S&P 500, p. 49), and a like one with a stock fund and a money market fund (Kunkel and Compton, pp. 49-50).
+1. **The strategy (R4, R5, A3).** The paper compares average daily returns and never forms a portfolio. The strategy written here is the project's translation (see "Settled by the lead"): in the market on the four days, in Treasury bills on all others. The paper describes that very rule as an earlier study's (Hensel and Ziemba, with the S&P 500, p. 49), and a like one with a stock fund and a money market fund (Kunkel and Compton, pp. 49-50).
 2. **The four days (R3, A2).** Day -1 to Day +3, as the paper decides on p. 50, though it remarks there that the effect could be said to begin on Day -2. Day -1 is the last trading day of the old month (p. 51).
 3. **The index (R1, A1).** Value-weighted and equal-weighted stand side by side in Table 1 (p. 51). The value-weighted panels come first, and only they can be built.
 4. **The years (R7).** The abstract (p. 49) and panel C of Table 1 (p. 51) put the main result in 1926-2005. Panel A, 1987-2005, comes first in the table, but it is a part of that period. The fields are 1926 and 2005. The project's daily series begins in July 1926, so the first half-year is missing. There is no start-up window. In the paper the first month with a position is January 1926. In the project's data it is July 1926: the first date has no weight from a day before, so the first held return is that of the second trading day, and the first whole month in the engine's monthly table is August 1926.
@@ -14,6 +14,19 @@
 6. **The other days (A4).** On p. 51 the text says all other days, and the notes to Table 1 say Days -10 to -2 and +4 to +10. The notes are followed for what the printed numbers hold. The strategy is in bills on every day outside the four.
 7. **The primary claim.** The difference in panel C of Table 1. It is `different`, with the word `other_statistic`, because the paper prints no return per month or year for being in the market on these days only. The format has no unit for a daily return. `slope` was used, because a difference of two means is the slope on a dummy for the four days, a model the paper itself writes down on p. 52 (there for a GARCH test).
 8. **Which claims were copied.** The value-weighted index for the three periods, with the two sides; the halves of the later years; the years with fund-flow data; the equal-weighted index, differences only; the eight panels of Table 2, differences only; the pooled row of Table 4. That is 24.
+
+## Settled by the lead (2027-01-02)
+
+Decided before any run on real data.
+
+1. **Strategy. Closes A2, A3 and A4.** The market on the last trading day of a month and the first three of the next, bills on every other day, the mid-month days included. This is the project's translation, not the paper's strategy. The rule behind it: when a paper reports no strategy but compares average returns on certain days or months with the others, the case holds the market on those and bills on all others. Reason: it turns the paper's comparison into positions and adds nothing else.
+2. **Measure.** `judged: timing` against `mkt`. Reason: the paper compares the four days with the other days of the same market.
+3. **Years. Closes A6.** 1926 to 2005, published 2008. The public daily series begins in July 1926. Six months missing out of eighty years still count as whole under the project's coverage rule. The first day held is the first of the four days that exists in the data. In the engine the very first date of the series cannot be held, because its weight would have to be set a day before (choice 4).
+4. **Counting days.** Among the trading days present in the data, Saturdays included in the years when the exchange traded on them. Reason: these were trading days. The paper counts trading days and says nothing about Saturdays, so it does not contradict this.
+5. **Primary claim.** T1 stays, `different`, with `other_statistic`. Its note now says that the paper's returns have no bill rate taken off while the project's series is a return over the bill rate. The marks and units of the other claims stand.
+6. **Value-weighted. Closes A1.** It comes first in the table, and it is the series the project has.
+
+Still open: A5, whether the paper's index includes dividends.
 
 ## Series in the paper
 

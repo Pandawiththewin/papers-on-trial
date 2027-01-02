@@ -11,7 +11,7 @@ claims:
     unit: slope
     t_statistic: 8.06
     matches_spec: different
-    note: "why_different: other_statistic. The paper forms no portfolio and prints no monthly or yearly return of being in the market only at the turn of the month. Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.15 percent. The returns have no bill rate taken off. The other days are Days -10 to -2 and +4 to +10 only. The t appears to come from one observation per month (see decisions.md), so it is not a t of daily returns. The public daily market series begins in July 1926, six months after the panel."
+    note: "why_different: other_statistic. The paper forms no portfolio and prints no monthly or yearly return of being in the market only at the turn of the month. Kind: difference between two mean daily returns, per day; the unit is slope because it is the slope on a dummy for the four days, not a return per month. Printed as 0.15 percent. The paper's returns have no bill rate taken off, while the project's series is a return over the bill rate. The other days are Days -10 to -2 and +4 to +10 only. The t appears to come from one observation per month (see decisions.md), so it is not a t of daily returns. The public daily market series begins in July 1926, six months after the panel."
   - id: T2
     text: "Mean daily return of the value-weighted US market over Days -1 to +3, the days the strategy holds the market; nothing taken off."
     source: "Table 1, panel C, column Day (-1, +3), p. 51"
