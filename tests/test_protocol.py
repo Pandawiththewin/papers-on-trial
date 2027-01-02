@@ -44,6 +44,7 @@ SET = {
     "disclosure_must_have": ["Seen early"],
     "calibration": {"why": "Because.", "keys": [{"file": BANDS, "keys": ["paper.ratio", "floor"]}]},
 }
+NO_ENTRIES = Path("DEVIATIONS.md").read_text(encoding="utf-8").split("\n## ")[0]  # the project's own entries stay out of the tests
 ENTRY = """
 ## {number}. A change
 - Date: 2027-05-01
@@ -63,7 +64,7 @@ class Copy:
         for file, text in FILES.items():
             self.write(file, text)
         self.write_set(SET)
-        shutil.copy("DEVIATIONS.md", root)
+        self.write("DEVIATIONS.md", NO_ENTRIES)
 
     def write(self, file, text):
         (self.root / file).parent.mkdir(parents=True, exist_ok=True)
@@ -527,7 +528,7 @@ def test_an_entry_from_before_version_1_1_is_kept_without_the_record(frozen):
     assert frozen.freeze("v1.1") == 0
     (frozen.root / RECORD).unlink()
     assert frozen.verify() == 0
-    frozen.write("DEVIATIONS.md", Path("DEVIATIONS.md").read_text(encoding="utf-8"))
+    frozen.write("DEVIATIONS.md", NO_ENTRIES)
     assert problem(frozen) == "DEVIATIONS.md: entry 1 was removed"
 
 
