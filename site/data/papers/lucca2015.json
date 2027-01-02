@@ -9,7 +9,7 @@
  "journal": "JF",
  "kind": "market",
  "links": {
-  "code": null,
+  "code": "cases/lucca2015/signal.py",
   "review": "cases/lucca2015/review.md",
   "spec": "cases/lucca2015/spec.yaml"
  },
@@ -17,7 +17,7 @@
  "protocol_version": "draft",
  "provisional": true,
  "schema": "pot.site/1",
- "state": "rules_written",
+ "state": "coded",
  "title": "The Pre-FOMC Announcement Drift",
  "uses_wrds": false,
  "year": 2015
