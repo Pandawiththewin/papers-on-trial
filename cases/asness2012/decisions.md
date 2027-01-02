@@ -6,6 +6,27 @@
 
 **Which strategy.** Neither the brief nor `paper.yaml` names one strategy. The abstract (p. 47) has only one: the risk parity portfolio. I wrote that one.
 
+## Settled by the lead (2027-01-02)
+
+Decided before any run on real data. The sections below this one are the reading as it was first written, except where a line says otherwise. Where they differ from this section, this section counts.
+
+1. **The unlevered portfolio is built.** Weights are one over volatility, scaled each month to add up to 1. The levered version needs a constant fitted on the whole sample, and the project never builds that. The lead adds that a constant changes no t-statistic of an alpha and no share kept after publication. Closes A4 (and the old A5, which volatility to match).
+   - *Reader's remark:* the two versions are not the same portfolio at two sizes. The levered one multiplies the raw weights by one constant. The unlevered one divides them by their sum, which changes every month. So the test is close but not the same: the paper prints t-statistics of 4.44 and 4.30 for the two alphas.
+   - *What the paper also reports:* the levered portfolio, which it calls simply "RP". Raw weights times one constant k, the same in all months, set so that the volatility over the sample equals that of the value-weighted portfolio (p. 57). Borrowing is at the Treasury bill rate. Its numbers are T1 to T5.
+2. **Benchmark: 60% stocks and 40% bonds.** The value-weighted portfolio needs the size of the Treasury market in every month, which is not free public data. 60/40 is the paper's second benchmark. `vwport` is no longer a series. The point A5 in `spec.yaml` now records this choice. The old A6 (how the size of the bond market is measured) no longer matters and is gone from `spec.yaml`.
+3. **Measure: alpha stays.** The strategy is always invested and claims to beat a mix for its risk. Closes A9.
+4. **Series: `mkt`, `bond`, `rf`.** `bond` is a long-term US government bond from a public file. Volatilities and returns are of returns over the bill rate. Whether `bond` is a full return is still being checked; if it is, the code takes `rf` off. Closes A7.
+   - *Reader's remark on the engine:* taking `rf` off in the code corrects the volatilities only. The engine multiplies the weights by the series itself, for the strategy and for the benchmark, and expects a return over the bill rate there. So a full return must also be turned into one over the bill rate before it reaches the engine.
+   - *Reader's remark on the paper:* its bonds are the average of all Treasury bonds, with an average duration of 5.6 years. Note 4 (pp. 58-59) says its results would be weaker with longer-term bonds.
+5. **Window: returns of months t-36 to t-1.** The appendix's formulas, as the paper dates them. Closes A1.
+6. **Sample fields: 1929 to 2009.** Whole calendar years inside the period that the main table covers. Publication year 2012. Months without a position stay in the sample.
+   - *First position:* with series that begin in July 1926, the first 36 returns are July 1926 to June 1929. July 1929 is skipped, the first weights are set at the end of July 1929, and **August 1929** is the first month in which a position is held. With the paper's own data, from January 1926, it would be February 1929.
+   - The paper's months January to June 2010 fall outside the fields.
+7. **Primary claim: T7**, the unlevered portfolio's alpha on the value-weighted portfolio, marked `different` because the project's benchmark is another one. T6 is secondary.
+8. **Claims kept:** T1 to T7 and the two pooled rows of Table 3, global and global without the United States (T25 to T28, two numbers for each row). The rows by country (T13 to T24) are gone. So are T8 to T12, the broad sample from 1973, which the list of claims to keep does not name; they now stand under "Other numbers". The ids were not changed.
+
+A8 (the long sample) stands as chosen. A2 and A3 were not touched: they stand as the reader chose them.
+
 ## Choices, in order
 
 1. **Sample: the long one** (A8, pp. 48, 51, 57). US stocks and government bonds, January 1926 to June 2010. It comes first and the figures show it. It is also the only one of the three that needs just two markets.
@@ -42,6 +63,8 @@ All monthly, all in US dollars, all returns in excess of the one-month Treasury 
 
 ## Engine gaps
 
+After the decisions of 2027-01-02, gaps 1, 2, 3, 5 and 6 no longer touch the built strategy, and gap 4 touches only T3 and T4. What is left: the engine needs `bond` as a return over the bill rate (point 4 of "Settled by the lead").
+
 1. **A constant set after the fact (R7).** The paper multiplies all weights by one number, chosen so that the portfolio is as volatile as the benchmark over the whole sample. The code cannot compute it: a weight would then depend on later data, and the cut-off check fails that by design. Nor can the coder write the number down, because the paper does not print it and the coder sees no real data.
    - *What the fields do instead:* they take the weights as the code returns them, at whatever size.
    - *How much it matters:* a constant changes the average return, the alpha and the volatility by the same factor, and no t-statistic and no Sharpe ratio. The paper says the same (p. 57). The level does matter for comparing with the primary claim and for the difference from the benchmark.
@@ -55,6 +78,8 @@ All monthly, all in US dollars, all returns in excess of the one-month Treasury 
 6. **Borrowing above the bill rate.** The portfolio is levered. The engine lends and borrows at the bill rate, as the paper's main table does. Appendix B shows the result with dearer rates (below). Matters for a verdict on whether it could have been earned, not for the rebuild.
 
 ## Data needed
+
+For the built strategy since 2027-01-02: `mkt`, `bond` (a long-term government bond) and `rf`, all monthly. The list below is for the paper's own portfolios.
 
 - Monthly return of the US stock market with dividends, from January 1926.
 - Monthly return of a portfolio of all US Treasury bonds, weighted by amount outstanding, from January 1926.
@@ -72,7 +97,7 @@ Nothing here needs data finer than monthly.
 - **Broad sample (T8 to T12): only with the named bond and commodity indices.** The paper lists them well enough, but they are commercial. The capitalization of each and the commodity production figures are needed too.
 - **Global sample (T13 to T28): only with the MSCI and J.P. Morgan country indices.** No market capitalization of bonds is needed, since the benchmark is 60/40.
 
-**Primary: T1**, the alpha of the levered long-sample portfolio. It is buildable from monthly data, it is the number that `judged: alpha` and `benchmark: vwport` define, and the paper tests its claim with it first. Its t-statistic can be compared without knowing k, its level cannot. If `vwport` cannot be had, T2 is the nearest printed number.
+**Primary in the first reading: T1** (now T7, see "Settled by the lead"), the alpha of the levered long-sample portfolio. It is buildable from monthly data, it is the number that `judged: alpha` and `benchmark: vwport` define, and the paper tests its claim with it first. Its t-statistic can be compared without knowing k, its level cannot. If `vwport` cannot be had, T2 is the nearest printed number.
 
 ## Counts in the paper
 
@@ -85,6 +110,8 @@ The paper prints no count of months. What it does give:
 
 ## Other numbers
 
+- Broad sample, 1973 to June 2010, Table 2, panel B (p. 53), per year with t-statistic: levered 6.15%, 3.57, alpha 3.03%, 2.52; levered minus value-weighted 1.84%, 1.43; unlevered 3.39%, 3.65, alpha 1.68%, 2.65. These were claims T8 to T12.
+- Levered risk parity minus 60/40 by country, Table 3, panel A (p. 54), per year with t-statistic: Austria 0.77%, 1.00; Belgium 1.27%, 1.26; Canada 1.65%, 1.71; France 0.51%, 0.43; Germany 0.89%, 0.62; Italy 0.53%, 0.34; Japan 2.85%, 2.27; Netherlands 0.88%, 0.83; Spain 1.00%, 0.74; United Kingdom 0.52%, 0.58; United States 2.64%, 2.13. These were claims T13 to T23. T24 was the levered return in the United States, 7.43%.
 - Table 2, panel A (p. 53), excess return, t-statistic, volatility, Sharpe ratio: stocks 6.71%, 3.18, 19.05%, 0.35; bonds 1.56%, 4.28, 3.28%, 0.47; value-weighted 3.84%, 2.30, 15.08%, 0.25; 60/40 4.65%, 3.59, 11.68%, 0.40.
 - Volatility and Sharpe ratio of the strategies, panel A: unlevered 4.25%, 0.52; levered 15.08%, 0.53; minus value-weighted 12.69%, 0.33; minus 60/40 10.31%, 0.32. Panel B: unlevered 5.44%, 0.62; levered 10.10%, 0.61; minus value-weighted 7.52%, 0.24. Skewness and excess kurtosis are in the same table.
 - Panel B, the parts, excess return and t-statistic: stocks 5.96%, 2.22; bonds 2.72%, 2.97; credit 3.03%, 2.68; S&P GSCI 3.10%, 0.94; value-weighted 4.31%, 2.50.
