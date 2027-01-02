@@ -2,21 +2,22 @@
 # The paper's main rule (R6) buys at 2 pm on the day before the announcement and sells at 2 pm on the day itself.
 # That needs prices within the day. The fields and the code build R7, the paper's own version with daily closes:
 # from the close of the day before the announcement to the close of the announcement day.
-# R7 therefore also holds the index through the announcement and leaves out the afternoon before it.
+# They also trade the whole US stock market, for which the paper reports R7 too, and not the S&P 500 (R2).
+# R7 also holds the market through the announcement and leaves out the afternoon before it.
 # Code R1 to R5 and R7 to R9. Do not try to code R6.
 paper_id: lucca2015
 title: The Pre-FOMC Announcement Drift
 kind: market
 calendar: daily
 series:
-  - {name: spx, lag: 0}
+  - {name: mkt, lag: 0}
 events: [fomc]
-traded: spx
-benchmark: spx
-judged: excess
+traded: mkt
+benchmark: mkt
+judged: timing
 sample:
-  start_year: 1994
-  end_year: 2011
+  start_year: 1995
+  end_year: 2010
 publication_year: 2015
 sign: 1
 rules:
@@ -29,15 +30,16 @@ rules:
     basis: translation
   - id: R2
     text: >-
-      The asset is the S&P 500 index with dividends included. Its return is taken in excess of the riskless rate (R3).
-      The series spx holds this excess return, one value per trading day, as a decimal. The code need not read its values,
-      because the position depends on dates only.
-    source: "p. 8, equation 1 and the text below it; p. 37, Table 2, caption"
+      The asset traded here is the US stock market as a whole: the return of all US stocks weighted by value, dividends included, in excess
+      of the riskless rate (R3). The series mkt holds this excess return, one value per trading day, as a decimal. The paper's main index is the
+      S&P 500 with dividends, and it reports the version with daily closes (R7) for the value-weighted market portfolio of CRSP as well.
+      The code need not read the values, because the position depends on dates only.
+    source: "p. 8, equation 1; pp. 14-15, Section 3.6; p. 58, Table B.3, caption"
     basis: translation
   - id: R3
     text: >-
       The riskless rate is the one-month Treasury bill rate that is fixed at the beginning of each month, turned into a rate
-      per day. It is subtracted from every daily return of the index. It is already taken off in the series spx.
+      per day. It is subtracted from every daily return of the index. It is already taken off in the series mkt.
     source: "p. 7, Section 2"
     basis: translation
   - id: R4
@@ -50,13 +52,9 @@ rules:
     basis: translation
   - id: R5
     text: >-
-      Scheduled meetings that are left out, so that no position is taken for them. March 26, 1996, because the statement
-      came in the morning, as had been announced beforehand. The five meetings of 1994 before September (February 4,
-      March 22, May 17, July 6 and August 16), which the paper marks as outside its sample. In earlier years, which lie before the years
-      in the fields: December 17, 1968, September 18, 1979, October 6, 1979 and December 18, 1990, because a change of the
-      discount rate was published on the same day. The list fomc comes without these dates. The code adds no dates and removes none,
-      except as R8 says.
-    source: "p. 5, footnotes 5 and 7; p. 56, Table B.1"
+      One scheduled meeting is dropped: March 26, 1996, because the statement came in the morning, as had been announced beforehand. The list
+      fomc holds this date, and the code gives it no position. It is the only date the code drops by name.
+    source: "p. 5, footnote 7; p. 56, Table B.1"
     basis: translation
   - id: R6
     text: >-
@@ -68,7 +66,7 @@ rules:
   - id: R7
     text: >-
       The version with daily closes, which is the one to code. The weight of day t is 1 if the next trading day, t+1, is the
-      announcement day of a listed meeting. The index is thus bought at the close before the announcement day and sold at
+      announcement day of a listed meeting that is not dropped by R5. The market is thus bought at the close before the announcement day and sold at
       the close of the announcement day, whatever the time of the release. The paper reports this version for its sample from
       September 1994. For the years before 1994, when decisions were not announced, it uses the same close-to-close return of the meeting day.
     source: "p. 9, Section 3.1; p. 10, Section 3.2; p. 37, Table 2, column 4"
@@ -82,8 +80,9 @@ rules:
     basis: translation
   - id: R9
     text: >-
-      The sample of the main results runs from September 1, 1994 to the end of March 2011. The fields hold the whole years 1994
-      and 2011. The code does not restrict the dates: the same rule is applied on every date of the data.
+      The paper's sample of the main results runs from September 1, 1994 to the end of March 2011. The fields hold the whole calendar years
+      inside it, 1995 to 2010. The code does not restrict the dates: the same rule is applied on every date of the data, and after March 2011
+      on every scheduled announcement day that was known at the close before it.
     source: "p. 5, Section 1; p. 37, Table 2, caption"
     basis: translation
   - id: R10
@@ -103,19 +102,20 @@ ambiguities:
       - "two days, from the close two days before to the close of the announcement day"
     choice: from the close of the day before the announcement day to the close of the announcement day
     reason: >-
-      It is the only window of the main table that begins and ends at a close, and the paper itself uses it where it lacks prices within
+      Settled by the lead. It is the only window of the main table that begins and ends at a close, and the paper itself uses it where it lacks prices within
       the day. The other two are constructions of ours.
     source: "p. 6, footnote 9; p. 37, Table 2"
   - id: A2
     text: Which sample is the paper's own. It studies 1960 to 2011, and stresses the parts from 1980 and from 1994.
     options:
-      - September 1994 to March 2011
+      - September 1994 to March 2011, held as the whole years 1995 to 2010
+      - September 1994 to March 2011, held as the years 1994 to 2011
       - January 1980 to March 2011
       - January 1960 to March 2011
-    choice: September 1994 to March 2011
+    choice: September 1994 to March 2011, held as the whole years 1995 to 2010
     reason: >-
-      It is the sample of the main regression table, and the only one that holds announcements made at a known time. For the two longer samples
-      the paper joins daily closes before 1994 to 2 pm prices afterwards, so neither is reported for this index with daily closes alone.
+      Settled by the lead. It is the sample of the main regression table, and the only one that holds announcements made at a known time. The fields
+      hold whole years only, so the years that the paper covers in part are left out.
     source: "pp. 5-6, Sections 1 and 2; p. 39, Table 4"
   - id: A3
     text: Which return should be judged, the whole excess return of the strategy or only its advantage over other days.
@@ -123,10 +123,11 @@ ambiguities:
       - excess
       - timing
       - alpha
-    choice: excess
+    choice: timing
     reason: >-
-      The paper describes the strategy as holding the index in the window and cash otherwise, and states its yearly excess return and its Sharpe ratio. The
-      regression with a constant measures the difference from other days, for which timing would be the nearest field.
+      Settled by the lead by a rule for all market papers: a strategy that is in or out of one market is judged by what it earns beyond what its average
+      exposure alone would have earned. It is also near to the paper's regression with a constant, which compares event days with other days. The
+      paper states the yearly return of its strategy as a whole excess return.
     source: "pp. 8-9, Section 3.1"
   - id: A4
     text: Which day counts when a meeting lasts two days.
@@ -136,7 +137,7 @@ ambiguities:
       - both days
     choice: the last day, on which the decision is announced
     reason: >-
-      From 1994 on the paper's table of dates gives one day per meeting together with the time of the announcement. For earlier years the paper does
+      Settled by the lead. From 1994 on the paper's table of dates gives one day per meeting together with the time of the announcement. For earlier years the paper does
       not say it outright, but it calls the day the last session before investors could see signs of the decision, which fits only the last day.
     source: "pp. 6-7, Section 2; p. 56, Table B.1"
   - id: A5
@@ -144,10 +145,10 @@ ambiguities:
     options:
       - leave them out, as the paper does
       - trade them
-    choice: leave them out, as the paper does
+    choice: trade them
     reason: >-
-      The paper marks them as excluded, and its daily version also begins in September 1994. Its motive, a steady time of release, matters
-      only for prices within the day, but the paper makes no exception for the daily version.
+      Settled by the lead. They now lie before the years in the fields, so they touch neither the paper's own years nor the years after publication, and the code
+      does not drop them by name. The paper itself leaves them out.
     source: "p. 5, Section 1; p. 37, Table 2, caption; p. 56, Table B.1"
   - id: A6
     text: >-
@@ -157,7 +158,7 @@ ambiguities:
       - leave out meetings whose release is not at 2:15 pm
     choice: keep holding from close to close on every scheduled announcement day
     reason: >-
-      The window from close to close does not depend on the time of the release, and the paper gives no rule for later years. Leaving out March 26, 1996 is a
+      Settled by the lead. The window from close to close does not depend on the time of the release, and the paper gives no rule for later years. Leaving out March 26, 1996 is a
       decision about that one day, which the paper does not turn into a general rule.
     source: "p. 5, Section 1 and footnote 7"
   - id: A7
@@ -167,7 +168,7 @@ ambiguities:
       - move the position to the next trading day, and follow the original schedule
     choice: no position for a closed day, and otherwise follow the schedule as known at the close of the day before
     reason: >-
-      The paper names no such case among the dates it uses. It measures the return of the meeting day itself, and a closed day has none. This is the
+      Settled by the lead. A meeting that was called off before its day is not in the list. The paper names no such case among the dates it uses. It measures the return of the meeting day itself, and a closed day has none. This is the
       simplest reading, and it uses only what an investor knew.
     source: "p. 4, footnote 4; p. 6, Section 2"
   - id: A8
@@ -176,7 +177,7 @@ ambiguities:
       - plain daily returns in excess of the riskless rate
       - logs of daily returns less the log of the riskless rate
     choice: plain daily returns in excess of the riskless rate
-    reason: The traded strategy earns plain returns, and the engine works with them. Over one day the two are almost the same.
+    reason: Settled by the lead. The traded strategy earns plain returns, and the engine works with them. Over one day the two are almost the same.
     source: "p. 8, equation 1 and the text below it"
   - id: A9
     text: How far ahead the date of each meeting was known. The paper says the schedules were public in advance but gives no dates of publication.
@@ -185,5 +186,5 @@ ambiguities:
       - known only from the exact day on which each schedule was published
     choice: known well before the close of the day before the announcement day, for every scheduled meeting
     reason: >-
-      The paper says that scheduled meetings are known to investors in advance, and the rule needs only one day of notice.
+      Settled by the lead. The paper says that scheduled meetings are known to investors in advance, and the rule needs only one day of notice.
     source: "p. 4, Section 1 and footnote 4"

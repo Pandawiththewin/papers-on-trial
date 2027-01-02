@@ -8,6 +8,8 @@
 
 ## Choices, in order
 
+These are the choices of the first reading, as I made them. The lead later changed numbers 3, 4, 6, 10 and 13: see "Settled by the lead (2027-01-02)".
+
 1. **Which strategy.** My brief named the paper but no strategy. I took the one of the abstract and of the main table: hold the S&P 500 in the window before scheduled FOMC announcements and cash otherwise (pp. 8-9).
 2. **Which window the fields build (A1).** The main window, 2 pm to 2 pm, cannot be built from daily closes. I kept it as rule R6 and built the close-to-close version, which the paper reports itself (p. 9; p. 37, Table 2, column 4).
 3. **Which sample (A2).** September 1994 to March 2011, so the fields say 1994 and 2011. It is the sample of Table 2 (p. 37). For 1980 to 2011 and 1960 to 2011 the paper joins closes before 1994 to 2 pm prices afterwards (p. 39), so no daily version of those samples exists for the S&P 500.
@@ -23,19 +25,35 @@
 13. **Primary claim.** T1, the yearly return of the close-to-close version on the S&P 500. The reason is under "What daily or monthly data can build".
 14. **`evidence: portfolio`.** The paper's method is a regression on a dummy variable, which could also be called an event study. But it prints the yearly return of the strategy, which can be compared in size. The other two words would lead to a comparison of sign and t-statistic only.
 
+## Settled by the lead (2027-01-02)
+
+These decisions were made before any run on real data. Where they differ from a choice in the list above, they replace it.
+
+1. **Series: `mkt`, not `spx`.** The case trades the value-weighted return of all US stocks over the bill rate, daily, from a public file, and is compared with the same series. The project has no free S&P 500 series with dividends, and the paper prints the close-to-close result for the CRSP value-weighted market too (p. 58). `rf` is not declared, because the rule reads only dates. Replaces choice 6.
+2. **Measure: `timing`.** All market papers that are in or out of one market get the same measure: what the strategy earns beyond what its average exposure alone would have earned. Here the difference from `excess` is small, because the strategy is in the market on about 8 of 252 days. From the yearly figures on p. 58 (2.90 percent on event days, 2.34 on the others) I put it at about 0.2 percent a year. Replaces choice 4 and closes A3.
+3. **Primary claim: T16.** It is the paper's close-to-close return on the index that the case trades. It is marked `close`, because it is a plain average return and not a timing return, because the paper adds up log returns, and because the years differ. T1 and the other S&P 500 claims stay as secondary claims. Replaces choice 13.
+4. **Own years: 1995 to 2010, publication year 2015.** The fields hold whole years, so only the years that lie wholly inside the paper's main sample count as its own. The year is that of the journal article on the project's list, although the copy read is the working paper. Replaces the years in choice 3, confirms choice 8 and closes A2.
+5. **Events.** `fomc` is a public list of the scheduled meetings with one date each, the day of the statement, which is the last day of a meeting of two days. The dates were known in advance. Unscheduled meetings are in a separate list that the case does not use. A date that the paper drops is dropped by the code, by a rule. Inside 1995 to 2010 that is March 26, 1996 only (R5). The earlier dropped dates are kept under "Series in the paper" for the record. After March 2011 every scheduled statement day that was known at the close before it is used. A meeting called off before its day is not in the list. Closes A4, A5, A6 and A9, and the part of A7 about cancelled meetings. Replaces choice 10: the five early meetings of 1994 are not dropped by the code, but they lie before the years that count.
+6. **Closed days.** No position when the statement day is not a trading day (R8). Closes the rest of A7.
+7. **Returns.** Plain returns, as the engine computes them. The note on the size of the difference stays under "Engine gaps". Closes A8.
+
+A1, the close-to-close window, is confirmed by decisions 1 and 3. No open point is left.
+
 ## Series in the paper
 
-- **`spx`.** The S&P 500 index, daily, close to close, with dividends, in logs, less the riskless rate (p. 8; p. 37, Table 2, caption). Prices within the day come from Thomson Reuters TickHistory and Tickdata.com, dividends from Bloomberg (p. 7). The paper does not name a source for the daily closes of the S&P 500.
-- **The riskless rate inside `spx`.** The daily rate on a one-month Treasury bill, fixed at the beginning of each month, from Ken French's website (p. 7).
+- **`mkt`, the series the case trades.** In the paper: the value-weighted market portfolio of CRSP, daily, close to close, in logs, less the riskless rate (pp. 14-15; p. 58, Table B.3). The caption can be read as naming CRSP as the source of the market portfolios and Ken French's website as that of the size portfolios. The paper does not say outright that dividends are included.
+
+- **The S&P 500, the paper's main index, no longer a series of the case.** Daily, daily, close to close, with dividends, in logs, less the riskless rate (p. 8; p. 37, Table 2, caption). Prices within the day come from Thomson Reuters TickHistory and Tickdata.com, dividends from Bloomberg (p. 7). The paper does not name a source for the daily closes of the S&P 500.
+- **The riskless rate inside both.** The daily rate on a one-month Treasury bill, fixed at the beginning of each month, from Ken French's website (p. 7).
 - **`fomc`.** The scheduled meetings of the Federal Open Market Committee, one date each, the day of the announcement.
   - Source: the calendar on the Federal Reserve Board's website (p. 4, footnote 4). Meetings held by telephone are always unscheduled. The few other unscheduled ones were told apart by whether the staff had prepared its "Greenbook" beforehand.
   - The dates and times from 1994 to March 2011 are printed in Table B.1 (p. 56). The dates before 1994 are not printed.
-  - Left out from 1994 on: March 26, 1996, and the five meetings of 1994 before September (February 4, March 22, May 17, July 6, August 16).
-  - Left out before 1994: December 17, 1968; September 18, 1979; October 6, 1979; December 18, 1990 (p. 5, footnote 5).
+  - Left out by the paper from 1994 on (the code drops only the first): March 26, 1996, and the five meetings of 1994 before September (February 4, March 22, May 17, July 6, August 16).
+  - Left out by the paper before 1994 (for the record, not in the code): December 17, 1968; September 18, 1979; October 6, 1979; December 18, 1990 (p. 5, footnote 5).
   - Not left out: July 1, 1998. It is missing only in the 2 pm version, for lack of prices within the day (p. 7, footnote 10). The close-to-close version has it.
   - Not left out: three meeting days after 1980 on which investors may have guessed the decision. The paper does not name them (p. 5).
   - Unscheduled meetings since 1994, never events: April 18, 1994; October 15, 1998; January 3, 2001; September 17, 2001; January 21, 2008; October 7, 2008. The same footnote names statements about liquidity on August 10 and 16, 2008 and May 9, 2010 (p. 6, footnote 8).
-- **Not used in the spec, but in the claims.** The value-weighted and equal-weighted market portfolios of CRSP, daily, in excess of the riskless rate (pp. 14-15; pp. 58-59).
+- **Not used in the spec, but in the claims.** The equal-weighted market portfolio of CRSP, daily, in excess of the riskless rate (pp. 14-15; pp. 58-59).
 
 ## What daily or monthly data can build
 
@@ -54,24 +72,24 @@ The ten size portfolios, the 49 industries (pp. 58-61) and the foreign indexes (
 
 They cannot build T2, T3, T4, T6 and T7, which need a price at 2 pm, nor T8, T11, T12 and T15, which join the two kinds of window.
 
-**Primary: T1.** It is the paper's own daily version of its own strategy, on its main index, in its main sample, and it is a yearly return that the engine can set against its own. T16 would be next, if the series turns out to be the whole market.
+**Primary: T16**, by the lead's decision: the paper's daily version of its strategy, in its main sample, on the index that the case trades. My first choice was T1, the same on the S&P 500, for which the project has no free series.
 
 What the daily version loses: the afternoon before the announcement day is not held, and the two hours after the release are. The paper finds the return of those two hours to be about zero on average (Table 2, column 3, p. 37). So the post-publication test will be a test of announcement-day returns, and not strictly of the drift before the news.
 
 ## Engine gaps
 
 1. **Prices within the day.** The paper holds from 2 pm to 2 pm. The engine knows only whole days. The fields build close to close. This matters a great deal: it is a different window, with a yearly return of 2.70 instead of 3.89 percent in the paper's own sample (p. 37).
-2. **The sample begins and ends inside a year.** The fields hold whole years. The engine's own years will include January to August 1994, when the strategy holds nothing because those meetings are left out, and April to December 2011, which the paper did not see. The average per month is diluted a little by the empty months. Small to moderate.
-3. **Log returns.** The paper adds up log returns and the engine plain ones. From the standard deviation of 1.144 percent (p. 36), the plain mean should be higher by about 0.007 percent per meeting, or 0.05 percent a year. Small.
+2. **The sample begins and ends inside a year.** The fields hold whole years, 1995 to 2010. The paper's sample also has September to December 1994 and January to March 2011, with 3 and 2 meetings. Of its 132 meetings 127 are in the years of the fields. Small.
+3. **Log returns.** The paper adds up log returns and the engine plain ones. From the standard deviation of 1.144 percent of the S&P 500 (p. 36), the plain mean should be higher by about 0.007 percent per meeting, or 0.05 percent a year. Small.
 4. **No unit for a return per event.** The paper's first number is an average per window. The format knows a return per month, per year, and a slope. I entered the yearly figures as returns and the averages per window as slopes.
 5. **The t-statistic is of another kind.** The paper's is over meetings or days, the engine's over months, including months without a meeting. They need not be equal.
-6. **An event list cannot say that a meeting was cancelled.** It has a date and the day it became known, and no day on which it was called off. A meeting called off after it was announced can only be kept, or removed with hindsight. It also has no time of day. The paper has no such case in its sample; the years after publication may.
+6. **An event list cannot say that a meeting was cancelled.** It has a date and the day it became known, and no day on which it was called off. A meeting called off after it was announced can only be kept, or removed with hindsight. It also has no time of day. The public list solves this by leaving such meetings out.
 7. **A date on a closed day.** The helpers in `pot.market.api` move such an event to the next trading day. R8 says no position. The code must check that the date is in the calendar. It matters only if the list holds such a date.
 
 ## Data needed
 
-- `spx`: the daily return of the S&P 500 with dividends, less the one-month Treasury bill rate.
-- `fomc`: the dates of all scheduled FOMC meetings, the announcement day of each, without the dates listed in R5, and with the day on which each became known.
+- `mkt`: the daily return of all US stocks weighted by value, with dividends, less the one-month Treasury bill rate.
+- `fomc`: the dates of all scheduled FOMC meetings, the day of the statement of each, with the day on which each became known. March 26, 1996 stays in the list, and the code drops it (R5).
 
 ## Counts in the paper
 
@@ -120,7 +138,7 @@ Other: 98 of the 131 returns from 2 pm to 2 pm are positive and 33 negative (p. 
 - **"The return of the long-short portfolio and of each of its two sides."** There are no sides. I copied the strategy's return and, separately, the difference from other days, which is the nearest thing to a second side.
 - **`matches_spec: exact`.** The page asks for the plain average return. A paper with log returns can then never be exact, although the portfolio is the same. I wrote `close`.
 - **Months.** The page counts from the month in which a portfolio is formed. I counted trading days in the same way (R1).
-- **Which `judged`?** Neither the page nor the guide says how to choose between `excess`, `timing` and `alpha`. The guide says only what each measures. The choice decides what the verdict means, so the project may want one written rule for all market papers.
+- **Which `judged`?** Neither the page nor the guide says how to choose between `excess`, `timing` and `alpha`. The guide says only what each measures. The choice decides what the verdict means, so the project may want one written rule for all market papers. The lead has since announced one.
 - **Publication year of a working paper.** The page does not say whether the year of the working paper or of the article counts when the copy read is the working paper.
 - **Kinds of security.** The rule about ordinary common shares does not apply.
-- **Meetings as data.** The page has no place for a rule about which events are dropped. I put the dates in R5, where the coder sees them, and in "Series in the paper", where the lead does. Most of them can only be applied when the list is built, not in the code.
+- **Meetings as data.** The page has no place for a rule about which events are dropped. The lead has settled it: a dropped date is a rule that the code applies (R5).

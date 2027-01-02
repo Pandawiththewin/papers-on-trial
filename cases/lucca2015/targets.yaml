@@ -4,7 +4,7 @@
 paper_id: lucca2015
 version_read: working paper, September 2011, revised August 2013
 evidence: portfolio
-primary: T1
+primary: T16
 claims:
   - id: T1
     text: >-
@@ -16,9 +16,8 @@ claims:
     t_statistic: null
     matches_spec: close
     note: >-
-      The same strategy as in the fields, and the best comparison for a rebuild with daily closes. Marked close, not exact, for two reasons: the paper
-      adds up log returns, and its sample is September 1994 to March 2011 while the fields hold whole years. No t-statistic is printed for
-      it. Table 1 (p. 36) gives a mean of 0.338 percent, a standard deviation of 1.144 and 132 meetings, from which we work out a t of about 3.4
+      The same rule as in the fields on another index, the paper's main one. Can be built from daily closes, but the project has no free series of it with
+      dividends. The paper adds up log returns, and its sample is not whole years. No t-statistic is printed for it. Table 1 (p. 36) gives a mean of 0.338 percent, a standard deviation of 1.144 and 132 meetings, from which we work out a t of about 3.4
       per meeting. Printed Sharpe ratio 0.84 a year.
   - id: T2
     text: Yearly excess return of the paper's main strategy, the S&P 500 held from 2 pm the day before to 2 pm on the announcement day, and cash otherwise.
@@ -94,7 +93,7 @@ claims:
     t_statistic: null
     matches_spec: close
     note: >-
-      Can be built from daily closes, but lies before the years in the fields and before decisions were announced. Log returns. Printed Sharpe ratio 0.04 a year.
+      Can be built from daily closes, but on another index than in the fields, and before their years and before decisions were announced. Log returns. Printed Sharpe ratio 0.04 a year.
   - id: T10
     text: Yearly excess return of the strategy on the S&P 500 from close to close on scheduled meeting days, 1980 to 1993.
     source: "Table 4, p. 39, column 3"
@@ -104,7 +103,7 @@ claims:
     t_statistic: null
     matches_spec: close
     note: >-
-      Can be built from daily closes, but lies before the years in the fields and before decisions were announced. Log returns. Printed Sharpe ratio 0.64 a year.
+      Can be built from daily closes, but on another index than in the fields, and before their years and before decisions were announced. Log returns. Printed Sharpe ratio 0.64 a year.
   - id: T11
     text: Yearly excess return of the strategy on the S&P 500 from 1980, with daily closes before 1994 and 2 pm prices from September 1994.
     source: "Table 4, p. 39, column 4"
@@ -159,8 +158,10 @@ claims:
     t_statistic: null
     matches_spec: close
     note: >-
-      Can be built from daily closes. Another index than in the fields, otherwise the same rule. It is the better comparison if the project's series is the whole US
-      market and not the S&P 500. Printed Sharpe ratio 0.92 a year.
+      The same rule and the same kind of index as in the fields. Marked close, not exact, for three reasons. It is the plain average return of the strategy, while the
+      fields judge by timing, which takes off what the average exposure alone earns; from the yearly figures of the same table (2.90 and 2.34
+      percent) and about 8 days in 252 we put that at 0.2 percent a year. The paper adds up log returns. Its sample is September 1994 to March 2011, and
+      the fields hold 1995 to 2010. No t-statistic is printed for it. Printed Sharpe ratio 0.92 a year.
   - id: T17
     text: Yearly excess return of the same close-to-close strategy on the value-weighted market portfolio of CRSP, from 1980.
     source: "Table B.4, p. 59"
@@ -170,7 +171,7 @@ claims:
     t_statistic: null
     matches_spec: close
     note: >-
-      Can be built from daily closes, and the only figure for 1980 to 2011 on a US market index with closes throughout. Another index and a longer sample than in the
+      Can be built from daily closes, and the only figure for 1980 to 2011 on a US market index with closes throughout. A longer sample than in the
       fields. Printed Sharpe ratio 0.78 a year.
   - id: T18
     text: Difference between scheduled announcement days and all other days on the value-weighted market portfolio of CRSP, close to close.
