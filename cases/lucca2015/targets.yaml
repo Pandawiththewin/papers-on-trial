@@ -1,0 +1,211 @@
+# Returns per year are the paper's "annual ex-return FOMC": the excess returns of the event windows, added up over a year.
+# Coefficients are printed in percent per event window. They are written here as decimals (0.488 percent is 0.00488).
+# The paper prints standard errors, not t-statistics. Only the two t-statistics that its text states are copied.
+paper_id: lucca2015
+version_read: working paper, September 2011, revised August 2013
+evidence: portfolio
+primary: T16
+claims:
+  - id: T1
+    text: >-
+      Yearly excess return of holding the S&P 500 (with dividends) from the close before to the close of each scheduled announcement day, and cash otherwise.
+    source: "Table 2, p. 37, column 4 (close-to-close); also p. 9"
+    sample: {start: 199409, end: 201103}
+    value: 0.0270
+    unit: annual_return
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      The same rule as in the fields on another index, the paper's main one. Can be built from daily closes, but the project has no free series of it with
+      dividends. The paper adds up log returns, and its sample is not whole years. No t-statistic is printed for it. Table 1 (p. 36) gives a mean of 0.338 percent, a standard deviation of 1.144 and 132 meetings, from which we work out a t of about 3.4
+      per meeting. Printed Sharpe ratio 0.84 a year.
+  - id: T2
+    text: Yearly excess return of the paper's main strategy, the S&P 500 held from 2 pm the day before to 2 pm on the announcement day, and cash otherwise.
+    source: "Table 2, p. 37, column 2 (2pm-to-2pm); also p. 8"
+    sample: {start: 199409, end: 201103}
+    value: 0.0389
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: The paper's headline strategy. It needs prices within the day. Printed Sharpe ratio 1.14 a year.
+  - id: T3
+    text: Average excess return of the S&P 500 per window from 2 pm to 2 pm before a scheduled announcement (regression without a constant).
+    source: "Table 2, p. 37, column 1; the t-statistic is on p. 49"
+    sample: {start: 199409, end: 201103}
+    value: 0.00488
+    unit: slope
+    t_statistic: 4.51
+    matches_spec: different
+    note: A return per event window, printed as 0.488 percent with a robust standard error of 0.11. The t-statistic is over meetings, not months.
+  - id: T4
+    text: The same window from 2 pm to 2 pm, as a difference from the average of all other days (regression with a constant).
+    source: "Table 2, p. 37, column 2"
+    sample: {start: 199409, end: 201103}
+    value: 0.00485
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: A difference per event window, printed as 0.485 percent with a robust standard error of 0.11.
+  - id: T5
+    text: Close-to-close excess return of the S&P 500 on scheduled announcement days, as a difference from the average of all other days.
+    source: "Table 2, p. 37, column 4"
+    sample: {start: 199409, end: 201103}
+    value: 0.00330
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: >-
+      Can be built from daily closes. A difference per event day, not the return of the strategy. Printed as 0.330 percent with a robust standard
+      error of 0.10. The constant, the average of the other days, is 0.009 percent.
+  - id: T6
+    text: Average excess return of the S&P 500 per window from the close before the announcement day to 2 pm on that day.
+    source: "Table 2, p. 37, column 5"
+    sample: {start: 199409, end: 201103}
+    value: 0.00335
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: Needs a price at 2 pm. Printed as 0.335 percent with a robust standard error of 0.06. Printed Sharpe ratio 1.43 a year.
+  - id: T7
+    text: Average excess return of the S&P 500 per window from the close two days before the announcement day to 2 pm on that day.
+    source: "Table 2, p. 37, column 6"
+    sample: {start: 199409, end: 201103}
+    value: 0.00544
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: Needs a price at 2 pm. Printed as 0.544 percent with a robust standard error of 0.14. Printed Sharpe ratio 0.98 a year.
+  - id: T8
+    text: Yearly excess return of the strategy on the S&P 500 over the longest sample, with daily closes before 1994 and 2 pm prices from September 1994.
+    source: "Table 4, p. 39, column 1"
+    sample: {start: 196001, end: 201103}
+    value: 0.0181
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: Two kinds of window joined together. Printed Sharpe ratio 0.53 a year.
+  - id: T9
+    text: Yearly excess return of the strategy on the S&P 500 from close to close on scheduled meeting days, 1960 to 1979.
+    source: "Table 4, p. 39, column 2"
+    sample: {start: 196001, end: 197912}
+    value: 0.0016
+    unit: annual_return
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      Can be built from daily closes, but on another index than in the fields, and before their years and before decisions were announced. Log returns. Printed Sharpe ratio 0.04 a year.
+  - id: T10
+    text: Yearly excess return of the strategy on the S&P 500 from close to close on scheduled meeting days, 1980 to 1993.
+    source: "Table 4, p. 39, column 3"
+    sample: {start: 198001, end: 199312}
+    value: 0.0181
+    unit: annual_return
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      Can be built from daily closes, but on another index than in the fields, and before their years and before decisions were announced. Log returns. Printed Sharpe ratio 0.64 a year.
+  - id: T11
+    text: Yearly excess return of the strategy on the S&P 500 from 1980, with daily closes before 1994 and 2 pm prices from September 1994.
+    source: "Table 4, p. 39, column 4"
+    sample: {start: 198001, end: 201103}
+    value: 0.0287
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: Two kinds of window joined together. Printed Sharpe ratio 0.92 a year.
+  - id: T12
+    text: Difference between event windows and all other days on the S&P 500, 1960 to 2011, in the joined series of T8.
+    source: "Table 4, p. 39, column 1"
+    sample: {start: 196001, end: 201103}
+    value: 0.00167
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: Per event window, printed as 0.167 percent with a robust standard error of 0.04.
+  - id: T13
+    text: Difference between scheduled meeting days and all other days on the S&P 500, close to close, 1960 to 1979.
+    source: "Table 4, p. 39, column 2"
+    sample: {start: 196001, end: 197912}
+    value: 0.00005
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: Can be built from daily closes. Per event day, printed as 0.005 percent with a robust standard error of 0.04.
+  - id: T14
+    text: Difference between scheduled meeting days and all other days on the S&P 500, close to close, 1980 to 1993.
+    source: "Table 4, p. 39, column 3"
+    sample: {start: 198001, end: 199312}
+    value: 0.00204
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: Can be built from daily closes. Per event day, printed as 0.204 percent with a robust standard error of 0.09.
+  - id: T15
+    text: Difference between event windows and all other days on the S&P 500, 1980 to 2011, in the joined series of T11.
+    source: "Table 4, p. 39, column 4; the t-statistic is on pp. 11 and 49"
+    sample: {start: 198001, end: 201103}
+    value: 0.00355
+    unit: slope
+    t_statistic: 4.86
+    matches_spec: different
+    note: Per event window, printed as 0.355 percent with a robust standard error of 0.07. The t-statistic is over days, not months.
+  - id: T16
+    text: Yearly excess return of the same close-to-close strategy on the value-weighted market portfolio of CRSP.
+    source: "Table B.3, p. 58"
+    sample: {start: 199409, end: 201103}
+    value: 0.0290
+    unit: annual_return
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      The same rule and the same kind of index as in the fields. Marked close, not exact, for three reasons. It is the plain average return of the strategy, while the
+      fields judge by timing, which takes off what the average exposure alone earns; from the yearly figures of the same table (2.90 and 2.34
+      percent) and about 8 days in 252 we put that at 0.2 percent a year. The paper adds up log returns. Its sample is September 1994 to March 2011, and
+      the fields hold 1995 to 2010. No t-statistic is printed for it. Printed Sharpe ratio 0.92 a year.
+  - id: T17
+    text: Yearly excess return of the same close-to-close strategy on the value-weighted market portfolio of CRSP, from 1980.
+    source: "Table B.4, p. 59"
+    sample: {start: 198001, end: 201103}
+    value: 0.0220
+    unit: annual_return
+    t_statistic: null
+    matches_spec: close
+    note: >-
+      Can be built from daily closes, and the only figure for 1980 to 2011 on a US market index with closes throughout. A longer sample than in the
+      fields. Printed Sharpe ratio 0.78 a year.
+  - id: T18
+    text: Difference between scheduled announcement days and all other days on the value-weighted market portfolio of CRSP, close to close.
+    source: "Table B.3, p. 58"
+    sample: {start: 199409, end: 201103}
+    value: 0.0035
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: Can be built from daily closes. Per event day, printed as 0.35 percent with a robust standard error of 0.10.
+  - id: T19
+    text: Difference between scheduled announcement days and all other days on the value-weighted market portfolio of CRSP, close to close, from 1980.
+    source: "Table B.4, p. 59"
+    sample: {start: 198001, end: 201103}
+    value: 0.0027
+    unit: slope
+    t_statistic: null
+    matches_spec: different
+    note: Can be built from daily closes. Per event day, printed as 0.27 percent with a robust standard error of 0.07.
+  - id: T20
+    text: Yearly excess return of the same close-to-close strategy on the equal-weighted market portfolio of CRSP.
+    source: "Table B.3, p. 58"
+    sample: {start: 199409, end: 201103}
+    value: 0.0245
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: Other weights than an index weighted by value. Printed Sharpe ratio 0.93 a year.
+  - id: T21
+    text: Yearly excess return of the same close-to-close strategy on the equal-weighted market portfolio of CRSP, from 1980.
+    source: "Table B.4, p. 59"
+    sample: {start: 198001, end: 201103}
+    value: 0.0148
+    unit: annual_return
+    t_statistic: null
+    matches_spec: different
+    note: Other weights than an index weighted by value. Printed Sharpe ratio 0.66 a year.
