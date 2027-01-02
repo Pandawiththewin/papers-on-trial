@@ -111,3 +111,12 @@ The bill rate is not listed as a series, because `mkt` is already less the bill 
 - **`evidence`** has no word for a comparison of averages by calendar day. `event_study` is the nearest.
 - **A paper without a strategy.** The role page assumes that the paper forms a portfolio. Here the position on the other days had to be supplied (A3).
 - **Reading the file.** As the role page says, a request for a range of pages fails on this computer, and a request for the whole file works, also for this scan.
+
+## Settled after the breaker's second stage (2027-01-02)
+
+The breaker accepted the code, which needs no change. The lead's decisions on its findings, by their numbers:
+
+1. A primary claim that cannot be compared. The breaker read in the engine that such a check run would not let the sealed run follow. The project's rule for these claims (the first decision after the first stage) comes into the engine with the last rules before the freeze, with tests of its own, so nothing changes in this case. The lead confirms it on made-up data before the first real run.
+2. Eleven wrong versions had slipped past the tests. The breaker's new tests catch ten and stand. The eleventh gives the last row of the data a weight, which the engine never uses.
+3. The average position. What is judged takes off what the strategy's average position alone earns, and that average is fixed from the paper's own years. Those include the years of Saturday trading, when a month had more trading days and four days were a smaller share of it. After publication the strategy's position is therefore slightly above that average. By the breaker's arithmetic on a made-up calendar with an assumed premium this credits the strategy less than 0.1 percent a year. No change: the rule for what is judged is the same for every paper, and the site's note on this paper says it.
+4. The two checks on dates listed after the first stage stay on the lead's list and are made before the first run.
