@@ -4,18 +4,20 @@ What free data can honestly support, checked on 2026-12-30. Each claim is marked
 
 ## The short answer
 
+Version 1 of the project is 15 strategies for whole markets, on free public data only. For these the free data is enough to rebuild the rule that decides when to hold what. It is not enough to rebuild the returns: those were computed by others, mostly Ken French. So no strategy of version 1 is rebuilt from scratch. The section [The sources of the whole-market papers](#the-sources-of-the-whole-market-papers) lists what is used. The sections on Open Source Asset Pricing, on EDGAR, on free prices of delisted stocks, on university access and on the CRSP file were written for stock-picking papers, which are not part of version 1.
+
 With free data alone, most stock-picking papers **cannot be rebuilt from scratch**. Rebuilding one needs monthly returns for every US stock, including the ones that later went bust or were bought out. That history comes from CRSP, which is licensed, and no free substitute was found.
 
-So the 100 papers fall into evidence levels:
+The survey of 2026-12-30, made when stock-picking papers were still planned, sorted papers into evidence levels. All 15 papers of version 1 are at level B:
 
 | Level | What we do ourselves | Papers it fits | Data |
 |---|---|---|---|
-| **A. Rebuilt from raw data** | Everything: signal, portfolio, returns | Strategies that trade whole markets or asset classes: market timing, trend following on indices, calendar effects | Free index, rate and macro series |
-| **B. Rebuilt from building blocks** | The trading rule, applied to portfolios someone else formed | Rules that trade industries or factors, such as industry momentum or factor timing | Ken French's portfolio returns |
+| **A. Rebuilt from raw data** | Everything: signal, portfolio, returns | None of version 1: free market series are returns that someone else computed | |
+| **B. Rule rebuilt on public returns** | The trading rule, applied to returns someone else computed | Strategies that trade whole markets, countries or ready-made portfolios | Ken French's returns, Goyal's predictor data |
 | **C. Evaluated, not rebuilt** | The out-of-sample test, cost adjustment and statistics, on returns others computed | Stock-picking papers: value, momentum, accruals and the like | Open Source Asset Pricing portfolio returns |
 | **D. Rebuilt from licensed data** | Everything, for stock-picking papers | Any paper in level C | CRSP and Compustat through a university WRDS subscription |
 
-Level C alone covers more than 100 papers: Open Source Asset Pricing documents 212 predictors from 141 distinct papers. Level D is not free data in the open sense, but it may cost nothing: see [University access](#university-access-to-crsp-and-compustat). How many papers fit levels A and B has not been counted yet; it depends on which papers are chosen.
+Level C alone covers more than 100 papers: Open Source Asset Pricing documents 212 predictors from 141 distinct papers. Level D is not free data in the open sense, but it may cost nothing: see [University access](#university-access-to-crsp-and-compustat).
 
 ## Open Source Asset Pricing (Chen and Zimmermann)
 
@@ -68,7 +70,7 @@ Looked at on 2027-01-01. These feed the 15 whole-market papers of version 1. `py
 | Bureau of Labor Statistics, release calendars | release days of the jobs report, consumer prices and producer prices | nothing | The site refused the program (error 403). The project does not work around that, so these dates are missing. |
 | The moon | days of new and full moon, 1960 to 2035 | computed, not downloaded | none |
 
-Nothing is taken through FRED, because its terms do not allow its content to be stored.
+The project fetches nothing from FRED, the data service of the Federal Reserve Bank of St. Louis, because its terms do not allow its content to be stored. One public file the project does use, Goyal's, states that some of its recent values come from FRED and Bloomberg.
 
 Things to know before relying on them:
 
@@ -114,7 +116,7 @@ All **not checked**.
 
 - **Global Factor Data** (Jensen, Kelly and Pedersen, jkpfactors.com): returns for 153 factors in 93 countries. A second, independent set of computed returns; licence not found.
 - **Hou, Xue and Zhang q-factor library** (global-q.org) and the **AQR data library**: more computed factor returns, each with its own terms.
-- **Index and macro series** for level A: FRED, Robert Shiller's long-run market data, Goyal and Welch's predictor data. Coverage and terms to confirm paper by paper.
+- **Robert Shiller's long-run market data.** Not used: the project cannot read its file format, and Goyal's file holds the same kind of series.
 
 ## University access to CRSP and Compustat
 

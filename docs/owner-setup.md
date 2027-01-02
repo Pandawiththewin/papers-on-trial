@@ -1,5 +1,7 @@
 # Setting up the vault: steps for the owner
 
+Not part of version 1.
+
 You do every step on this page yourself, with Claude closed. Claude must not do any of them: no AI may create, open or lock the vault, change the settings described here, or start a real run. Read the page once from start to end before you begin. The first setup takes about an hour.
 
 Commands go in **Windows PowerShell, opened as administrator, from the Start menu**. Never use a terminal inside the Claude app or an editor.
