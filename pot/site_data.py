@@ -1,4 +1,4 @@
-"""Write the files the site reads, from the public results, the case folders and the two paper lists.
+"""Write the files the site reads, from the public results, the case folders and the list of papers in the scope.
 
 Nothing else is read: no clock, no made-up data, no file the site holds already. Every statistic comes
 from the project's own functions. What an outcome needs but no input supplies is not guessed: the paper
@@ -43,9 +43,9 @@ from pot.vault.release import WINDOW_NAMES, window_statistics
 from pot.vault.report import PAPER_ID, SEALED, from_bytes, released_by_window
 from pot.vault.rules import ReleaseRules, load_rules
 
-PLANNED = 100  # design, section 2
 SITE_FOLDER = Path("site") / "data"
-LISTS = {STOCK: "stock_papers.yaml", MARKET: "market_papers.yaml"}
+SCOPE = "protocol/scope.yaml"  # names the one list the site covers, and how many papers it holds
+LISTS = {"protocol/lists/stock_papers.yaml": STOCK, "protocol/lists/market_papers.yaml": MARKET}
 SCHEMA = "pot.site/1"
 REVIEW = "review.md"
 FROZEN_GATE = "frozen files"  # the name check-case gives to the comparison with frozen.yaml
@@ -84,7 +84,7 @@ class SiteDataError(ValueError):
 
 @dataclass(frozen=True)
 class ListedPaper:
-    """A paper as the frozen lists give it."""
+    """A paper as its list gives it."""
 
     id: str
     authors: tuple[str, ...]
@@ -115,24 +115,27 @@ def _authors(text: str) -> tuple[str, ...]:
 
 
 def listed_papers(repository: Path) -> list[ListedPaper]:
-    """The papers of both lists, without the reserves, in the order of their ids."""
-    papers = []
-    for kind, file in LISTS.items():
-        path = repository / "protocol" / "lists" / file
-        try:
-            for row in yaml.safe_load(path.read_text(encoding="utf-8"))["papers"]:
-                category = row["family"] if kind == MARKET else None
-                papers.append(ListedPaper(row["id"], _authors(row["authors"]), row["year"], row["journal"], kind, category))
-        except (OSError, yaml.YAMLError, KeyError, TypeError) as error:
-            raise SiteDataError(f"protocol/lists/{file} cannot be read ({type(error).__name__})") from None
+    """The papers of the list that protocol/scope.yaml names, without the reserves, in the order of their ids."""
+    reading = SCOPE
+    try:
+        scope = yaml.safe_load((repository / SCOPE).read_text(encoding="utf-8"))
+        file, planned = scope["list"], scope["papers"]
+        kind = LISTS[file]
+        reading = file
+        papers = [
+            ListedPaper(row["id"], _authors(row["authors"]), row["year"], row["journal"], kind, row["family"] if kind == MARKET else None)
+            for row in yaml.safe_load((repository / file).read_text(encoding="utf-8"))["papers"]
+        ]
+    except (OSError, yaml.YAMLError, KeyError, TypeError) as error:
+        raise SiteDataError(f"{reading} cannot be read ({type(error).__name__})") from None
     wrong = [str(paper.id) for paper in papers if not re.fullmatch(PAPER_ID, str(paper.id))]
     if wrong:
-        raise SiteDataError(f"the lists hold ids that are not allowed: {', '.join(wrong)}")
+        raise SiteDataError(f"the list holds ids that are not allowed: {', '.join(wrong)}")
     twice = sorted(name for name, count in Counter(paper.id for paper in papers).items() if count > 1)
     if twice:
-        raise SiteDataError(f"on the lists more than once: {', '.join(twice)}")
-    if len(papers) != PLANNED:
-        raise SiteDataError(f"the two lists hold {len(papers)} papers, not {PLANNED}")
+        raise SiteDataError(f"on the list more than once: {', '.join(twice)}")
+    if len(papers) != planned:
+        raise SiteDataError(f"{file} holds {len(papers)} papers, and {SCOPE} says {planned}")
     return sorted(papers, key=lambda paper: paper.id)
 
 
@@ -459,7 +462,7 @@ def _check_releases(repository: Path, papers: list[ListedPaper], rules: ReleaseR
     sealed = {path.parent.name for path in (repository / RELEASED_FOLDER).glob("*/result.json")}
     strangers = sorted(sealed - {paper.id for paper in papers})
     if strangers:
-        raise SiteDataError(f"a release belongs to a paper that is not on the lists: {', '.join(strangers)}")
+        raise SiteDataError(f"a release belongs to a paper that is not on the list: {', '.join(strangers)}")
     return sealed
 
 
@@ -479,7 +482,7 @@ def build_site_data(repository, as_of: str | None = None, rules=None, params=Non
     header = {
         "schema": SCHEMA,
         "fake": False,
-        "provisional": _is_provisional(len(judged), market),
+        "provisional": _is_provisional(len(papers), len(judged), market),
         "uses_wrds": False,
         "protocol_version": params.version,
         "data_through": params.data_end,
@@ -499,7 +502,7 @@ def build_site_data(repository, as_of: str | None = None, rules=None, params=Non
         "uses_wrds": bool(stock_cards),
         "as_of": _as_of(as_of, released, market),
         "totals": {
-            "planned": PLANNED,
+            "planned": len(papers),
             "finished": len(cards),
             "outcomes": {outcome: outcomes[outcome] for outcome in LABELS},
             "pooled": _pooled(judged, rules, params),
@@ -515,9 +518,9 @@ def build_site_data(repository, as_of: str | None = None, rules=None, params=Non
     return files
 
 
-def _is_provisional(stock_papers: int, market: MarketRecords) -> bool:
+def _is_provisional(planned: int, stock_papers: int, market: MarketRecords) -> bool:
     """Whether an outcome may still change: a paper is open, or the market papers were not judged together yet."""
-    return stock_papers + len(market.sealed) + len(market.not_tested) < PLANNED or bool(market.sealed and not market.joint)
+    return stock_papers + len(market.sealed) + len(market.not_tested) < planned or bool(market.sealed and not market.joint)
 
 
 def _check_contract(files: dict[str, dict]) -> None:
@@ -538,7 +541,7 @@ def to_bytes(content: dict) -> bytes:
 
 
 def write_site_data(repository, files: dict[str, dict]) -> None:
-    """Write the files, and remove the files of papers that are no longer on the lists."""
+    """Write the files, and remove the files of papers that are no longer on the list."""
     folder = Path(repository) / SITE_FOLDER
     data = {name: to_bytes(content) for name, content in files.items()}
     (folder / "papers").mkdir(parents=True, exist_ok=True)
@@ -560,5 +563,5 @@ def command(args) -> int:
     board = files["scoreboard.json"]
     for state, count in sorted(Counter(paper["state"] for paper in board["unfinished"]).items()):
         print(f"{state}: {count}")
-    print(f"site-data: wrote {len(files)} files, {board['totals']['finished']} of {PLANNED} papers have an outcome")
+    print(f"site-data: wrote {len(files)} files, {board['totals']['finished']} of {board['totals']['planned']} papers have an outcome")
     return 0

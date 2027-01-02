@@ -1,4 +1,7 @@
-"""A made-up repository for the site's exporter: 100 listed papers, a few frozen cases and their sealed releases.
+"""A made-up repository for the site's exporter: 85 listed stock papers, a few frozen cases and their sealed releases.
+
+Version 1 covers the market list (tests/test_site_market.py). Here the scope names the stock list, so that the part of
+the exporter that handles stock papers stays tested.
 
 The releases go the way real ones do: the release gate builds them, a throwaway key signs them, and
 pot.vault.fetch checks them and copies them into results/released/. All numbers are random.
@@ -42,11 +45,13 @@ def listed(number: int, **change) -> dict:
     return {"id": f"filler_{number:03d}", "authors": "Example, Sample, and Invented", "year": 1990, "journal": "JX", **change}
 
 
-def write_lists(repository: Path, stock: list[dict], market: list[dict]) -> None:
-    folder = repository / "protocol" / "lists"
-    folder.mkdir(parents=True, exist_ok=True)
-    for name, papers in (("stock_papers", stock), ("market_papers", market)):
-        (folder / f"{name}.yaml").write_text(yaml.safe_dump({"papers": papers, "reserves": [listed(900)]}), encoding="utf-8")
+def write_list(repository: Path, papers: list[dict], planned: int | None = None) -> None:
+    """The list of stock papers and the scope that names it."""
+    file = "protocol/lists/stock_papers.yaml"
+    (repository / file).parent.mkdir(parents=True, exist_ok=True)
+    (repository / file).write_text(yaml.safe_dump({"papers": papers, "reserves": [listed(900)]}), encoding="utf-8")
+    scope = {"list": file, "papers": len(papers) if planned is None else planned}
+    (repository / "protocol" / "scope.yaml").write_text(yaml.safe_dump(scope), encoding="utf-8")
 
 
 @dataclass
@@ -127,7 +132,7 @@ def make_site_world(root: Path) -> SiteWorld:
     _, signers = make_key(root / "vault")
     stock = [listed(0, id=paper, year=plan.get("year", 1976)) for paper, plan in STOCKS.items()]
     stock += [listed(number) for number in range(85 - len(stock))]
-    write_lists(world.repository, stock, [listed(number, family="trend") for number in range(85, 100)])
+    write_list(world.repository, stock)
     shutil.copy(signers, world.repository / "protocol" / "release_signers")
     for number, (paper, plan) in enumerate(STOCKS.items(), start=1):
         world.add_case(paper, year=plan.get("year"))
